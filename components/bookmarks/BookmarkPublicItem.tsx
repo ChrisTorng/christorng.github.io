@@ -58,13 +58,12 @@ function alternateSource(item: PublicBookmark) {
       url.href === original.href
     )
       return null
-    const reference = item.references?.find(
-      (ref) => ref.url === url.href && ref.title !== url.hostname
-    )
-    return {
-      href: url.href,
-      label: item.redirect_title?.trim() || reference?.title?.trim() || url.href,
-    }
+    // Keep the visible service names in sync with blog-bookmarks/src/public-content.js.
+    const host = url.hostname.replace(/\.$/, '')
+    let label = host
+    if (host === 'web.archive.org') label = 'Web Archive'
+    else if (/^(?:www\.)?archive\.(?:is|today|ph|fo|li|md|vn)$/.test(host)) label = 'Archive.today'
+    return { href: url.href, label }
   } catch {
     return null
   }
