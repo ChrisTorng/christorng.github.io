@@ -1,0 +1,9 @@
+---
+import StageLayout from '../../layouts/StageLayout.astro';
+import { entries } from '../../lib/fixtures.mjs';
+export const prerender = true;
+const [article] = entries('blogs');
+---
+<StageLayout title={article.title}>
+  <article data-render="static"><p>{article.body}</p><time datetime={article.date}>{article.date.slice(0, 10)}</time></article>
+</StageLayout>

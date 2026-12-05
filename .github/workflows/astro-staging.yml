@@ -1,0 +1,50 @@
+name: Astro staging checks
+on:
+  push:
+    branches: [integration]
+    paths:
+      - 'apps/astro-staging/**'
+      - '.github/workflows/astro-staging.yml'
+permissions:
+  contents: read
+concurrency:
+  group: blog-astro-staging
+  cancel-in-progress: true
+jobs:
+  isolate-and-test:
+    if: github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/astro-staging
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/astro-staging/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Verify staging Worker and exercise HTTP
+        shell: bash
+        run: |
+          node tests/config-guard.mjs
+          npm run preview > /tmp/astro-staging.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/astro-staging.log' EXIT
+          for _ in {1..30}; do
+            if curl -fsS http://127.0.0.1:4328/robots.txt >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/smoke.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: astro-staging-fixtures
+          path: apps/astro-staging/dist
+          if-no-files-found: error
+          retention-days: 7

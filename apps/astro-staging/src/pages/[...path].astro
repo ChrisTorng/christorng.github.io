@@ -1,0 +1,44 @@
+---
+import StageLayout from '../layouts/StageLayout.astro';
+import { entries, entryUrl, labels } from '../lib/fixtures.mjs';
+import { headers, route, rss } from '../lib/routes.mjs';
+
+const state = route(Astro.url);
+for (const [key, value] of Object.entries(headers)) Astro.response.headers.set(key, value);
+if (!['GET','HEAD'].includes(Astro.request.method)) {
+  return new Response(null, {status: 405, headers: {...headers, allow: 'GET, HEAD'}});
+}
+if (state.redirect) return new Response(null, {status: 301, headers: {...headers, location: state.redirect}});
+const label = state.kind ? labels[state.kind] : '文章與隨筆';
+if (state.feed) {
+  return new Response(rss(entries(state.kind,state.tag), Astro.url.origin, Astro.url.pathname, label), {
+    headers: {...headers, 'content-type': 'application/rss+xml; charset=utf-8'},
+  });
+}
+let { status } = state;
+const items = status ? [] : entries(state.kind, state.tag);
+const item = state.slug ? items.find(i => i.slug === state.slug) : null;
+const page = state.page ?? 1;
+const pageSize = 1; // Intentionally small to exercise paging with two safe fixtures.
+if (state.slug ? !item : (!Number.isSafeInteger(page) || page < 1 || (page > 1 && (page-1)*pageSize >= items.length))) status ??= 404;
+if (status) Astro.response.status = status;
+const feed = (state.kind ? '/' + state.kind : '') + (state.tag ? '/tags/' + state.tag : '') + '/feed.xml';
+const pageUrl = (n: number) => {
+  const listPath = [state.kind, state.tag ? 'tags/' + state.tag : null].filter(Boolean).join('/');
+  return '/' + [listPath, n > 1 ? 'page/' + n : ''].filter(Boolean).join('/') + (listPath || n > 1 ? '/' : '');
+};
+---
+<StageLayout title={status === 403 ? '測試環境未開放這項操作' : status ? '找不到測試頁面' : item?.title ?? label}>
+  {status ? <p>測試站只提供合成資料的公開閱讀。編輯、管理後台及正式資料均未接通。</p> :
+    item ? <article data-render="ssr"><p>{item.body}</p><time datetime={item.date}>{item.date.slice(0,10)}</time></article> :
+    <section data-render="ssr">
+      <p><a href={feed}>RSS</a> · <a href={(state.kind ? '/' + state.kind : '') + '/tags/ai/'}>AI 分類</a></p>
+      <ul>
+        {items.slice((page-1)*pageSize,page*pageSize).map(i => <li><a href={entryUrl(i)}>{i.title}</a><p>{i.body}</p></li>)}
+      </ul>
+      <nav aria-label="分頁">
+        {page > 1 && <a href={pageUrl(page-1)}>上一頁</a>}
+        {page*pageSize < items.length && <a href={pageUrl(page+1)}>下一頁</a>}
+      </nav>
+    </section>}
+</StageLayout>

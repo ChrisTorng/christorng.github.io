@@ -1,0 +1,28 @@
+---
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>{title} | Blog 測試環境</title>
+  </head>
+  <body>
+    <header>
+      <p><strong>Blog Astro 測試環境</strong> · 僅含合成資料，未連正式服務</p>
+      <nav aria-label="內容分類"><a href="/">首頁</a><a href="/blogs/">文章</a><a href="/notes/">隨筆</a><a href="/bookmarks/">書籤</a></nav>
+    </header>
+    <main><h1>{title}</h1><slot /></main>
+  </body>
+</html>
+<style is:global>
+:root { color-scheme: light dark; font: 1rem/1.65 system-ui, sans-serif; }
+body { max-width: 48rem; margin: auto; padding: 1rem 1.25rem 3rem; }
+header { border-bottom: 1px solid GrayText; padding-bottom: .75rem; }
+nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+article, li { margin-block: 1rem; }
+a { text-underline-offset: .2em; }
+h1 { line-height: 1.22; }
+</style>
