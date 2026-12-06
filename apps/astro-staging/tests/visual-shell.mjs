@@ -62,6 +62,21 @@ try {
         assert.ok(await page.locator('.category-panel small').count()>10);
         assert.ok(await page.locator('.legacy-list h2 a[href^="/bookmarks/"]').count()>=20);
       }
+      if(route==='/about/'){
+        assert.deepEqual(await page.locator('main h1').allTextContents(),['關於我']);
+        const profile=page.locator('.author-profile');
+        const portrait=profile.locator('img');
+        const bio=profile.locator('.author-biography');
+        const [a,b]=await Promise.all([portrait.boundingBox(),bio.boundingBox()]);
+        assert.ok(a&&b);
+        if(spec.width>=704) assert.ok(b.x>=a.x+a.width);
+        else assert.ok(b.y>=a.y+a.height);
+        assert.equal(await portrait.evaluate(p=>getComputedStyle(p).borderRadius),'50%');
+        const link=bio.locator('a.subtle-link').first();
+        assert.equal(await link.getAttribute('target'),'_blank');
+        assert.equal(await link.evaluate(a=>getComputedStyle(a).textDecorationStyle),'dashed');
+        assert.equal(await link.locator('[data-external-link-icon]').count(),1);
+      }
       if(route==='/about/public-piano/'){
         const pieces=page.locator('.public-piano-piece');
         assert.equal(await pieces.count(),17);

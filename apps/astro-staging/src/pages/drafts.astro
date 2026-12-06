@@ -10,7 +10,8 @@ for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,
 <StageLayout title="草稿" path="/drafts/">
   {status!==200 ? <p>登入測試站後才可查看草稿。</p> :
     <section aria-label="隔離測試資料">
-      <p>這裡只列出在測試站建立的隨筆草稿。文章草稿留在本機，不會發佈到此網站。</p>
+      <p><a href="https://christorng-blog-drafts.vercel.app/drafts/" target="_blank" rel="noopener noreferrer">開啟文章草稿（Vercel 登入）</a>。文章內文不放在測試站或公開站。</p>
+      <p>以下是測試站建立的隨筆草稿。</p>
       <p><a href="/notes/editor/">新增隨筆</a></p>
       {items.length ? <ul>{items.map(row=><li><a href={'/notes/editor/?id='+encodeURIComponent(row.id)}>{row.title}</a> · <time datetime={row.updatedAt}>{row.updatedAt.slice(0,10)}</time></li>)}</ul> : <p>目前沒有測試隨筆草稿。</p>}
     </section>}

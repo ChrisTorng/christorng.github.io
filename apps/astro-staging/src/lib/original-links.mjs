@@ -27,9 +27,24 @@ export function restoredEmailLinks(html){
     (_all,q,hex)=>'href='+q+escapeAttribute(emailFromSnapshot(hex)||('mailto:'+contactAddress))+q);
 }
 export function restoredFragment(html,title){
-  return restoredEmailLinks(html).replace(/<div class="my-6 aspect-video overflow-hidden rounded-lg">\s*<a href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})">在 YouTube 觀看：([^<]*)<\/a>\s*<\/div>/g,
+  return withExternalLinks(restoredEmailLinks(html).replace(/<div class="my-6 aspect-video overflow-hidden rounded-lg">\s*<a href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})">在 YouTube 觀看：([^<]*)<\/a>\s*<\/div>/g,
     (_all,id)=>'<div class="original-youtube">'+youtubeEmbed(id,title)+'</div>')
     // Explicit YouTubeEmbed emitted by the safe MDX authoring renderer.
     .replace(/<p><a href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})" target="_blank" rel="noopener noreferrer">[^<]* ↗ YouTube<\/a><\/p>/g,
-      (_all,id)=>'<div class="original-youtube">'+youtubeEmbed(id,title)+'</div>');
+      (_all,id)=>'<div class="original-youtube">'+youtubeEmbed(id,title)+'</div>'));
+}
+
+// Mirror the old external-link handler in HTML so it also works with JS off.
+export function withExternalLinks(html){
+  return html.replace(/<a\b([^>]*?)\bhref=(["'])(https?:\/\/[^"'<>]+)\2([^>]*)>([\s\S]*?)<\/a>/gi,
+    (raw,before,q,href,after,label)=>{
+      let url;
+      try{url=new URL(href);}catch{return raw;}
+      if(['https://christorng.idv.tw','https://blog-staging.christorng.idv.tw'].includes(url.origin))return raw;
+      const attrs=[before,after].map(x=>x.replace(/\s*\b(?:target|rel|data-external-link)=(["'])[^"']*\1/gi,'')).join(' ');
+      const hasText=label.replace(/<[^>]*>/g,'').trim();
+      const icon=hasText&&!/<(?:img|picture|svg|video|canvas)\b|data-external-link-icon/i.test(label)
+        ? '<span class="external-link-icon" data-external-link-icon="true" aria-hidden="true"></span>' : '';
+      return '<a'+(attrs.trim()?' '+attrs.trim():'')+' href='+q+href+q+' target="_blank" rel="noopener noreferrer" data-external-link="true">'+label+icon+'</a>';
+    });
 }

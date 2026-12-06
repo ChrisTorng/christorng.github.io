@@ -53,6 +53,27 @@ Without the userscript, published HTML contains no admin/editor/drafts/copy link
 
 Ordinary and installed cases are tested separately, including the no-session-probe invariant. Opening an editor or test-copy still goes through the same owner Cloudflare Access policy and server-side authorization. Installing the userscript is not a permission grant.
 
+## Authored site pages and private drafts
+
+The shared framework serves the same `/projects/`, `/about/` and
+`/about/public-piano/` URLs; the owner edits their sources in
+`blog-articles:staging-publish` under `pages/`. An article push compiles changed
+public articles, overlays the three site pages, then assembles Astro's full
+candidate bundle. Sync is not a deployment. Public lists are rendered
+server-side; the article search box loads a static index only on a query.
+
+The About page uses the original one-heading, round avatar and desktop
+left-profile/right-biography layout. External HTTP(S) text links have a
+new-window icon, a safe new-tab target and the original subtle-link underline
+when specified by the author. They do not need browser scripting.
+
+Article drafts are a separate, manually published site. Only the dedicated
+Vercel project with Vercel Authentication set to All Deployments may serve
+`/drafts/` and its draft detail paths. Staging's existing Cloudflare-authenticated
+`/drafts/` links there for article drafts but keeps its isolated D1 note drafts
+separate. No drafts, raw sources, or credentials belong in the public artifact,
+search, feed or sitemap. Old public Git history is a separate remediation.
+
 ## Cutover blockers / review order
 
 1. **Do not cut over:** the owner-only online editor and real sign-in have not been exercised. In the local test, publishing a staging note referencing a staging bookmark makes the bookmark recommended and visible. The public production snapshot is deliberately read-only; the owner can use the above copy flow to rehearse edits.

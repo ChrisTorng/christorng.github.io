@@ -22,5 +22,13 @@ test('only original typed YouTube placeholders become players',()=>{
   assert.match(s,/src="https:\/\/www\.youtube\.com\/embed\/DhJXYy0deJE"/);
   assert.doesNotMatch(s,/<strong>/);
  }
- assert.equal(restoredFragment(ordinary,'title'),ordinary);
+ const link=restoredFragment(ordinary,'title');
+ assert.match(link,/href="https:\/\/www\.youtube\.com\/watch\?v=DhJXYy0deJE" target="_blank" rel="noopener noreferrer"/);
+ assert.match(link,/data-external-link-icon="true"/);
+ assert.doesNotMatch(link,/<iframe/);
+ assert.equal(restoredFragment(link,'title'),link);
+ assert.equal(restoredFragment('<a href="/about/">關於我</a>','title'),'<a href="/about/">關於我</a>');
+ const image=restoredFragment('<a href="https://example.com/"><img src="/picture.png"></a>','title');
+ assert.match(image,/target="_blank"/);
+ assert.doesNotMatch(image,/external-link-icon/);
 });

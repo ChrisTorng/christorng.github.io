@@ -3,7 +3,7 @@ import OriginalControls from '../components/OriginalControls.astro';
 import OriginalFooter from '../components/OriginalFooter.astro';
 import stylesheet from '../styles/site.css?raw';
 import logo from '../styles/brand-logo.mjs';
-const { title, path, feed, hideTitle = false, subtitle, description } = Astro.props;
+const { title, path, feed, hideTitle = false, subtitle, description, pageType } = Astro.props;
 const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href : null;
 const current=path?.split('/')[1];
 const nav=[
@@ -46,7 +46,7 @@ const nav=[
       </nav>
       <OriginalControls />
     </header>
-    <main id="main" data-blog-admin-area={path&&(/^\/(notes|bookmarks)(?:\/|$)/.test(path)||path==='/'||path.startsWith('/tags/'))?'public':undefined}>
+    <main id="main" class:list={[pageType==="about"&&"about-main"]} data-blog-admin-area={path&&(/^\/(notes|bookmarks)(?:\/|$)/.test(path)||path==='/'||path.startsWith('/tags/'))?'public':undefined}>
       {!hideTitle && <div class="page-heading">
         {feed && <a class="rss-link" href={feed} type="application/rss+xml" aria-label={title+' RSS'}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2" fill="currentColor"/></svg> RSS
