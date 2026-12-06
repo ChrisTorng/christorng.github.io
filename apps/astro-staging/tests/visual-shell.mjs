@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import path from 'node:path';
@@ -136,6 +137,18 @@ try {
   await comments.scrollIntoViewIfNeeded();
   await page.frameLocator('#comments-container').getByText('Giscus fixture').waitFor();
   assert.ok(requests.every(([method])=>method==='GET'));
+  // The shipping script only runs on the HTTPS site. Adapt that origin for
+  // this loopback browser test, without navigating to admin UI or probing.
+  const installed=(await readFile(new URL('../public/blog-admin-links.user.js',import.meta.url),'utf8'))
+    .replace("'https://blog-staging.christorng.idv.tw'",JSON.stringify(origin));
+  let probes=0;
+  page.on('request',req=>{if(/\/api\/session/.test(req.url()))probes++;});
+  await page.goto(origin+'/notes/');
+  assert.equal(await page.locator('main a[href*="/notes/editor/"], main a[href^="/staging-copy/"]').count(),0);
+  await page.addScriptTag({content:installed});
+  assert.equal(await page.locator('main [data-blog-admin-section-links] a[href="/notes/editor/"]').count(),1);
+  assert.equal(await page.locator('main [data-blog-admin-entry-link] a[href^="/staging-copy/"]').count(),4);
+  assert.equal(probes,0);
   await ui.close();
   console.log('Astro visual shell: styled desktop/mobile layouts, inline CSS, logo, dark mode, no overflow and native search with JavaScript disabled passed.');
 }finally{await browser.close();}

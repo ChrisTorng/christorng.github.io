@@ -26,6 +26,8 @@ for(const path of pages){
   const html=await (await read(path)).text();
   assert.match(html,/ChrisTorng 學習天地/,path);
   assertTrustedShell(html,path);
+  assert.doesNotMatch(html,/href="\/(?:notes\/editor|bookmarks\/admin|staging-copy|drafts)(?:[\/?"]|$)|notes\/api\/session/);
+
   if(path==='/blogs/'+firstArticle.slug+'/')assert.match(html,/data-render="static"/);
 }
 const cases=[['/feed.xml',['blogs','notes']],['/tags/ai/feed.xml',['blogs','notes']],['/blogs/feed.xml',['blogs']],

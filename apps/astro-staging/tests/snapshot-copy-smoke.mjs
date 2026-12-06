@@ -30,7 +30,8 @@ try {
    const original=await req(catalog,200);
    const originalPath='/'+kind+'/'+source.slug+'/';
    const originalPage=(await req(originalPath,200)).raw;
-   assert.match(originalPage,/建立測試副本/);
+   assert.doesNotMatch(originalPage,/href="\/staging-copy\/|建立測試副本/);
+   assert.match(originalPage,/data-blog-entry[^>]*data-staged="false"/);
    const feed='/'+kind+'/feed.xml';
    const feedOriginal=(await req(feed,200)).raw;
    assert.ok(feedOriginal.includes('/'+kind+'/'+source.slug+'/'));
