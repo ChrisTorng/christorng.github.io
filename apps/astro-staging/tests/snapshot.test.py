@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from lxml import html
-from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video
+from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video, api_note, api_bookmark
 
 def test_escaped_root_text_stays_text():
     out=sanitized('&lt;script&gt;alert(1)&lt;/script&gt;<p>test</p>')
@@ -64,7 +64,23 @@ def test_historical_video_preserves_the_exact_public_link():
             assert v.get('preload')=='none' and 'controls' in v.attrib
             assert v.getnext().xpath('./a/@href')==[path]
 
+def test_public_api_projection_discards_unlisted_fields():
+    note=api_note({'id':'n','markdown':'public','bookmark_id':'unavailable','bookmark_title':'stale',
+                   'bookmark_url':'https://example.invalid/stale','private_comment':'none'}, {'known'})
+    assert note['bookmark_id'] is None and note['bookmark_title'] is None and note['bookmark_url'] is None
+    assert 'private_comment' not in note
+    assert api_note({'bookmark_id':'known'}, {'known'})['bookmark_id']=='known'
+    bm=api_bookmark({'url':'https://example.invalid/public','redirect_url':'javascript:alert(1)',
+         'read_at':'2026-01-01T10:30:12Z','published_at':'2026-01-01','updated_at':'2026-01-01T10:20:00Z',
+         'ingest_token':'not included','references':[{'url':'https://example.invalid/ref','private':'omit'}],
+         'reading_summary':{'summary':'public','raw_body':'not included','original':{'chars':10,'email':'omit'}}})
+    assert bm['read_at'] is None and bm['updated_at'] is None and bm['published_at']=='2026-01-01'
+    assert bm['redirect_url'] is None and 'ingest_token' not in bm
+    assert bm['reading_summary']['original']=={'chars':10} and 'raw_body' not in bm['reading_summary']
+    assert bm['references']==[{'url':'https://example.invalid/ref','title':'','kind':'link'}]
+
 if __name__=='__main__':
+    test_public_api_projection_discards_unlisted_fields()
     test_escaped_root_text_stays_text()
     test_sanitize_active_content()
     test_external_link_policy()

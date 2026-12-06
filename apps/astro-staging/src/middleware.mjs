@@ -7,5 +7,10 @@ export const onRequest=defineMiddleware(async (context,next)=>{
     const r=await adminResponse(context.request);
     if(r)return r;
   }
+  if(/^\/(notes|bookmarks)\/api(?:\/|$)/.test(p)){
+    const {publicApiResponse}=await import('./lib/public-api.mjs');
+    const r=await publicApiResponse(context.request);
+    if(r)return r;
+  }
   return next();
 });

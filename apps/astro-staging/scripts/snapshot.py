@@ -95,6 +95,33 @@ def copyable_public_url(value):
         pass
     return ''
 
+def api_note(row, public_bookmark_ids):
+    # Input is fetched only from the anonymous published Notes list. Legacy
+    # cached bookmark titles/URLs are unnecessary and might have gone stale.
+    keys=('id','slug','rss_guid','title','markdown','status','created_at','updated_at','published_at','tags')
+    return {k:row.get(k) for k in keys} | {
+        'bookmark_id':row.get('bookmark_id') if row.get('bookmark_id') in public_bookmark_ids else None,
+        'bookmark_title':None,'bookmark_url':None,
+    }
+
+def api_bookmark(row):
+    days=('created_at','updated_at','published_at','starred_at','status_at')
+    keys=('id','slug','rss_guid','title','title_original','title_zh','summary','source','status','tags','redirect_title')
+    urls=('url','normalized_url','redirect_url','image_url','preferred_url')
+    reading=row.get('reading_summary') or {}
+    metrics=lambda name:{k:reading[name].get(k) for k in ('chars','words','cjk','english','minutes')
+                         if isinstance(reading[name].get(k),(int,float))} if isinstance(reading.get(name),dict) else {}
+    summary={'summary':reading['summary'],'original':metrics('original'),'summary_metrics':metrics('summary_metrics'),
+             'reduction_percent':reading.get('reduction_percent') if isinstance(reading.get('reduction_percent'),(int,float)) else None,
+             'stats_lines':[v[:120] for v in (reading.get('stats_lines') or []) if isinstance(v,str)][:3]
+             } if isinstance(reading.get('summary'),str) else None
+    refs=[{'url':ref['url'],'title':str(ref.get('title') or '')[:500],
+           'kind':'hacker-news' if ref.get('kind')=='hacker-news' else 'link'}
+          for ref in (row.get('references') or []) if isinstance(ref,dict) and copyable_public_url(ref.get('url'))]
+    return ({k:row.get(k) for k in keys} | {k:copyable_public_url(row.get(k)) or None for k in urls}
+            | {k:row.get(k) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(row.get(k) or '')) else None for k in days}
+            | {'read_at':None,'references':refs,'reading_summary':summary})
+
 def public_bookmark_aliases(bookmarks, resolve=None):
     """Recover only old slugs whose stable public GUID still resolves through a single 308."""
     if resolve is None:
@@ -221,8 +248,14 @@ def main():
         for row in page['items']:
             if row.get('status') in (3,4) and row.get('slug'):
                 bookmark_rows[row['slug']]=row
-    try: note_rows={e['slug']:e for e in json.loads(get('/notes/api')).get('items',[]) if e.get('slug')}
-    except (ValueError, KeyError): note_rows={}
+    # The anonymous list, not a potentially stale RSS entry, authorizes the copy.
+    first_notes=json.loads(get('/notes/api/?page=1'))
+    note_rows={}
+    for page in [first_notes,*[json.loads(get('/notes/api/?page='+str(n))) for n in range(2,first_notes['pages']+1)]]:
+        for row in page['items']:
+            if row.get('status')=='published' and re.fullmatch('[a-z0-9-]{1,150}',row.get('slug') or ''):
+                note_rows[row['slug']]=row
+    public_bookmark_ids={r['id'] for r in bookmark_rows.values()}
     for kind, feed, mapping in [
         ('notes',notes,{v:k for k,v in TAGS.items()}),
         ('bookmarks',bookmarks,{x[k]:x['id'] for x in json.loads(get('/bookmarks/api/tags')) for k in ('name','name_zh') if x.get(k)}),
@@ -230,7 +263,7 @@ def main():
         for url, e in feed.items():
             s=slug(url,kind)
             # RSS is cached; publication may have been revoked since its render.
-            if kind=='bookmarks' and s not in bookmark_rows:continue
+            if s not in (bookmark_rows if kind=='bookmarks' else note_rows):continue
             e.update(kind=kind,slug=s,tags=[mapping.get(t,t.lower()) for t in e['tags']])
             if not all(re.fullmatch('[a-z0-9-]+', t) for t in e['tags']):raise ValueError('Unmapped public tag')
             meta=(bookmark_rows if kind=='bookmarks' else note_rows).get(s,{})
@@ -247,6 +280,11 @@ def main():
     rich={e['slug']:e for e in published if e['kind']=='bookmarks'}
     tag_sources=json.loads(get('/bookmarks/api/tags'))
     tag_map={x[k]:x['id'] for x in tag_sources for k in ('name','name_zh') if x.get(k)}
+    def api_snapshot(name,value):
+        (assets/('api-'+name+'.json')).write_text(json.dumps(value,ensure_ascii=False,separators=(',',':')))
+    api_snapshot('notes',[api_note(r,public_bookmark_ids) for r in note_rows.values()])
+    api_snapshot('bookmarks',[api_bookmark(r) for r in bookmark_rows.values()])
+    api_snapshot('bookmark-tags',[{k:r.get(k) for k in ('id','name','name_zh')} for r in tag_sources])
     rendered=json.loads(subprocess.run(['node','scripts/render-public-bookmarks.mjs'],cwd=ROOT,check=True,
         input=json.dumps({'rows':list(bookmark_rows.values()),'categories':tag_sources}),text=True,capture_output=True).stdout)
     for s,row in bookmark_rows.items():
