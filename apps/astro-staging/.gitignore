@@ -15,3 +15,5 @@ __pycache__/
 /public/search.json
 /public/static/favicons/
 /public/static/images/logo.png
+
+/public/project-images/

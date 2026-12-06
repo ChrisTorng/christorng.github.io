@@ -71,6 +71,8 @@ try {
         assert.equal(await page.locator('head link[rel="alternate"]').getAttribute('title'),feedScope[0]);
       }
       if(route==='/'){
+        const counts=await page.locator('.topics a small').allTextContents();
+        assert.ok(counts.length>4&&counts.every(n=>/^\d+$/.test(n)));
         assert.ok(await page.locator('.story-list > [data-kind="notes"]').first().isVisible());
         const css=locator=>locator.evaluate(node=>{
           const c=getComputedStyle(node);

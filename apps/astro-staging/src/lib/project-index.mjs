@@ -14,7 +14,7 @@ export function makeProjectIndex(categories,dates){
   const byName=new Map(Object.entries(dates).map(([key,value])=>[key.toLowerCase(),parseDate(value)]));
   return categories.flatMap(group=>group.projects.map(p=>{
     const repoName=p.href?.match(/^https:\/\/github\.com\/ChrisTorng\/([^/?#]+)/i)?.[1]||'';
-    return {title:p.title,description:p.description,href:safeLink(p.href),demoHref:safeLink(p.demoHref),imgSrc:safeLink(p.imgSrc),
+    return {title:p.title,description:p.description,href:safeLink(p.href),demoHref:safeLink(p.demoHref),imgSrc:typeof p.imgSrc==='string'&&/^\/project-images\/[a-z0-9-]{1,100}\.webp$/.test(p.imgSrc)?p.imgSrc:safeLink(p.imgSrc),
       category:group.title,updatedAt:byName.get(repoName.toLowerCase())||null};
   }));
 }

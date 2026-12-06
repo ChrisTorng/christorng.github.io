@@ -1,5 +1,6 @@
 ---
 import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
+import { categoryCountsFor } from '../lib/category-counts.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
@@ -93,8 +94,9 @@ const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
 const categoryDefs=bookmarks&&!status&&!state.slug?(await asset('api-bookmark-tags.json')||[]):[];
 const categoryNames=new Map(categoryDefs.map(t=>[t.id,t.name_zh||t.name]));
 function categoryName(tag:string){return categoryNames.get(tag)||topicNames[tag]||tag;}
-const categoryCounts=new Map();
-for(const row of itemsKind)for(const tag of row.tags||[])categoryCounts.set(tag,(categoryCounts.get(tag)||0)+1);
+const categoryCounts=!status&&!state.info&&!state.slug
+  ? categoryCountsFor(await asset('category-counts.json'),edited,kind)
+  : new Map();
 const listRows=items.slice((page-1)*size,page*size);
 const defaultBookmarkPage=wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
   &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
@@ -146,8 +148,8 @@ function publicEntryMarker(r){
       <aside class="category-panel">
         <p class="category-caption">依類別瀏覽</p>
         <nav aria-label="分類" class="topics">
-          <a href={archiveRoot+(parameters.size?'?'+parameters.toString():'')} aria-current={!topic?'page':undefined}>所有{label}{kind&&<small>{itemsKind.length}</small>}</a>
-          {topics.map(t=><a href={topicHref(t)} aria-current={t===topic?'page':undefined}>#{categoryName(t)}{kind&&<small>{categoryCounts.get(t)||0}</small>}</a>)}
+          <a href={archiveRoot+(parameters.size?'?'+parameters.toString():'')} aria-current={!topic?'page':undefined}>所有{label}<small>{itemsKind.length}</small></a>
+          {topics.map(t=><a href={topicHref(t)} aria-current={t===topic?'page':undefined}>#{categoryName(t)}<small>{categoryCounts.get(t)||0}</small></a>)}
         </nav>
       </aside>
       <div class="story-column">

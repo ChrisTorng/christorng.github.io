@@ -1,5 +1,6 @@
 import {mkdir,readFile,writeFile,rm,copyFile} from 'node:fs/promises';
 import {bookmarkCard,noteCard,relatedNote} from '../src/lib/public-presentation.mjs';
+import {buildCategoryCounts} from '../src/lib/category-counts.mjs';
 import {orderBookmarks} from '../src/lib/bookmark-filters.mjs';
 const root=new URL('../public/catalog/',import.meta.url);
 const load=async name=>JSON.parse(await readFile(new URL(name+'.json',root),'utf8'));
@@ -57,3 +58,5 @@ for(const rel of ['static/favicons/favicon.ico','static/images/logo.png']){
 const search=index.filter(row=>row.kind==='blogs'&&/^[a-z0-9-]{1,150}$/.test(row.slug))
  .map(({slug,title,date,summary,tags})=>({slug,title,date,summary,tags}));
 await writeFile(new URL('../public/search.json',import.meta.url),JSON.stringify(search));
+
+await writeFile(new URL('category-counts.json',root),JSON.stringify(buildCategoryCounts(index)));
