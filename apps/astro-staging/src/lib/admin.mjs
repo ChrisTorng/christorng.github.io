@@ -83,19 +83,21 @@ export async function adminResponse(request) {
   if(!res.ok)return json({error:'測試前端資源不存在'},res.status===404?404:502);
   return uncached(res);
 }
-export async function editedContent(url, withBodies=false, mathMode='web') {
+export async function editedContent(url, withBodies=false, mathMode='web', withCards=false) {
   if(!enabled(url))return [];
   const {bookmarkEnv,renderBookmark,publishedHtml}=environments(url);
   const [n,b]=await Promise.all([listNotes(env.NOTES_STAGE,{pageSize:100}),listBookmarks(env.BOOKMARKS_STAGE,{filter:'published'})]);
   const noteRows=await Promise.all(n.items.map(async w=>({
     kind:'notes',slug:w.slug,id:w.id,title:noteTitle(w),date:w.published_at||w.created_at,
     tags:w.tags||[],summary:w.markdown?.slice(0,120)||'',guid:'urn:stage:note:'+w.id,permalink:false,edited:true,
+    ...(withCards?{cardSource:w}:{}),
     body:withBodies?noteArticleHtml(w,url.origin,w.bookmark_id?await renderBookmark(w.bookmark_id,false,mathMode):'',{mathMode}):undefined,
   })));
   const bmRows=await Promise.all(b.items.map(async w=>({
     kind:'bookmarks',slug:w.slug,id:w.id,title:w.title,date:w.published_at||w.created_at,publicDay:w.status_at,recommended:w.status===4,
     searchText:[w.title_original,w.url,w.redirect_url,w.summary].filter(Boolean).join(' '),
     tags:(w.tags||[]).map(t=>String(t).toLowerCase()),summary:w.summary||'',guid:'urn:stage:bookmark:'+w.id,permalink:false,edited:true,
+    ...(withCards?{cardSource:w}:{}),
     body:withBodies?bookmarkArticleHtml(w,await tagsList(bookmarkEnv.DB), (await publishedHtml([w.id],mathMode))[w.id]||'',url.origin+bookmarkPermalink(w),false,{showReading:false,mathMode}):undefined,
   })));
   return [...noteRows,...bmRows].filter(r=>r.slug);

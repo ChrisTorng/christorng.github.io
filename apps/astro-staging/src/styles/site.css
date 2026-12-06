@@ -80,3 +80,81 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
   .search-panel{padding:.65rem}.search-fields{gap:.5rem}.search-fields .search-query{flex-basis:100%}.search-fields:has(>label:only-of-type) .search-query{flex-basis:9rem}
   .reading{font-size:1rem}.reading-nav a{max-width:100%}
 }
+
+/* Layout rules ported from the original published Notes/Bookmarks and Piano views.
+   Keep the accepted shared sidebar, and style the existing renderer's markup
+   rather than creating another summary-only card design. */
+.topics a{justify-content:space-between;gap:.5rem}
+.topics small{font-size:.76em;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.legacy-list>li.legacy-item{display:block;padding:0;border-bottom:0}
+.legacy-card,.legacy-reading>article{display:block;min-width:0;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.legacy-card h2,.legacy-reading>article>h1,.legacy-reading>article>div h1{font-size:1.26rem;line-height:1.45;color:var(--ink);margin:.3rem 0 .2rem}
+.legacy-card h2 a,.legacy-reading h1 a{color:var(--link)}
+.legacy-card time,.legacy-reading time{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.legacy-card p,.legacy-reading p{color:var(--ink);margin:.38em 0 .7em}
+.legacy-card .prose,.legacy-reading .prose{font-size:1rem;color:var(--ink);line-height:1.73}
+.legacy-card .prose img,.legacy-reading .prose img{height:auto}
+.legacy-card .prose>ul,.legacy-card .prose>ol{padding-inline-start:1.45rem}
+.legacy-card aside,.legacy-card section[aria-label="精讀摘要"],.legacy-reading aside{
+  min-width:0;border-left:4px solid var(--accent);border-radius:.35rem;background:var(--subtle);
+  padding:.55rem .8rem;margin:.75rem 0
+}
+.legacy-card aside .legacy-card,.legacy-card aside article{border:0;padding:.25rem 0}
+.legacy-card hr,.legacy-reading hr{border:0;border-top:1px solid var(--line)}
+.legacy-card .text-xs,.legacy-reading .text-xs{font-size:.8rem;color:var(--muted)}
+.legacy-card .text-sm,.legacy-reading .text-sm{font-size:.89rem}
+.legacy-card .font-bold{font-weight:750}
+.legacy-card .flex:not(table),.legacy-reading .flex:not(table){display:flex;gap:.38rem .65rem;align-items:center}
+.legacy-card .flex-wrap,.legacy-reading .flex-wrap{flex-wrap:wrap}
+.legacy-card .justify-between,.legacy-reading .justify-between{justify-content:space-between}
+.legacy-card .truncate,.legacy-reading .truncate{min-width:0;overflow-wrap:anywhere}
+.legacy-card img[width="16"],.legacy-reading img[width="16"]{display:inline-block;width:16px;height:16px;vertical-align:middle}
+.legacy-card [aria-label="開啟原始文章"] img,.legacy-reading [aria-label="開啟原始文章"] img{display:block;max-width:min(100%,176px);max-height:160px;object-fit:contain;border-radius:.35rem}
+.legacy-card .grid,.legacy-reading .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 1rem}
+.legacy-card section table[role="presentation"],.legacy-reading section table[role="presentation"]{display:table}
+.embedded-note>.legacy-card{padding:0;border:0}.embedded-note>.legacy-card>time{display:none}
+.story-list .embedded-note h2{margin:.1rem 0 .6rem}
+.legacy-bookmark-search{padding:.55rem 0 .8rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+@media (min-width:48rem){
+  .legacy-card .grid,.legacy-reading .grid{grid-template-columns:minmax(0,1fr) 11rem}
+  .legacy-card .grid>[aria-label="開啟原始文章"],.legacy-reading .grid>[aria-label="開啟原始文章"]{grid-column:2;grid-row:1/span 2}
+  .legacy-card .grid>div,.legacy-reading .grid>div{grid-column:1}
+}
+@media (max-width:690px){
+  .topics small{display:none}
+  .legacy-bookmark-search .search-fields label:not(.search-query){flex:1 1 7.2rem}
+}
+
+/* Original Piano: viewport-wide repertoire, two columns per piece when space
+   permits; intro/control text stays readable and the columns stack on mobile. */
+.piano-page{position:relative;left:50%;width:calc(100vw - 2rem);margin:0;transform:translateX(-50%);font-size:1rem;line-height:1.72}
+.piano-page .public-piano-columns{container-type:inline-size;--piano-gap:1.5rem}
+.piano-page h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:830;color:var(--ink);margin:.8rem 0 1.2rem}
+.piano-page h2{margin:1.45rem 0 .65rem;font-size:clamp(1.38rem,3vw,2rem)}
+.public-piano-repertoire{width:100%}
+.public-piano-piece{display:grid;grid-template-columns:minmax(0,1fr);column-gap:var(--piano-gap);padding:.9rem 0 1.25rem;border-bottom:1px solid var(--line)}
+.piano-page .public-piano-piece-heading{grid-column:1/-1;margin:.25rem 0 .75rem;font-size:clamp(1.14rem,2.1vw,1.47rem)}
+.public-piano-piece-copy,.public-piano-piece-recordings{min-width:0}
+.piano-page .public-piano-piece-copy>ul{padding-inline-start:1.4rem}
+.piano-page .public-piano-piece-reference{color:var(--muted);font-size:.91rem}
+.piano-page .rating-star{display:inline-block;color:var(--accent);line-height:1;vertical-align:baseline}
+.piano-page .rating-star-source{color:inherit;white-space:pre}
+.piano-page .content-header-link:before{content:'#';font-size:.7em;color:var(--muted);margin-right:.3em}
+.piano-page .content-header a[aria-hidden=true]{text-decoration:none;opacity:.4}
+.piano-page .content-header:hover a[aria-hidden=true]{opacity:1}
+.piano-play-link{display:inline-flex;align-items:center;min-height:2.35rem;border:1px solid var(--line);border-radius:.35rem;padding:.3rem .65rem;text-decoration:none}
+.piano-page audio:not([src]){display:none}
+.piano-page .public-piano-piece-recordings audio{width:min(100%,27rem)}
+.piano-page .public-piano-piece-recordings video{width:min(100%,28rem);display:block;background:#111;aspect-ratio:16/9}
+.piano-page .public-piano-piece-recordings figure{margin:.55rem 0 1.2rem}
+@media (min-width:40rem){.piano-page{width:calc(100vw - 3rem)}}
+@media (min-width:80rem){.piano-page{width:calc(100vw - 4rem)}}
+@container (min-width:32rem){
+  .public-piano-piece{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .public-piano-piece-copy{grid-row:2;grid-column:1}
+  .public-piano-piece-recordings{grid-row:2/span 2;grid-column:2}
+  .public-piano-piece-reference{grid-row:3;grid-column:1}
+}
+@container (min-width:64rem){
+  .public-piano-columns>:not(.public-piano-repertoire){width:calc((100% - var(--piano-gap)) / 2)}
+}

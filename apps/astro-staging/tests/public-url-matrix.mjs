@@ -81,7 +81,7 @@ const notePaths=notes.map(route);
 const sitemap=async path=>array(parser.parse(await check(path)).urlset.url).map(x=>new URL(x.loc,base).pathname);
 const main=await sitemap('/sitemap.xml');
 assert.equal(new Set(main).size,main.length);
-assert.deepEqual([...main].sort(),[...unique,'/','/blogs/','/notes/','/bookmarks/','/tags/','/projects/','/about/','/about/public-piano/'].sort());
+assert.deepEqual([...main].sort(),[...unique,'/','/blogs/','/notes/','/bookmarks/','/projects/','/about/','/about/public-piano/'].sort());
 assert.deepEqual((await sitemap('/notes/sitemap.xml')).sort(),[...notePaths,'/notes/'].sort());
 assert.deepEqual((await sitemap('/bookmarks/sitemap.xml')).sort(),[...bookmarks.map(route),'/bookmarks/'].sort());
 console.log('Canonical/legacy matrix:',rows.length,'canonical items;',tasks.filter(t=>t[1]===301||t[1]===308).length,'direct redirects;',oldBookmarks&&Object.keys(oldBookmarks).length,'verified former bookmark slug(s), plus three complete sitemaps.');

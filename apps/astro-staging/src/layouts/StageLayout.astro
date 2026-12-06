@@ -5,7 +5,7 @@ const { title, path, feed, hideTitle = false, subtitle, description } = Astro.pr
 const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href : null;
 const current=path?.split('/')[1];
 const nav=[
-  ['blogs','文章'],['notes','隨筆'],['bookmarks','書籤'],['tags','類別'],['projects','專案'],['about','關於我'],
+  ['blogs','文章'],['notes','隨筆'],['bookmarks','書籤'],['projects','專案'],['about','關於我'],
 ];
 ---
 <!doctype html>

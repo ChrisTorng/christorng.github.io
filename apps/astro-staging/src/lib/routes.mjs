@@ -15,7 +15,7 @@ export function route(url) {
   if (/^\/(drafts?|notes\/(editor|api\/admin)|bookmarks\/(admin|api))(?:\/|$)/.test(path)) return {status:403};
   if (path==='/blog' || path.startsWith('/blog/')) return {oldArticle:path};
   if (infoPages.has(path.slice(1))) return {info:path.slice(1)};
-  if (path==='/tags') return {tags:true};
+  if (path==='/tags') return {redirect:'/' + url.search};
   if (path==='/articles-index.json') return {index:true,kind:'blogs'};
   if (/^\/(?:(?:notes|bookmarks)\/)?sitemap\.xml$/.test(path)) return {sitemap:true,kind:path.split('/')[1].replace('sitemap.xml','')};
   const view = /^\/(notes|bookmarks)\/view$/.exec(path);

@@ -2,6 +2,7 @@
 import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
+import { bookmarkCard, noteCard, relatedNote, pianoPlayback } from '../lib/public-presentation.mjs';
 import { esc, headers, infoPages, pageSize, route, rss } from '../lib/routes.mjs';
 
 const state = route(Astro.url);
@@ -10,7 +11,8 @@ if (!['GET','HEAD'].includes(Astro.request.method)) return new Response(null,{st
 const go = (location:string,status=301)=>new Response(null,{status,headers:{...headers,location}});
 if (state.redirect) return go(state.redirect);
 let {status} = state;
-const edited=status?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url);
+const wantsCards=!state.feed&&!state.info&&!state.sitemap&&!state.index&&!state.slug&&state.oldId===undefined&&!state.oldArticle&&state.kind!=='blogs';
+const edited=status?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url,false,'web',wantsCards);
 const rows = status ? [] : [...edited,...await index()];
 const kind = state.kind || undefined;
 const label = kind ? labels[kind] : '文章與隨筆';
@@ -51,7 +53,7 @@ const path = Astro.url.pathname;
 if(!status && state.index) return Response.json({version:1,items:items.map(r=>({...r,kind:'blog',url:Astro.url.origin+entryUrl(r)}))},{headers});
 if(!status && state.sitemap){
   const all=kind?itemsKind:rows;
-  const staticPaths=kind?['/'+kind+'/']:['/','/blogs/','/notes/','/bookmarks/','/tags/','/projects/',...Array.from(infoPages.keys(),p=>'/'+p+'/')];
+  const staticPaths=kind?['/'+kind+'/']:['/','/blogs/','/notes/','/bookmarks/','/projects/',...Array.from(infoPages.keys(),p=>'/'+p+'/')];
   const loc=(path:string,date?:string)=>'<url><loc>'+esc(Astro.url.origin+path)+'</loc>'+(date?'<lastmod>'+esc(date.slice(0,10))+'</lastmod>':'')+'</url>';
   const list=staticPaths.map(p=>loc(p)).join('')+all.map(r=>loc(entryUrl(r),r.date)).join('');
   return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
@@ -87,14 +89,44 @@ const archiveRoot=kind?'/'+kind+'/':'/';
 const topicBase=(kind?'/'+kind:'')+'/tags/';
 const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
 const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
+const categoryDefs=bookmarks&&!status&&!state.slug?(await asset('api-bookmark-tags.json')||[]):[];
+const categoryNames=new Map(categoryDefs.map(t=>[t.id,t.name_zh||t.name]));
+function categoryName(tag:string){return categoryNames.get(tag)||topicNames[tag]||tag;}
+const categoryCounts=new Map();
+for(const row of itemsKind)for(const tag of row.tags||[])categoryCounts.set(tag,(categoryCounts.get(tag)||0)+1);
+const listRows=items.slice((page-1)*size,page*size);
+const defaultBookmarkPage=wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
+  &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
+const packedCards=defaultBookmarkPage?await asset('presentation/bookmark-first-page.json'):null;
+const archivedCards=wantsCards&&!status?await Promise.all(listRows.map(r=>!r.edited&&r.kind!=='blogs'
+  ?packedCards?.[r.slug]||asset('presentation/'+r.kind+'/'+r.slug+'.json'):null)):[];
+const stagedNotes=edited.filter(r=>r.kind==='notes'&&r.cardSource).map(r=>r.cardSource);
+const stageBookmarks=new Map(edited.filter(r=>r.kind==='bookmarks'&&r.cardSource).map(r=>[r.id,r.cardSource]));
+function visibleCard(r,idx){
+  if(archivedCards[idx]?.html)return archivedCards[idx].html;
+  const w=r.cardSource;
+  if(!w)return '';
+  if(r.kind==='notes'){
+    const b=stageBookmarks.get(w.bookmark_id);
+    return noteCard(w,Astro.url.origin,b?bookmarkCard(b,categoryDefs,'',false):'');
+  }
+  if(r.kind==='bookmarks'&&w.url){
+    const references=stagedNotes.filter(n=>n.bookmark_id===r.id).map(n=>relatedNote(n,Astro.url.origin)).join('');
+    return bookmarkCard(w,categoryDefs,references);
+  }
+  return '';
+}
+const pageLabel=state.slug||state.info||status?title:topic?categoryName(topic)+' · '+label:label;
+const isPiano=state.info==='about/public-piano';
+const detailClass=kind==='notes'||kind==='bookmarks'?'reading legacy-reading':'reading';
 ---
-<StageLayout title={title} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
+<StageLayout title={pageLabel} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
   hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined}
-  subtitle={home?'Articles & Notes':undefined}
-  description={home?'收集 ChrisTorng 個人學習經歷與心得':undefined}>
+  subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
+  description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
-    info ? <section class="reading"><Fragment set:html={info.body} /></section> :
-    item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />
+    info ? <section class={isPiano?"reading piano-page":"reading"}><Fragment set:html={isPiano?pianoPlayback(info.body):info.body} /></section> :
+    item ? <article data-render="ssr" class={detailClass}><Fragment set:html={item.body} />
       {!row?.edited && (kind==='notes'||kind==='bookmarks') && <p><a class="copy-action" href={'/staging-copy/?kind='+kind+'&slug='+encodeURIComponent(row.slug)}>建立測試副本</a></p>}
       <nav aria-label="上一篇或下一篇" class="reading-nav">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
@@ -105,15 +137,15 @@ const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
       <aside class="category-panel">
         <p class="category-caption">依類別瀏覽</p>
         <nav aria-label="分類" class="topics">
-          <a href={archiveRoot+(parameters.size?'?'+parameters.toString():'')} aria-current={!topic?'page':undefined}>全部{label}</a>
-          {topics.map(t=><a href={topicHref(t)} aria-current={t===topic?'page':undefined}>#{topicNames[t]||t}</a>)}
+          <a href={archiveRoot+(parameters.size?'?'+parameters.toString():'')} aria-current={!topic?'page':undefined}>所有{label}{kind&&<small>{itemsKind.length}</small>}</a>
+          {topics.map(t=><a href={topicHref(t)} aria-current={t===topic?'page':undefined}>#{categoryName(t)}{kind&&<small>{categoryCounts.get(t)||0}</small>}</a>)}
         </nav>
       </aside>
       <div class="story-column">
         {!state.tags ? <>
-          <form class="search-panel" action={pageUrl(1).split('?')[0]} method="get">
+          <form class:list={["search-panel",bookmarks&&"legacy-bookmark-search"]} action={pageUrl(1).split('?')[0]} method="get">
             <div class="search-fields">
-              <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder="輸入關鍵字" /></label>
+              <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder={bookmarks?"搜尋標題、摘要、網址":"輸入關鍵字"} /></label>
               {bookmarks && <>
                 <label for="from">起日<input id="from" name="from" type="date" value={filters.from} /></label>
                 <label for="to">迄日<input id="to" name="to" type="date" value={filters.to} /></label>
@@ -128,12 +160,15 @@ const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
             </div>
           </form>
           <p class="list-summary">{items.length} 則 · <a href={feed}>RSS</a></p>
-          <ul class="story-list">{items.slice((page-1)*size,page*size).map(i=><li>
+          <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
+            const rich=visibleCard(i,idx);
+            return rich&&(kind==='notes'||kind==='bookmarks')
+              ? <li class="legacy-item"><Fragment set:html={rich} /></li> : <li>
             <div class="story-meta"><time datetime={i.date}>{i.date.slice(0,10)}</time><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div><h2><a href={entryUrl(i)}>{i.title}</a></h2>{i.summary&&<p>{i.summary}</p>}
-              {i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
+            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={rich} /></div>:i.summary&&<p>{i.summary}</p>}
+              {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
-          </li>)}</ul>
+          </li>;})}</ul>
           {!items.length&&<p>沒有符合條件的內容。</p>}
           <nav class="pagination" aria-label="分頁">
             {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}
