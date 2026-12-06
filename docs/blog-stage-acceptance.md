@@ -2,7 +2,7 @@
 
 The [staging site](https://blog-staging.christorng.idv.tw/) is protected by owner-only Cloudflare Access and is for review, not production cutover. The public content is a point-in-time anonymous copy.
 
-Current staging release: integration `6407b34`, deployed to `blog-astro-staging` at 12:08 Taiwan time. [GitHub checks passed](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47606489865). The public routes, historical bookmark formatting, representative RSS and the real former slug were verified in the isolated rehearsal. The preceding release also compared every GUID/publication date in all 24 captured bookmark category feeds. Online browser behavior after the owner's Access login has not been verified.
+Current staging release: integration `5a5ab1b`, deployed to `blog-astro-staging` at 13:03 Taiwan time. [GitHub checks passed](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47611017759), including native historical media and local HTTP regressions. The public routes, historical bookmark formatting, representative RSS and the real former slug were verified in the isolated rehearsal. The previous regression suite also compared every GUID/publication date in all 24 captured bookmark category feeds. Online browser behavior after the owner's Access login has not been verified.
  New or modified test notes and bookmarks write only to the two named staging D1 databases. Those databases contain no production private records. The release must not have a workers.dev URL, preview subdomain, production origin route, production binding, cron, or AI binding.
 
 | Area | How to review | Evidence / remaining gap |

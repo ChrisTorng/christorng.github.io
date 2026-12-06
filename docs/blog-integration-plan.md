@@ -6,7 +6,7 @@ Status: IN PROGRESS. No production cutover authorized. Main remains live; do not
 - Main site: 9ab884b4d568d2d370ab3fe6713b3df2598fe933
 - Notes: 4e1489d00fa4d416871461caf8bed6e675365115
 - Bookmarks: b3440976ffe1c180eadfd9eb5934cc54fd1fd838
-- New private source repo: ChrisTorng/blog-articles (initialized; content not migrated)
+- New private source repo: ChrisTorng/blog-articles (81 published sources imported; see the acceptance report for the current candidate pipeline)
 - Preserve blog-assets and blog-media, including existing domains and local preview. Do not touch unrelated repositories.
 
 ## Decisions
@@ -20,6 +20,8 @@ Status: IN PROGRESS. No production cutover authorized. Main remains live; do not
 Root /feed.xml and /tags/{id}/feed.xml = default recommended collection (articles + notes for now; extensible to project updates). /blogs/, /notes/, /bookmarks/, /projects/ are plural. Each type has /{type}/feed.xml and /{type}/tags/{id}/feed.xml, /{type}/tags/{id}/ for HTML. /blogs/{slug}/, /notes/{slug}/, /bookmarks/{slug}/ are canonical detail pages. /drafts/ protected. No canonical RSS query string. Old /blog/ paths permanently redirect to /blogs/; /notes/all/feed.xml[?tag=...] redirects to root equivalents. /notes/feed.xml?tag= and /bookmarks/feed.xml?tag= redirect to typed path. Older Chinese article tag feeds redirect to corresponding /blogs/tags/{id}/feed.xml (validate full alias inventory). Old root /feed.xml and root English /tags/{id}/feed.xml intentionally change scope to combined; do not redirect them to pure article feeds. Update Notes article RSS fallback to /blogs/feed.xml to avoid recursion; update index and sitemap and RSS self links, discovery, all links. Preserve RSS item GUIDs including old /blog URL values even when item links change. Preserve dates and visibility; verify legacy bookmark synthetic public date behavior, never expose private timestamp. Owner states no comments; GitHub Discussions count not yet independently verified. Reserve tags/feed.xml/admin/api etc from slug collision.
 
 ## Progress and gates (update on each change)
+
+Current staging release and remaining blockers: [functional acceptance report](blog-stage-acceptance.md). The protected Astro site is running. The fixture and early snapshots below are historical, not the current review baseline.
 
 Second staging pass: projects have searchable, sortable server-rendered forms, the protected draft index has a working old-route redirect, and bookmark category feeds retain their own windows (24 captured categories; GUID/date regression on AI and combined). Added guarded staging release tooling for a locally built artifact. These changes do not authorize a formal cutover.
 
@@ -41,4 +43,4 @@ Second staging pass: projects have searchable, sortable server-rendered forms, t
 - [ ] Verify production unchanged, provide staging URL and concrete parity report (pass/fail/not tested, known defects, screenshots and required permissions). Owner review before any production cutover.
 
 ## Resume instructions for Dots / subsequent agent
-Read this file and integration branch history first. Inspect actual source/branches and live staging status, do not assume unchecked work finished. Keep changes scoped to integration and isolated staging. Update the checklist and evidence with commits, workflow run IDs and test URLs. If connector cannot deploy, use GitHub Actions with scoped credentials; report exact user-only steps, not generic reconnect loops. Do not create unrelated repos or merge production. Next action: feature/URL inventory and isolated Astro/staging build setup.
+Read this file and integration branch history first. Inspect actual source/branches and live staging status, do not assume unchecked work finished. Keep changes scoped to integration and isolated staging. Update the checklist and evidence with commits, workflow run IDs and test URLs. If connector cannot deploy, use GitHub Actions with scoped credentials; report exact user-only steps, not generic reconnect loops. Do not create unrelated repos or merge production. The initial inventory and isolated build are complete. Resolve remaining acceptance gaps in the report; prioritize a staging-only way to rehearse editing a public snapshot item, without copying private production rows or altering the existing production service.
