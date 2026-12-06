@@ -1,7 +1,8 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from scripts.snapshot import sanitized, public_bookmark_aliases
+from lxml import html
+from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video
 
 def test_escaped_root_text_stays_text():
     out=sanitized('&lt;script&gt;alert(1)&lt;/script&gt;<p>test</p>')
@@ -42,9 +43,31 @@ def test_old_bookmark_slug_requires_verified_public_308():
     assert public_bookmark_aliases(rows,resolve)=={'before':'now'}
     assert set(seen)==set(codes)
 
+def test_historical_video_preserves_the_exact_public_link():
+    path='https://media.christorng.idv.tw/piano/video/three-hands-piano.mp4'
+    snippet=(f'<p>內文</p><figure><a href="{path}">觀看影片：鋼琴 &amp; 合奏</a></figure>'
+             f'<figure><a href="{path}?token=redacted">觀看影片：其他</a></figure>'
+             f'<figure><a href="{path}">一般連結</a></figure>'
+             '<figure><a href="https://media.christorng.idv.tw/piano/video/unknown.mp4">觀看影片：未知</a></figure>'
+             '<audio controls preload="auto" autoplay></audio><iframe src="https://www.youtube.com/embed/xxx"></iframe>')
+    for slug,expected in [('20260330-my-piano',1),('some-other-post',0)]:
+        body=html.fragment_fromstring(snippet,create_parent='div')
+        restore_public_article_video(slug,body)
+        restore_public_article_video(slug,body)
+        out=html.fragment_fromstring(sanitized(html.tostring(body,encoding='unicode')))
+        assert len(out.xpath('.//video'))==expected
+        assert not out.xpath('.//iframe|.//*[@autoplay]')
+        assert len(out.xpath('.//audio[@controls and @preload="none"]'))==1
+        if expected:
+            v=out.xpath('.//video')[0]
+            assert v.get('src')==path and v.get('aria-label')=='鋼琴 & 合奏'
+            assert v.get('preload')=='none' and 'controls' in v.attrib
+            assert v.getnext().xpath('./a/@href')==[path]
+
 if __name__=='__main__':
     test_escaped_root_text_stays_text()
     test_sanitize_active_content()
     test_external_link_policy()
     test_old_bookmark_slug_requires_verified_public_308()
+    test_historical_video_preserves_the_exact_public_link()
     print('Snapshot escaping and URL isolation passed.')

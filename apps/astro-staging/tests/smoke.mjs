@@ -47,3 +47,19 @@ await read('/bookmarks/api/ingest/status',403);
 for(const path of ['/bookmarks/api/ingest','/bookmarks/api/ingest/preview','/bookmarks/api/ingest/remove'])
   await read(path,405,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
 console.log('BetaCats live ingestion, observations and writes are denied on staging.');
+
+// Existing historical HTML keeps in-page native media without a script or iframe.
+const piano=await (await read('/blogs/20260330-my-piano/')).text();
+for(const name of ['three-hands-piano','la-campanella-opening'])
+  assert.ok(piano.includes(`<video src="https://media.christorng.idv.tw/piano/video/${name}.mp4"`),name);
+assert.equal((piano.match(/<video\b[^>]*\bcontrols\b[^>]*preload="none"/g)||[]).length,2);
+assert.match(piano,/href="https:\/\/www\.youtube\.com\/watch\?v=DhJXYy0deJE"/);
+assert.doesNotMatch(piano,/<iframe\b|<script\b/i);
+const audio=await (await read('/blogs/20250223-breezyvoice-taiwanese-accent-speech/')).text();
+const samples=audio.match(/<audio\b[^>]*>/g)||[];
+assert.equal(samples.length,7);
+assert.ok(samples.every(x=>x.includes(' preload="none"') && x.includes(' controls')));
+const course=await (await read('/blogs/20250409-advanced-github-copilot-recording/')).text();
+assert.match(course,/href="https:\/\/www\.youtube\.com\/watch\?v=gnXLUEJocJA"/);
+assert.doesNotMatch(course,/<iframe\b|<script\b/i);
+console.log('Historical article media: two native videos, seven audio samples, and offline-safe YouTube links.');

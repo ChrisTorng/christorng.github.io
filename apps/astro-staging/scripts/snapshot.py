@@ -73,7 +73,9 @@ def sanitized(fragment):
             elif k not in SAFE_ATTR or k=='style' and not STYLE.fullmatch(v):del e.attrib[k]
         if e.tag=='a' and e.get('target')=='_blank':e.set('rel','noopener noreferrer')
         if e.tag=='img':e.set('referrerpolicy','no-referrer')
-        if e.tag in ('audio','video'):e.set('controls','controls')
+        if e.tag in ('audio','video'):
+            e.set('controls','controls')
+            e.set('preload','none')
     return html_escape.escape(n.text or '')+''.join(html.tostring(x,encoding='unicode') for x in n)
 
 def public_bookmark_aliases(bookmarks, resolve=None):
@@ -117,12 +119,36 @@ def xml_feed(path):
             tags=[c.text for c in item.findall('category') if c.text])
     return out
 
+# These two paths are public in both the 20260330 MDX and its anonymous HTML.
+# Never turn an arbitrary article link into an active media request.
+PIANO_VIDEOS = frozenset((
+    'https://media.christorng.idv.tw/piano/video/three-hands-piano.mp4',
+    'https://media.christorng.idv.tw/piano/video/la-campanella-opening.mp4',
+))
+
+def restore_public_article_video(slug, prose):
+    if slug != '20260330-my-piano':
+        return
+    for figure in prose.xpath('./figure[count(*)=1 and a[@href]]'):
+        link=figure[0]
+        title=' '.join(link.text_content().split())
+        if link.get('href') not in PIANO_VIDEOS or not title.startswith('觀看影片：'):
+            continue
+        figure.set('class','snapshot-video')
+        title=title.removeprefix('觀看影片：').strip()
+        player=etree.Element('video', src=link.get('href'), attrib={'aria-label':title})
+        figure.insert(0,player)
+        caption=etree.SubElement(figure,'figcaption')
+        link.attrib.pop('class',None)
+        caption.append(link)
+
 def article(row,rss):
     src=row['url']
     s=slug(src,'blog')
     p=html.fromstring(get(urlsplit(src).path))
     prose=p.xpath('//main//*[contains(concat(" ",normalize-space(@class)," ")," prose ")]')
     if not prose:raise ValueError('Missing public body '+s)
+    restore_public_article_video(s,prose[0])
     body=sanitized(html.tostring(prose[0],encoding='unicode'))
     f=rss.get(src,{})
     return dict(kind='blogs',slug=s,title=row['title'],date=f.get('date',row['date']),tags=row['tags'],summary=row['summary'],
