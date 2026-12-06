@@ -44,8 +44,14 @@ try{
   assert.match(await get('/notes/'+published.slug+'/',{cache:'HIT'}),new RegExp(stamp));
   assert.match(await get('/feed.xml',{cache:'MISS'}),new RegExp(stamp));
   assert.match(await get('/feed.xml',{cache:'HIT'}),new RegExp(stamp));
-  assert.match(await get('/bookmarks/',{cache:'MISS'}),new RegExp(stamp));
-  assert.match(await get('/bookmarks/',{cache:'HIT'}),new RegExp(stamp));
+  await get('/bookmarks/',{cache:'MISS'});
+  await get('/bookmarks/',{cache:'HIT'});
+  // A saved snapshot may have many same-day records; never assume this fixture is on page one.
+  const publicBookmark=await write(bp+'/'+bm.id,200,'GET');
+  assert.equal(publicBookmark.status,4);
+  const bookmarkUrl='/bookmarks/'+publicBookmark.slug+'/';
+  assert.match(await get(bookmarkUrl,{cache:'MISS'}),new RegExp(stamp));
+  assert.match(await get(bookmarkUrl,{cache:'HIT'}),new RegExp(stamp));
   const edited={...payload,title:'Edited cache proof '+stamp,status:'published',bookmark_id:bm.id};
   await write(np+'/'+note.id,200,'PUT',edited);
   assert.match(await get('/notes/',{cache:'MISS'}),/Edited cache proof/);
@@ -57,6 +63,7 @@ try{
   await write(bp+'/'+bm.id,200,'DELETE');bm=null;
   assert.doesNotMatch(await get('/bookmarks/',{cache:'MISS'}),new RegExp(stamp));
   assert.doesNotMatch(await get('/bookmarks/',{cache:'HIT'}),new RegExp(stamp));
+  await get(bookmarkUrl,{status:404});
 }finally{
   if(note)await write(np+'/'+note.id,200,'DELETE');
   if(bm)await write(bp+'/'+bm.id,200,'DELETE');
