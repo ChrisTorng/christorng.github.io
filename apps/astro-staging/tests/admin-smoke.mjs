@@ -13,7 +13,9 @@ const noteRoute='/notes/api/admin';
 const bookmarkRoute='/bookmarks/api/admin';
 const nonce=crypto.randomUUID().slice(0,8);
 const title='Stage note '+nonce;
-const bmPayload={url:'https://example.invalid/'+nonce,title:'Stage bookmark '+nonce,summary:'Staging test summary: isolated database write and publishing. Formula $y^2+7$.',tags:['AI']};
+const original='https://nymag.com/intelligencer/article/substack-hamish-mckenzie-emily-sundberg-max-stein.html?stage-test='+nonce;
+const archiveTarget='https://archive.is/submit/?url='+encodeURIComponent(original);
+const bmPayload={url:original,title:'Stage bookmark '+nonce,summary:'Staging test summary: isolated database write and publishing. Formula $y^2+7$.',tags:['AI']};
 let note, bookmark;
 try {
   await call('/notes/editor/',401,'GET',undefined,false);
@@ -28,6 +30,9 @@ try {
   assert.match(preview.html,/<strong>Preview<\/strong>/);
   bookmark=(await call(bookmarkRoute,201,'POST',bmPayload)).item;
   assert.ok(bookmark.id);
+  assert.equal(bookmark.url, original);
+  assert.equal(bookmark.redirect_url, archiveTarget);
+  assert.equal(bookmark.preferred_url, archiveTarget);
   const quick=await call(bookmarkRoute+'/quick',200);
   assert.ok(quick.pending.some(x=>x.id===bookmark.id));
   const draftPayload={title,markdown:'Stage only private text '+nonce+' and formula $x^2+1$.',tags:['ai'],status:'draft'};
