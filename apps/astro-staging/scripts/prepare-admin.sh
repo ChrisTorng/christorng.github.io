@@ -22,3 +22,10 @@ cp -R ../../public/bookmarks/. public/_staging-admin/bookmarks/
 cp ../../public/shared/math-v1/admin-math.css public/_staging-admin/shared/math-v1/
 cp node_modules/katex/dist/katex.min.css public/_staging-admin/shared/math-v1/
 cp -R node_modules/katex/dist/fonts public/_staging-admin/shared/math-v1/
+# Build the same admin math module as production without touching its source.
+cp ../../utils/admin-math.mjs src/vendor/admin-math.mjs
+node_modules/.bin/esbuild src/vendor/admin-math.mjs --bundle --format=esm --platform=browser --minify --outfile=public/_staging-admin/shared/math-v1/admin-math.mjs
+# Resolve legacy relative modules inside each recognized, protected JS entry point.
+for f in admin admin-quick admin-triage; do
+  node_modules/.bin/esbuild "../../public/bookmarks/$f.js" --bundle --format=esm --platform=browser --external:/shared/math-v1/admin-math.mjs --outfile="public/_staging-admin/bookmarks/$f.js"
+done
