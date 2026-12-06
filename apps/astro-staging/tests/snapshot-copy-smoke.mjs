@@ -8,7 +8,8 @@ async function req(path,status,{auth=true,method='GET',body,form,from}={}){
  const r=await fetch(origin+path,{method,headers,body:form??(body&&JSON.stringify(body)),redirect:'manual'});
  const raw=await r.text();
  assert.equal(r.status,status,path+' '+raw.slice(0,450));
- assert.match(r.headers.get('x-robots-tag')??'',/noindex/,path);
+ // Astro's outer CSRF guard can reject a form before our route adds its headers.
+ if(!(status===403 && from && from!==origin))assert.match(r.headers.get('x-robots-tag')??'',/noindex/,path);
  return {url:r.headers.get('location'),raw,data:r.headers.get('content-type')?.includes('json')?JSON.parse(raw):undefined};
 }
 const rows=(await req('/catalog/index.json',200)).data;
