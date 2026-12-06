@@ -46,3 +46,8 @@ python scripts/receive-article-release.py <artifact.zip> <new-output-dir> \
 ```
 
 An accepted candidate is eligible for the guarded staging-only deploy procedure above without rebuilding. Keep production publishing separate: no push to the main site branch, no DNS changes, and no possibility of writing into production D1 during this handoff.
+
+
+### BetaCats offline rehearsal
+
+Use the sealed Chromium step in `.github/workflows/astro-staging.yml` or run its commands locally. The source is pinned and checked by digest. Chromium fulfills the synthetic BetaCats HTML and image, blocks every other browser request, and uses an in-memory GM transport with a test-only token and responses. The original source is not installed or deployed. The rehearsal reproduces the early mobile stylesheet error and then checks the minimal guard in memory. The live ingest routes remain disabled.

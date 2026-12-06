@@ -41,3 +41,9 @@ await read('/does-not-exist/',404);
 await read('/notes/',405,{method:'POST'});
 await read('/sitemap.xml');await read('/articles-index.json');await read('/robots.txt');
 console.log('Public rehearsal passed:',pages.length,'HTML routes,',cases.length,'feeds, 5 redirects, and isolation checks.');
+
+// The production userscript must not be used against a live staging ingest API.
+await read('/bookmarks/api/ingest/status',403);
+for(const path of ['/bookmarks/api/ingest','/bookmarks/api/ingest/preview','/bookmarks/api/ingest/remove'])
+  await read(path,405,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+console.log('BetaCats live ingestion, observations and writes are denied on staging.');
