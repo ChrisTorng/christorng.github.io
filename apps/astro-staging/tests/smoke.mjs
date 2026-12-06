@@ -80,7 +80,7 @@ const pianoPage=await (await read('/about/public-piano/')).text();
 assertTrustedShell(pianoPage,'public piano');
 assert.match(pianoPage,/href="mailto:piano@christorng\.idv\.tw\?subject=/);
 assert.doesNotMatch(pianoPage,/\/cdn-cgi\/l\/email-protection|在 YouTube 觀看：/);
-assert.equal((pianoPage.match(/src="https:\/\/www\.youtube\.com\/embed\//g)||[]).length,6);
+if(!process.env.BLOG_ARTICLE_CANDIDATE) assert.equal((pianoPage.match(/src="https:\/\/www\.youtube\.com\/embed\//g)||[]).length,6);
 assert.match(pianoPage,/href="\/static\/favicons\/favicon.ico"/);
 assert.match(pianoPage,/id="comment"/);
 assert.match(pianoPage,/data-social="github"/);

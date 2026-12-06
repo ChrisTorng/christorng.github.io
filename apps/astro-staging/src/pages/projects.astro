@@ -1,15 +1,16 @@
 ---
 import StageLayout from '../layouts/StageLayout.astro';
-import groups from '../../../../data/projectsData.ts';
-import dates from '../../../../data/projectUpdatedDates.json';
+import { asset } from '../lib/catalog.mjs';
 import { findProjects, makeProjectIndex } from '../lib/project-index.mjs';
 import { headers } from '../lib/routes.mjs';
 for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,value);
 if(!['GET','HEAD'].includes(Astro.request.method))return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
-const all=makeProjectIndex(groups,dates);
+const content=await asset('projects.json');
+if(!content) throw new Error('The reviewed projects catalog is missing');
+const all=makeProjectIndex(content.categories,content.dates);
 const {input,category,sort,sortLabels,categories,total,visible}=findProjects(all,Astro.url.searchParams);
 ---
-<StageLayout title="專案" path="/projects/">
+<StageLayout title={content.title} path="/projects/">
   <section aria-label="專案搜尋與清單">
     <form method="get" action="/projects/" class="filters">
       <label>搜尋專案<input name="q" type="search" value={input} placeholder="名稱、說明、分類或 Repo" maxlength="120" /></label>
@@ -18,7 +19,7 @@ const {input,category,sort,sortLabels,categories,total,visible}=findProjects(all
       <button type="submit">套用</button><a href="/projects/">清除條件</a>
     </form>
     <p role="status">顯示 {visible.length}／{total} 個專案</p>
-    <p class="muted">更新日期依 GitHub Repo 最後推送的資料快照。</p>
+    <div class="muted"><Fragment set:html={content.body} /></div>
     {visible.length ? <ul class="projects">{visible.map(p=><li data-project={p.title}>
       <p class="muted">{p.category} · {p.updatedAt?<time datetime={p.updatedAt}>{p.updatedAt.slice(0,10)}</time>:'更新日期不詳'}</p>
       <h2>{p.href?<a href={p.href}>{p.title}</a>:p.title}</h2>

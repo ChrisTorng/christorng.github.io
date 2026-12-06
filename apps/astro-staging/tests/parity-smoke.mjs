@@ -27,11 +27,13 @@ const combinedExpected=index.filter(r=>r.kind==='notes'||r.kind==='blogs').sort(
 assert.equal(combined.length,Math.min(combinedExpected.length,100));
 assert.deepEqual(combined.map(i=>pair(id(i),i.pubDate)).sort(),combinedExpected.map(i=>pair(i.guid,i.date)).sort());
 assert.ok(combined.every(i=>!i.link.includes('/bookmarks/')));
+if(!process.env.BLOG_ARTICLE_CANDIDATE){
 const filtered=await read('/projects/?q=eBird&category='+encodeURIComponent('賞鳥')+'&sort=name-asc');
 assert.match(filtered,/顯示 2／[0-9]+ 個專案/);
 assert.match(filtered,/data-project="eBird Scripts"/);
 assert.match(filtered,/data-project="eBird 工具"/);
 assert.doesNotMatch(filtered,/data-project="Tone Generator"/);
+}
 const noMatches=await read('/projects/?q=nonexistentZZ');
 assert.match(noMatches,/沒有符合條件的專案/);
 assert.match(noMatches,/清除條件/);

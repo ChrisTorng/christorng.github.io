@@ -69,6 +69,8 @@ for(const [path,to] of [
   ['/bookmarks/feed.xml?tag=ai','/bookmarks/tags/ai/feed.xml']
 ])tasks.push([path,301,to]);
 assert.match(await check('/about/public-piano/'),/公共鋼琴彈奏/);
+assert.match(await check('/about/'),/id="音樂歷程"/);
+assert.match(await check('/projects/'),/顯示 40／40 個專案/);
 let cursor=0;
 await Promise.all(Array.from({length:8},async()=>{
  while(cursor<tasks.length){

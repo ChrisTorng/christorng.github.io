@@ -204,3 +204,9 @@ html[data-theme="dark"] [data-theme-icon="light"]{display:none}
 .original-scroll-tools a{display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;color:var(--muted);background:var(--subtle);text-decoration:none;font-size:1.1rem;font-weight:700}
 .original-scroll-tools a:hover{color:var(--link);background:var(--tag)}
 @media(max-width:767px){.original-scroll-tools{display:none}}
+
+.author-profile{display:grid;gap:1.8rem;align-items:start}
+.author-profile aside{text-align:center}
+.author-profile aside img{margin-inline:auto;border-radius:50%}
+.author-biography{min-width:0;overflow-wrap:anywhere}
+@media(min-width:44rem){.author-profile{grid-template-columns:minmax(9rem,11rem) minmax(0,1fr)}}

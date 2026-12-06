@@ -14,6 +14,8 @@ import zipfile
 SHA = re.compile('[a-f0-9]{40}')
 HEX256 = re.compile('[a-f0-9]{64}')
 SLUG = re.compile('[a-z0-9-]{1,130}')
+PAGE_FILES={'/projects/':'client/catalog/projects.json','/about/':'client/catalog/about.json',
+            '/about/public-piano/':'client/catalog/about/public-piano.json'}
 MAX_TOTAL = 64 * 1024 * 1024
 
 def require(test, message):
@@ -52,7 +54,12 @@ def receive(blob, out, expected):
         require(isinstance(meta['changed_slugs'],list) and len(meta['changed_slugs'])<=100 and
                 all(isinstance(s,str) and SLUG.fullmatch(s) for s in meta['changed_slugs']) and
                 len(meta['changed_slugs'])==len(set(meta['changed_slugs'])), 'Invalid changed article list')
+        pages=meta.get('changed_pages',[])
+        require(isinstance(pages,list) and len(pages)<=len(PAGE_FILES) and
+                all(isinstance(p,str) and p in PAGE_FILES for p in pages) and len(set(pages))==len(pages),
+                'Invalid changed information page list')
         files=meta['files']
+        require(all(PAGE_FILES[p] in files for p in pages), 'Changed page content missing')
         require(set(entries)-{'release.json'} == {'dist/'+name for name in files}, 'Artifact contents do not match manifest')
         required={'server/entry.mjs','server/wrangler.json','client/robots.txt','client/catalog/index.json'}
         require(required <= set(files), 'Required staged build files missing')
@@ -68,7 +75,7 @@ def receive(blob, out, expected):
             p.parent.mkdir(parents=True,exist_ok=True)
             with p.open('xb') as fp:
                 fp.write(zipf.read(name))
-        return {'changed_slugs':meta['changed_slugs'],'files':len(files),'source_sha':meta['source_sha'],'site_base':meta['site_base']}
+        return {'changed_pages':pages,'changed_slugs':meta['changed_slugs'],'files':len(files),'source_sha':meta['source_sha'],'site_base':meta['site_base']}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

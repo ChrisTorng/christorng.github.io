@@ -13,8 +13,8 @@ const go = (location:string,status=301)=>new Response(null,{status,headers:{...h
 if (state.redirect) return go(state.redirect);
 let {status} = state;
 const wantsCards=!state.feed&&!state.info&&!state.sitemap&&!state.index&&!state.slug&&state.oldId===undefined&&!state.oldArticle&&state.kind!=='blogs';
-const edited=status?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url,false,'web',wantsCards);
-const rows = status ? [] : [...edited,...await index()];
+const edited=status||state.info?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url,false,'web',wantsCards);
+const rows = status||state.info ? [] : [...edited,...await index()];
 const kind = state.kind || undefined;
 const label = kind ? labels[kind] : '文章與隨筆';
 const topic = state.tag;
@@ -83,7 +83,7 @@ const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join(
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=item?.title;
-const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?infoPages.get(state.info):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
+const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
 const archiveRoot=kind?'/'+kind+'/':'/';

@@ -5,8 +5,6 @@ on:
     paths:
       - 'apps/astro-staging/**'
       - '.github/workflows/astro-staging.yml'
-      - 'data/projectsData.ts'
-      - 'data/projectUpdatedDates.json'
 permissions:
   contents: read
   actions: read
@@ -45,6 +43,7 @@ jobs:
       - run: python -m pip install lxml
       - run: python tests/snapshot.test.py
       - run: python tests/article-release.test.py
+      - run: python tests/content-pages.test.py
       - name: Restore pinned public snapshot without reading production D1
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,6 +54,7 @@ jobs:
             -o "$RUNNER_TEMP/pinned-snapshot.zip"
           python scripts/restore-staging-snapshot.py "$RUNNER_TEMP/pinned-snapshot.zip" \
             --sha256 f083bbdda53d77a567bbba275022121d465396421f8bc74c554980ec975dc129
+          python scripts/prepare-content-pages.py
       - run: npm test
       - run: npm run build
       - name: Verify staging Worker and exercise HTTP
