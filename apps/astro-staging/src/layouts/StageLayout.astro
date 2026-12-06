@@ -3,8 +3,10 @@ import OriginalControls from '../components/OriginalControls.astro';
 import OriginalFooter from '../components/OriginalFooter.astro';
 import stylesheet from '../styles/site.css?raw';
 import logo from '../styles/brand-logo.mjs';
+import { releaseTarget, siteMetadata } from '../lib/release-target.mjs';
 const { title, path, feed, feedLabel = title+' RSS', hideTitle = false, subtitle, description, pageType } = Astro.props;
-const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href : null;
+const target=releaseTarget(import.meta.env.BLOG_RELEASE_TARGET);
+const {canonical:src,socialImage,robots}=siteMetadata(target,path);
 const current=path?.split('/')[1];
 const nav=[
   ['blogs','文章'],['notes','隨筆'],['bookmarks','書籤'],['projects','專案'],['about','關於我'],
@@ -21,13 +23,13 @@ const nav=[
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111827" />
   <script is:inline>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-  <meta name="robots" content="noindex,nofollow,noarchive" />
+  {robots && <meta name="robots" content={robots} />}
   <meta name="description" content={description||'收集 ChrisTorng 個人學習經歷與心得'} />
   <meta property="og:title" content={title+' | ChrisTorng 學習天地'} />
   <meta property="og:description" content={description||'收集 ChrisTorng 個人學習經歷與心得'} />
   <meta property="og:type" content={/^\/blogs\/[^/]+\/$/.test(path||'')?'article':'website'} />
   {src&&<meta property="og:url" content={src} />}
-  <meta property="og:image" content="https://blog-staging.christorng.idv.tw/static/images/logo.png" />
+  <meta property="og:image" content={socialImage} />
   <title>{title} | ChrisTorng 學習天地</title>
   {src && <link rel="canonical" href={src} />}
   {feed && <link rel="alternate" type="application/rss+xml" href={feed} title={feedLabel} />}
@@ -57,7 +59,7 @@ const nav=[
       </div>}
       <slot />
     </main>
-    <OriginalFooter title={title} path={path} />
+    <OriginalFooter title={title} path={path} target={target} />
   </div>
   <div class="original-scroll-tools" aria-label="頁面捷徑" hidden>
     {path&&!/^\/(drafts|staging-copy)(?:\/|$)/.test(path)&&<a href="#comment" aria-label="捲動到留言區">⌕</a>}
