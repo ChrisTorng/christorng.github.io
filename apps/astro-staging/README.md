@@ -1,24 +1,23 @@
 # Blog Astro staging
 
-Isolated, fixture-only slice. This is not the site migration or the final staging acceptance build. Node 24+.
+Access-protected migration rehearsal, isolated from production. The current public stage uses an anonymous snapshot: all 81 indexed published articles, 4 public notes and the 100 posts in the Bookmark RSS window at the time of this run. Do not treat it as a complete Bookmarks archive. Public HTML is sanitized and scripts are not imported. Some historical custom interactive embeds need a dedicated migration. Public content is imported without copying a production database, not edited from staging.
+
+## Rebuild
+
+Use Node 24, Python with lxml, and curl. Snapshot inputs go to ignored generated directories.
 
 ```sh
+python -m pip install lxml
+python scripts/snapshot.py
 npm ci
 npm test
 npm run build
 npm run check:config
 npm run preview
-# In a separate terminal:
+# another terminal:
 node tests/smoke.mjs
 ```
 
-Local URL: http://127.0.0.1:4328/. Examples: `/blogs/astro-fixture/` is prerendered; `/notes/staging-note/` and `/bookmarks/staging-bookmark/` are SSR. `/feed.xml` combines article + note fixtures; category and type feeds are exercised by the HTTP test. Only synthetic data is in the bundle. Draft, editor, and admin paths fail closed, and all content is marked noindex.
+Staging only: Worker `blog-astro-staging`, exact hostname `blog-staging.christorng.idv.tw`, owner-only Cloudflare Access, no workers.dev or preview URLs, no indexing. Deploy only the generated Worker modules and its static files. The integration CI has no deployment credentials. Never use the production Pages workflow here.
 
-## Hosting boundaries
-
-- Stage only: Worker `blog-astro-staging` and exact hostname `blog-staging.christorng.idv.tw`. Cloudflare Access must restrict that hostname to the owner before attachment. Keep the workers.dev and preview URLs off. Keep stage domain assignment outside the source config; the config-guard test rejects routes and live bindings.
-- The GitHub workflow in this branch builds, locally tests, and uploads a fixture artifact; it has no deployment credentials or release step. Never use the production Pages workflow for this app.
-- Only the generated `dist/server` Worker modules and `dist/client` static assets belong in the staging release. Do not upload the root Next.js build, draft metadata, or production exports. Keep the access gate, no-index headers, and read-only behavior validated on each release.
-- No D1, account IDs, KV, AI, crons, service bindings, or production connections. Add only explicitly isolated staging data/services in a later phase. Do not connect authoring, admin, or userscripts to production for staging tests.
-
-See [the inventory](../../docs/blog-feature-url-inventory.md) and [integration plan](../../docs/blog-integration-plan.md) for remaining feature and URL parity.
+The smoke test covers real static article HTML, SSR public content, search, navigation/paging, five feeds, redirects, version-independent GUID values, draft/admin denial, and crawler controls. It does not certify full styling, all legacy aliases, editors, tag and timestamp provenance beyond their source feeds, or all existing integrations. [Inventory](../../docs/blog-feature-url-inventory.md) · [Integration plan](../../docs/blog-integration-plan.md).

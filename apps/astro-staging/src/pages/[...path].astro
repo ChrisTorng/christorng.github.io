@@ -1,44 +1,85 @@
 ---
 import StageLayout from '../layouts/StageLayout.astro';
-import { entries, entryUrl, labels } from '../lib/fixtures.mjs';
-import { headers, route, rss } from '../lib/routes.mjs';
+import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
+import { esc, headers, route, rss, tagId } from '../lib/routes.mjs';
 
 const state = route(Astro.url);
-for (const [key, value] of Object.entries(headers)) Astro.response.headers.set(key, value);
-if (!['GET','HEAD'].includes(Astro.request.method)) {
-  return new Response(null, {status: 405, headers: {...headers, allow: 'GET, HEAD'}});
+for (const [key,value] of Object.entries(headers)) Astro.response.headers.set(key,value);
+if (!['GET','HEAD'].includes(Astro.request.method)) return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
+const go = (location:string,status=301)=>new Response(null,{status,headers:{...headers,location}});
+if (state.redirect) return go(state.redirect);
+let {status} = state;
+const rows = status ? [] : await index();
+const kind = state.kind || undefined;
+const label = kind ? labels[kind] : '文章與隨筆';
+const topic = state.tag;
+let info = state.info ? await asset(state.info+'.json') : null;
+if (state.oldArticle){
+  const target=legacyArticle(state.oldArticle,rows);
+  if(target) return go(target+Astro.url.search);
+  status=404;
 }
-if (state.redirect) return new Response(null, {status: 301, headers: {...headers, location: state.redirect}});
-const label = state.kind ? labels[state.kind] : '文章與隨筆';
-if (state.feed) {
-  return new Response(rss(entries(state.kind,state.tag), Astro.url.origin, Astro.url.pathname, label), {
-    headers: {...headers, 'content-type': 'application/rss+xml; charset=utf-8'},
-  });
+if (state.oldId !== undefined){
+  const found=rows.find(x=>x.kind===kind && (x.id===state.oldId || x.slug===state.oldId));
+  if(found) return go(entryUrl(found),308);
+  status=404;
 }
-let { status } = state;
-const items = status ? [] : entries(state.kind, state.tag);
-const item = state.slug ? items.find(i => i.slug === state.slug) : null;
-const page = state.page ?? 1;
-const pageSize = 1; // Intentionally small to exercise paging with two safe fixtures.
-if (state.slug ? !item : (!Number.isSafeInteger(page) || page < 1 || (page > 1 && (page-1)*pageSize >= items.length))) status ??= 404;
-if (status) Astro.response.status = status;
-const feed = (state.kind ? '/' + state.kind : '') + (state.tag ? '/tags/' + state.tag : '') + '/feed.xml';
-const pageUrl = (n: number) => {
-  const listPath = [state.kind, state.tag ? 'tags/' + state.tag : null].filter(Boolean).join('/');
-  return '/' + [listPath, n > 1 ? 'page/' + n : ''].filter(Boolean).join('/') + (listPath || n > 1 ? '/' : '');
-};
+if (state.slug) {
+  const alias=rows.find(x=>x.kind===kind && x.id===state.slug);
+  if(alias)return go(entryUrl(alias),308);
+}
+const itemsKind = rows.filter(x=>kind?x.kind===kind:x.kind!=='bookmarks');
+const topics = [...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])].sort();
+if(topic && !topics.includes(topic)) status=404;
+const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
+const items=select(rows,kind,topic,q);
+const page=state.page??1, size=12;
+if(!Number.isSafeInteger(page)||page<1||(page>1&&(page-1)*size>=items.length)) status??=404;
+const path = Astro.url.pathname;
+if(!status && state.index) return Response.json({version:1,items:items.map(r=>({...r,kind:'blog',url:Astro.url.origin+entryUrl(r)}))},{headers});
+if(!status && state.sitemap){
+  const all=kind?itemsKind:rows;
+  const list=all.map(r=>'<url><loc>'+esc(Astro.url.origin+entryUrl(r))+'</loc><lastmod>'+esc(r.date.slice(0,10))+'</lastmod></url>').join('');
+  return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
+}
+if(!status && state.feed){
+  const base=select(rows,kind,topic,'').slice(0,kind&&kind!=='blogs'?100:20);
+  const bodies=await asset('feed-bodies.json');
+  const withBodies=base.map(r=>({...r,body:bodies?.[r.kind+'/'+r.slug]}));
+  return new Response(rss(withBodies,Astro.url.origin,path,topic?topic+' · '+label:label),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
+}
+const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
+const item = row ? await detail(row.kind,row.slug):null;
+if (state.slug && !item) status??=404;
+if(status)Astro.response.status=status;
+const section=[kind,topic?'tags/'+topic:null].filter(Boolean).join('/');
+const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(q?'?q='+encodeURIComponent(q):'');
+const feed=(section?'/'+section:'')+'/feed.xml';
+const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
+const itemTitle=item?.title;
+const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info==='projects'?'專案':state.info==='about'?'關於':state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
+const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 ---
-<StageLayout title={status === 403 ? '測試環境未開放這項操作' : status ? '找不到測試頁面' : item?.title ?? label}>
-  {status ? <p>測試站只提供合成資料的公開閱讀。編輯、管理後台及正式資料均未接通。</p> :
-    item ? <article data-render="ssr"><p>{item.body}</p><time datetime={item.date}>{item.date.slice(0,10)}</time></article> :
-    <section data-render="ssr">
-      <p><a href={feed}>RSS</a> · <a href={(state.kind ? '/' + state.kind : '') + '/tags/ai/'}>AI 分類</a></p>
-      <ul>
-        {items.slice((page-1)*pageSize,page*pageSize).map(i => <li><a href={entryUrl(i)}>{i.title}</a><p>{i.body}</p></li>)}
-      </ul>
-      <nav aria-label="分頁">
-        {page > 1 && <a href={pageUrl(page-1)}>上一頁</a>}
-        {page*pageSize < items.length && <a href={pageUrl(page+1)}>下一頁</a>}
+<StageLayout title={title} path={path} feed={!status&&!info?feed:undefined}>
+  {status ? <p>{status===403?'這一版只開放公開內容的副本。編輯與草稿尚未接入，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
+    info ? <section class="reading"><Fragment set:html={info.body} /></section> :
+    item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />
+      <nav aria-label="上一篇或下一篇">
+        {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
+        {pos>=0 && items[pos+1] && <a href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
       </nav>
+    </article> :
+    <section data-render="ssr">
+      <nav aria-label="分類" class="topics">{topics.map(t=><a class="tag" href={tagHref(t)} aria-current={t===topic?'page':undefined}>#{topicNames[t]||t}</a>)}</nav>
+      {!state.tags && <>
+        <form action={pageUrl(1).split('?')[0]} method="get"><label for="q">搜尋{label} </label><input id="q" name="q" type="search" value={q} /><button type="submit">搜尋</button></form>
+        <p>{items.length} 則 · <a href={feed}>RSS</a></p>
+        <ul class="story-list">{items.slice((page-1)*size,page*size).map(i=><li>
+          <time datetime={i.date}>{i.date.slice(0,10)}</time>
+          <h2><a href={entryUrl(i)}>{i.title}</a></h2><p>{i.summary}</p>
+          {i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}
+        </li>)}</ul>
+        <nav aria-label="分頁">{page>1&&<a href={pageUrl(page-1)}>上一頁</a>}{page*size<items.length&&<a href={pageUrl(page+1)}>下一頁</a>}</nav>
+      </>}
     </section>}
 </StageLayout>

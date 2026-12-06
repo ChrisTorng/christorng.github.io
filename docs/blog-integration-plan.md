@@ -21,6 +21,8 @@ Root /feed.xml and /tags/{id}/feed.xml = default recommended collection (article
 
 ## Progress and gates (update on each change)
 
+2026-12-06, public rehearsal: Astro uses sanitized anonymous snapshots, not a live DB connection. Includes 81 indexed published articles as static pages, 4 public notes, the 100-entry Bookmarks RSS window, About/Projects, native list/search/paging, typed/combined RSS, and legacy article/feed redirects. The Worker HTTP rehearsal passed locally. This is not parity: remaining are the full Bookmarks archive, historical aliases beyond indexed routes, authentic local article authoring and incremental build, editor flows and isolated DB integration, AI/BetaCats and exact UI/SEO parity.
+
 2026-12-06, phase 1: [feature and legacy URL inventory](blog-feature-url-inventory.md) records anonymous HTTP baselines and source-based checks. [Astro staging fixtures](../apps/astro-staging/README.md) run independently with static and SSR routes, RSS and redirect checks. This is a synthetic-data foundation, not release parity. The new integration CI has no publishing permissions. See the inventory for open screenshot, per-slug and production-parity evidence.
 - [x] Read previous source/config and identified existing RSS, SSR/cache and assets/media structure.
 - [x] Create integration branch, capture source revisions.

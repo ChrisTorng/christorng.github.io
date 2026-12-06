@@ -1,28 +1,36 @@
 ---
-const { title } = Astro.props;
+const { title, path, feed } = Astro.props;
+const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href : null;
 ---
 <!doctype html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow,noarchive" />
-    <title>{title} | Blog 測試環境</title>
-  </head>
-  <body>
-    <header>
-      <p><strong>Blog Astro 測試環境</strong> · 僅含合成資料，未連正式服務</p>
-      <nav aria-label="內容分類"><a href="/">首頁</a><a href="/blogs/">文章</a><a href="/notes/">隨筆</a><a href="/bookmarks/">書籤</a></nav>
-    </header>
-    <main><h1>{title}</h1><slot /></main>
-  </body>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow,noarchive" />
+<title>{title} | ChrisTorng 學習天地</title>
+{src && <link rel="canonical" href={src} />}
+{feed && <link rel="alternate" type="application/rss+xml" href={feed} title={title+' RSS'} />}
+</head>
+<body>
+<header>
+  <a class="site" href="/">ChrisTorng 學習天地</a>
+  <p>Astro 重構測試站 · 公開資料副本，不會寫回正式站</p>
+  <nav aria-label="主選單"><a href="/blogs/">文章</a><a href="/notes/">隨筆</a><a href="/bookmarks/">書籤</a><a href="/projects/">專案</a><a href="/about/">關於</a></nav>
+</header>
+<main><h1>{title}</h1><slot /></main>
+</body>
 </html>
 <style is:global>
-:root { color-scheme: light dark; font: 1rem/1.65 system-ui, sans-serif; }
-body { max-width: 48rem; margin: auto; padding: 1rem 1.25rem 3rem; }
-header { border-bottom: 1px solid GrayText; padding-bottom: .75rem; }
-nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-article, li { margin-block: 1rem; }
-a { text-underline-offset: .2em; }
-h1 { line-height: 1.22; }
+:root{color-scheme:light dark;font:1rem/1.7 system-ui,sans-serif;--line:light-dark(#d7dee8,#404a57);--link:light-dark(#174e91,#9acaff)}
+body{max-width:52rem;margin:auto;padding:1rem clamp(.9rem,4vw,2rem) 3rem;overflow-wrap:anywhere}
+header{border-bottom:1px solid var(--line);padding-bottom:.75rem}header p{font-size:.9rem;margin:.25rem 0 .6rem}
+.site{font-size:1.4rem;font-weight:700}a{color:var(--link);text-underline-offset:.2em}nav{display:flex;flex-wrap:wrap;gap:.45rem 1rem}
+h1,h2{line-height:1.25}h1{font-size:clamp(1.6rem,5vw,2.25rem)}h2{font-size:1.3rem}
+.story-list{padding:0;list-style:none}.story-list li,article{margin-block:1rem}.story-list li{border-bottom:1px solid var(--line);padding:0 0 1rem}.story-list h2,.story-list p{margin:.4rem 0}.tag{margin-right:.5rem}
+input,button{font:inherit;padding:.1rem .4rem;max-width:100%}form{margin-top:.75rem}
+img,video,audio{max-width:100%;height:auto}audio{height:revert}
+pre,table,.katex-display{max-width:100%;overflow:auto}pre{padding:1rem;background:light-dark(#edf2f8,#293141)}table{display:block;border-collapse:collapse}th,td{padding:.25rem .55rem;border:1px solid var(--line)}
+blockquote{border-left:4px solid var(--line);padding-left:1rem;margin-left:0}
+.katex-html{display:none}img{object-fit:contain}.reading{min-width:0}
 </style>

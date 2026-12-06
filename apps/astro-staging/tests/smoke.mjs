@@ -1,49 +1,41 @@
 import assert from 'node:assert/strict';
-const local = process.env.STAGING_TEST_ORIGIN || 'http://127.0.0.1:4328';
-const base = new URL(local);
-assert.ok(['127.0.0.1','localhost'].includes(base.hostname), 'Smoke tests run against local isolated fixtures only');
-async function fetchPath(path, status, options = {}) {
-  const res = await fetch(new URL(path, base), { redirect: 'manual', ...options });
-  assert.equal(res.status,status,path);
-  assert.match(res.headers.get('x-robots-tag') ?? '', /noindex/, path);
-  return res;
+const base=new URL(process.env.STAGING_TEST_ORIGIN || 'http://127.0.0.1:4328');
+assert.ok(['127.0.0.1','localhost'].includes(base.hostname),'Use local isolated smoke target');
+async function read(p,s=200,opt={}){
+  const r=await fetch(new URL(p,base),{redirect:'manual',...opt});
+  assert.equal(r.status,s,p);
+  assert.match(r.headers.get('x-robots-tag')??'',/noindex/,p);
+  return r;
 }
-const pages = [
-  ['/','data-render="ssr"'], ['/page/2/','測試文章'],
-  ['/blogs/astro-fixture/','data-render="static"'], ['/notes/staging-note/','data-render="ssr"'],
-  ['/bookmarks/staging-bookmark/','測試書籤'], ['/notes/tags/ai/','測試隨筆']
-];
-for (const [path, expected] of pages) {
-  const html = await (await fetchPath(path,200)).text();
-  assert.ok(html.includes(expected),path);
-  assert.doesNotMatch(html, /<script\b|DRAFT MUST NOT LEAK/i,path);
+const rows=await (await read('/catalog/index.json')).json();
+const row=kind=>rows.find(x=>x.kind===kind);
+const firstArticle=row('blogs');
+assert.ok(rows.filter(r=>r.kind==='blogs').length>=75);
+const pages=['/','/page/2/','/blogs/','/notes/','/bookmarks/','/bookmarks/page/2/','/projects/','/about/','/tags/ai/','/blogs/?q=AI',
+  ...['blogs','notes','bookmarks'].map(k=>'/'+k+'/'+row(k).slug+'/')];
+for(const path of pages){
+  const html=await (await read(path)).text();
+  assert.match(html,/ChrisTorng 學習天地/,path);
+  assert.doesNotMatch(html,/<script\b|javascript:|\bonerror=/i,path);
+  if(path==='/blogs/'+firstArticle.slug+'/')assert.match(html,/data-render="static"/);
 }
-for (const [path, required, forbidden] of [
-  ['/feed.xml', ['article','note'], 'bookmark'],
-  ['/tags/ai/feed.xml', ['article','note'], 'bookmark'],
-  ['/blogs/feed.xml', ['article'], 'note'],
-  ['/notes/tags/ai/feed.xml', ['note'], 'article'],
-  ['/bookmarks/tags/ai/feed.xml', ['bookmark'], 'article'],
-]) {
-  const res = await fetchPath(path,200);
-  assert.match(res.headers.get('content-type') ?? '', /^application\/rss\+xml/);
-  const xml = await res.text();
-  for(const kind of required) assert.ok(xml.includes('urn:staging:fixture:'+kind+':1'),path);
-  assert.ok(!xml.includes('urn:staging:fixture:'+forbidden+':1'),path);
-  assert.doesNotMatch(xml, /DRAFT MUST NOT LEAK/);
+const cases=[['/feed.xml',['blogs','notes']],['/tags/ai/feed.xml',['blogs','notes']],['/blogs/feed.xml',['blogs']],
+ ['/notes/feed.xml',['notes']],['/bookmarks/tags/ai/feed.xml',['bookmarks']]];
+for(const [path,kinds] of cases){
+  const r=await read(path);assert.match(r.headers.get('content-type'),/^application\/rss\+xml/);
+  const xml=await r.text();assert.match(xml,/<content:encoded>/);
+  if(kinds.includes('blogs')) assert.match(xml,/<guid isPermaLink="true">https:\/\/christorng\.idv\.tw\/blog\//);
+  const targets=[...xml.matchAll(/<item><title>[^<]*<\/title><link>[^<]*?\/(blogs|notes|bookmarks)\//g)].map(x=>x[1]);
+  assert.deepEqual([...new Set(targets)].sort(),kinds.sort(),path);
 }
-for (const [from,to] of [
-  ['/blog/astro-fixture/','/blogs/astro-fixture/'],
-  ['/notes/all/feed.xml?tag=ai','/tags/ai/feed.xml'],
-  ['/bookmarks/feed.xml?tag=ai','/bookmarks/tags/ai/feed.xml'],
-]) {
-  const res = await fetchPath(from,301);
-  assert.equal(res.headers.get('location'),to);
-  await fetchPath(to,200);
+for(const [from,to] of [
+ ['/blog/', '/blogs/'],['/blog/page/2/','/blogs/page/2/'],['/blog/'+firstArticle.slug+'/','/blogs/'+firstArticle.slug+'/'],
+ ['/notes/all/feed.xml?tag=ai','/tags/ai/feed.xml'],['/bookmarks/feed.xml?tag=ai','/bookmarks/tags/ai/feed.xml']]){
+ const r=await read(from,301);assert.equal(r.headers.get('location'),to);await read(to);
 }
-for(const path of ['/draft/','/drafts/','/notes/editor/','/bookmarks/admin/quick/']) await fetchPath(path,403);
-for(const path of ['/notes/fixture-draft/','/unimplemented/']) await fetchPath(path,404);
-await fetchPath('/notes/staging-note/',405,{method:'POST'});
-const robot = await (await fetchPath('/robots.txt',200)).text();
-assert.match(robot, /Disallow: \//);
-console.log('Worker HTTP smoke passed: static/SSR HTML, pagination, RSS scopes, redirects, draft/admin isolation, noindex.');
+for(const p of ['/draft/','/drafts/','/notes/editor/','/bookmarks/admin/quick/'])await read(p,403);
+await read('/blog/nonexistent-test/',404);
+await read('/does-not-exist/',404);
+await read('/notes/',405,{method:'POST'});
+await read('/sitemap.xml');await read('/articles-index.json');await read('/robots.txt');
+console.log('Public rehearsal passed:',pages.length,'HTML routes,',cases.length,'feeds, 5 redirects, and isolation checks.');

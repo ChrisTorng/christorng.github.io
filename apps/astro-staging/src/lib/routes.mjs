@@ -1,54 +1,50 @@
-const typed = /^(blogs|notes|bookmarks)$/;
 const tags = new Set(['ai','future','music','english','personal']);
 const aliases = new Map([['音樂','music'],['未來趨勢','future'],['個人','personal'],['AI','ai'],['English','english']]);
+const tagSyntax = /^[a-z0-9-]{1,80}$/;
 export const tagId = value => {
   const result = aliases.get(value) ?? value;
-  return tags.has(result) ? result : null;
+  return result && tagSyntax.test(result) ? result : null;
 };
 export const headers = { 'x-robots-tag': 'noindex, nofollow, noarchive', 'cache-control': 'no-store' };
 export function route(url) {
   let path;
   try { path = decodeURI(url.pathname).replace(/\/$/, '') || '/'; }
   catch { return { status: 400 }; }
+  if (/^\/(drafts?|notes\/(editor|api\/admin)|bookmarks\/(admin|api))(?:\/|$)/.test(path)) return {status:403};
+  if (path==='/blog' || path.startsWith('/blog/')) return {oldArticle:path};
+  if (path==='/projects' || path==='/about') return {info:path.slice(1)};
+  if (path==='/tags') return {tags:true};
+  if (path==='/articles-index.json') return {index:true,kind:'blogs'};
+  if (/^\/(?:(?:notes|bookmarks)\/)?sitemap\.xml$/.test(path)) return {sitemap:true,kind:path.split('/')[1].replace('sitemap.xml','')};
+  const view = /^\/(notes|bookmarks)\/view$/.exec(path);
+  if (view) return {oldId:url.searchParams.get('id') || '',kind:view[1]};
   const oldFeed = /^\/(notes(?:\/all)?|bookmarks)\/feed\.xml$/.exec(path);
   if (oldFeed) {
     const tag = url.searchParams.get('tag');
-    if (tag && !tagId(tag)) return { status: 404 };
-    const prefix = oldFeed[1] === 'notes/all' ? '' : '/' + oldFeed[1];
-    if (oldFeed[1] === 'notes/all' || url.searchParams.has('tag')) {
-      return { redirect: prefix + (tag ? '/tags/' + tagId(tag) : '') + '/feed.xml' };
-    }
+    if (tag && !tagId(tag)) return {status:404};
+    const prefix = oldFeed[1]==='notes/all' ? '' : '/'+oldFeed[1];
+    if (oldFeed[1]==='notes/all' || url.searchParams.has('tag'))
+      return {redirect:prefix + (tag ? '/tags/'+tagId(tag) : '') + '/feed.xml'};
   }
-  // Construct a same-origin relative Location from the unmodified URL path.
-  if (path === '/blog' || path.startsWith('/blog/')) {
-    const suffix = url.pathname.slice(5);
-    return { redirect: '/blogs' + (suffix || '/') + url.search };
-  }
-  const oldAlias = /^\/tags\/([^/]+)\/feed\.xml$/.exec(path);
-  if (oldAlias && aliases.has(oldAlias[1]) && oldAlias[1] !== 'AI') {
-    return { redirect: '/blogs/tags/' + aliases.get(oldAlias[1]) + '/feed.xml' };
-  }
-  if (/^\/(drafts?|notes\/(editor|api\/admin)|bookmarks\/(admin|api))(?:\/|$)/.test(path)) {
-    return { status: 403 };
-  }
-  const feed = /^\/(?:(blogs|notes|bookmarks)\/)?(?:tags\/([a-z0-9-]+)\/)?feed\.xml$/.exec(path);
-  if (feed) return feed[2] && !tagId(feed[2]) ? { status: 404 } : { feed: true, kind: feed[1], tag: feed[2] };
-  const detail = /^\/(blogs|notes|bookmarks)\/([a-z0-9-]+)$/.exec(path);
-  if (detail) return { kind: detail[1], slug: detail[2] };
-  const list = /^\/(?:(blogs|notes|bookmarks)\/?)?(?:tags\/([a-z0-9-]+))?(?:\/?page\/([1-9][0-9]*))?$/.exec(path);
-  if (list && (!list[2] || tagId(list[2])) && (!list[1] || typed.test(list[1]))) {
-    return { kind: list[1], tag: list[2], page: Number(list[3] || url.searchParams.get('page') || 1) };
-  }
-  return { status: 404 };
+  const oldAlias=/^\/tags\/([^/]+)\/feed\.xml$/.exec(path);
+  if (oldAlias && aliases.has(oldAlias[1])) return {redirect:(oldAlias[1]==='AI'?'':'/blogs')+'/tags/'+aliases.get(oldAlias[1])+'/feed.xml'};
+  const feed=/^\/(?:(blogs|notes|bookmarks)\/)?(?:tags\/([a-z0-9-]+)\/)?feed\.xml$/.exec(path);
+  if (feed) return {feed:true,kind:feed[1],tag:feed[2]};
+  const list=/^\/(?:(blogs|notes|bookmarks)(?:\/|$))?(?:tags\/([a-z0-9-]+)(?:\/|$))?(?:page\/([1-9][0-9]*))?$/.exec(path);
+  if (list) return {kind:list[1],tag:list[2],page:Number(list[3] || url.searchParams.get('page') || 1)};
+  const detail=/^\/(blogs|notes|bookmarks)\/([a-z0-9-]+)$/.exec(path);
+  if (detail) return {kind:detail[1],slug:detail[2]};
+  return {status:404};
 }
-const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function rss(items, origin, feedPath, label) {
-  const self = esc(origin + feedPath);
-  const base = esc(origin);
   return '<?xml version="1.0" encoding="utf-8"?>'
-    + '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>' + esc(label)
-    + '</title><link>' + base + '/</link><description>合成測試資料</description><atom:link href="' + self + '" rel="self" type="application/rss+xml"/>'
-    + items.map(i => '<item><title>' + esc(i.title) + '</title><link>' + base + '/' + i.kind + '/' + i.slug + '/</link><guid isPermaLink="false">'
-      + esc(i.guid) + '</guid><pubDate>' + new Date(i.date).toUTCString() + '</pubDate><description>' + esc(i.body) + '</description></item>').join('')
-    + '</channel></rss>';
+    + '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>' + esc(label)
+    + ' | ChrisTorng 學習天地</title><link>' + esc(origin) + '/</link><description>Blog staging</description><atom:link href="' + esc(origin+feedPath) + '" rel="self" type="application/rss+xml"/>'
+    + items.map(i=>{
+      const body=esc(i.body||i.summary||'');
+      return '<item><title>'+esc(i.title)+'</title><link>'+esc(origin+'/'+i.kind+'/'+i.slug+'/')+'</link><guid isPermaLink="'+!!i.permalink+'">'
+      +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
+      +i.tags.map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
+    }).join('')+'</channel></rss>';
 }

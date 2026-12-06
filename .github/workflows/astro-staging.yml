@@ -28,6 +28,8 @@ jobs:
           cache: npm
           cache-dependency-path: apps/astro-staging/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: python -m pip install lxml
+      - run: python scripts/snapshot.py
       - run: npm test
       - run: npm run build
       - name: Verify staging Worker and exercise HTTP
@@ -44,7 +46,7 @@ jobs:
           node tests/smoke.mjs
       - uses: actions/upload-artifact@v7
         with:
-          name: astro-staging-fixtures
+          name: astro-staging-public
           path: apps/astro-staging/dist
           if-no-files-found: error
           retention-days: 7
