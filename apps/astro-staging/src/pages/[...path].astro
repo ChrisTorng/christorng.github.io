@@ -86,9 +86,6 @@ const itemTitle=item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
-const mixedListing=!kind&&!state.tags&&!state.info&&!state.slug&&!status;
-const matchedNotes=mixedListing?items.filter(row=>row.kind==='notes').length:0;
-const noteListHref='/notes/'+(topic?'tags/'+topic+'/':'')+(q?'?'+new URLSearchParams({q}).toString():'');
 const archiveRoot=kind?'/'+kind+'/':'/';
 const topicBase=(kind?'/'+kind:'')+'/tags/';
 const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
@@ -123,7 +120,8 @@ function visibleCard(r,idx){
 const pageLabel=state.slug||state.info||status?title:topic?categoryName(topic)+' · '+label:label;
 const isPiano=state.info==='about/public-piano';
 const isAbout=state.info==='about';
-const detailClass=kind==='notes'||kind==='bookmarks'?'reading legacy-reading':'reading';
+const feedLabel=topic?categoryName(topic)+' · '+label+' RSS':'所有'+label+' RSS';
+const detailClass=kind==='notes'?'reading legacy-reading note-detail':kind==='bookmarks'?'reading legacy-reading':'reading';
 // These are public content IDs, not permission indicators. The optional
 // owner-installed userscript can use them; the app never renders admin links.
 function publicEntryMarker(r){
@@ -133,7 +131,7 @@ function publicEntryMarker(r){
 }
 ---
 <StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
-  hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined}
+  hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
   subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
@@ -170,13 +168,12 @@ function publicEntryMarker(r){
               <button type="submit">搜尋</button>
             </div>
           </form>
-          <p class="list-summary">{items.length} 則{mixedListing&&<> · 文章 {items.length-matchedNotes} 則 · <a class="notes-shortcut" href={noteListHref}>隨筆 {matchedNotes} 則</a></>} · <a href={feed}>RSS</a></p>
           <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=visibleCard(i,idx);
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
             <div class="story-meta"><time datetime={i.date}>{i.date.slice(0,10)}</time><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
+            <div>{!rich&&<h2 class="story-title"><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>

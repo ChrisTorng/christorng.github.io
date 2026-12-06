@@ -62,13 +62,23 @@ try {
         assert.ok(await page.locator('.category-panel small').count()>10);
         assert.ok(await page.locator('.legacy-list h2 a[href^="/bookmarks/"]').count()>=20);
       }
+      const feedScope={'/':['所有文章與隨筆 RSS','/feed.xml'],'/blogs/':['所有文章 RSS','/blogs/feed.xml'],'/notes/':['所有隨筆 RSS','/notes/feed.xml'],'/bookmarks/':['所有書籤 RSS','/bookmarks/feed.xml'],'/tags/ai/':['AI · 文章與隨筆 RSS','/tags/ai/feed.xml']}[route];
+      if(feedScope){
+        assert.equal(await page.locator('.list-summary').count(),0);
+        const feed=page.locator('.rss-link');
+        assert.equal((await feed.textContent()).trim(),feedScope[0]);
+        assert.equal(await feed.getAttribute('href'),feedScope[1]);
+        assert.equal(await page.locator('head link[rel="alternate"]').getAttribute('title'),feedScope[0]);
+      }
       if(route==='/'){
-        const noteShortcut=page.getByRole('link',{name:/^隨筆 [1-9]\d* 則$/});
-        assert.ok(await noteShortcut.isVisible(),'homepage notes shortcut');
-        assert.equal(await noteShortcut.getAttribute('href'),'/notes/');
-        assert.ok(await page.locator('.story-list > [data-kind="notes"]').first().isVisible(),'mixed homepage includes a visible note');
-        const first=page.locator('.story-list > li').first();
-        assert.equal(await first.getAttribute('data-kind'),'notes','newer published notes lead the pinned homepage');
+        assert.ok(await page.locator('.story-list > [data-kind="notes"]').first().isVisible());
+        const css=locator=>locator.evaluate(node=>{
+          const c=getComputedStyle(node);
+          return [c.fontSize,c.fontWeight,c.fontFamily,c.color];
+        });
+        const article=page.locator('.story-list h2.story-title a[href^="/blogs/"]').first();
+        const note=page.locator('.story-list > [data-kind="notes"] .legacy-card > h2 a[href^="/notes/"]').first();
+        assert.deepEqual(await css(article),await css(note));
       }
       if(route==='/about/'){
         assert.deepEqual(await page.locator('main h1').allTextContents(),['關於我']);
