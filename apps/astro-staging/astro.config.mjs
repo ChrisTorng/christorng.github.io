@@ -6,5 +6,6 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough', prerenderEnvironment: 'node' }),
   session: false,
   trailingSlash: 'ignore',
+  build: { inlineStylesheets: 'always' },
   devToolbar: { enabled: false },
 });

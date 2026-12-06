@@ -82,39 +82,65 @@ const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?infoPages.get(state.info):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
+const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
+const archiveRoot=kind?'/'+kind+'/':'/';
+const topicBase=(kind?'/'+kind:'')+'/tags/';
+const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
+const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
 ---
-<StageLayout title={title} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')} hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined}>
+<StageLayout title={title} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
+  hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined}
+  subtitle={home?'Articles & Notes':undefined}
+  description={home?'收集 ChrisTorng 個人學習經歷與心得':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class="reading"><Fragment set:html={info.body} /></section> :
     item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />
-      {!row?.edited && (kind==='notes'||kind==='bookmarks') && <p><a href={'/staging-copy/?kind='+kind+'&slug='+encodeURIComponent(row.slug)}>建立測試副本</a></p>}
-      <nav aria-label="上一篇或下一篇">
+      {!row?.edited && (kind==='notes'||kind==='bookmarks') && <p><a class="copy-action" href={'/staging-copy/?kind='+kind+'&slug='+encodeURIComponent(row.slug)}>建立測試副本</a></p>}
+      <nav class="reading-nav" aria-label="上一篇或下一篇">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
         {pos>=0 && items[pos+1] && <a href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
       </nav>
     </article> :
-    <section data-render="ssr">
-      <nav aria-label="分類" class="topics">{topics.map(t=><a class="tag" href={tagHref(t)} aria-current={t===topic?'page':undefined}>#{topicNames[t]||t}</a>)}</nav>
-      {!state.tags && <>
-        <form action={pageUrl(1).split('?')[0]} method="get"><label for="q">搜尋{label} </label><input id="q" name="q" type="search" value={q} />
-          {bookmarks && <>
-            <label for="from">起日</label><input id="from" name="from" type="date" value={filters.from} />
-            <label for="to">迄日</label><input id="to" name="to" type="date" value={filters.to} />
-            <label for="sort">排序</label><select id="sort" name="sort">
-              <option value="new" selected={filters.sort==='new'}>最新</option>
-              <option value="old" selected={filters.sort==='old'}>最舊</option>
-              <option value="recommended" selected={filters.sort==='recommended'}>推薦優先</option>
-              <option value="title" selected={filters.sort==='title'}>標題</option>
-            </select>
-          </>}
-          <button type="submit">搜尋</button></form>
-        <p>{items.length} 則 · <a href={feed}>RSS</a></p>
-        <ul class="story-list">{items.slice((page-1)*size,page*size).map(i=><li>
-          <time datetime={i.date}>{i.date.slice(0,10)}</time>
-          <h2><a href={entryUrl(i)}>{i.title}</a></h2><p>{i.summary}</p>
-          {i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}
-        </li>)}</ul>
-        <nav aria-label="分頁">{page>1&&<a href={pageUrl(page-1)}>上一頁</a>}{page*size<items.length&&<a href={pageUrl(page+1)}>下一頁</a>}</nav>
-      </>}
+    <section data-render="ssr" class="story-grid">
+      <aside class="category-panel">
+        <p class="category-caption">依類別瀏覽</p>
+        <nav aria-label="分類" class="topics">
+          <a href={archiveRoot+(parameters.size?'?'+parameters.toString():'')} aria-current={!topic?'page':undefined}>全部{label}</a>
+          {topics.map(t=><a href={topicHref(t)} aria-current={t===topic?'page':undefined}>#{topicNames[t]||t}</a>)}
+        </nav>
+      </aside>
+      <div class="story-column">
+        {!state.tags ? <>
+          <form class="search-panel" action={pageUrl(1).split('?')[0]} method="get">
+            <div class="search-fields">
+              <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder="輸入關鍵字" /></label>
+              {bookmarks && <>
+                <label for="from">起日<input id="from" name="from" type="date" value={filters.from} /></label>
+                <label for="to">迄日<input id="to" name="to" type="date" value={filters.to} /></label>
+                <label for="sort">排序<select id="sort" name="sort">
+                  <option value="new" selected={filters.sort==='new'}>最新</option>
+                  <option value="old" selected={filters.sort==='old'}>最舊</option>
+                  <option value="recommended" selected={filters.sort==='recommended'}>推薦優先</option>
+                  <option value="title" selected={filters.sort==='title'}>標題</option>
+                </select></label>
+              </>}
+              <button type="submit">搜尋</button>
+            </div>
+          </form>
+          <p class="list-summary">{items.length} 則 · <a href={feed}>RSS</a></p>
+          <ul class="story-list">{items.slice((page-1)*size,page*size).map(i=><li>
+            <div class="story-meta"><time datetime={i.date}>{i.date.slice(0,10)}</time><span class="story-kind">{groupNames[i.kind]}</span></div>
+            <div><h2><a href={entryUrl(i)}>{i.title}</a></h2>{i.summary&&<p>{i.summary}</p>}
+              {i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
+            </div>
+          </li>)}</ul>
+          {!items.length&&<p>沒有符合條件的內容。</p>}
+          <nav class="pagination" aria-label="分頁">
+            {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}
+            <span>第 {page} 頁</span>
+            {page*size<items.length?<a href={pageUrl(page+1)}>下一頁</a>:<span></span>}
+          </nav>
+        </>:<div class="tag-row">{topics.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
+      </div>
     </section>}
 </StageLayout>

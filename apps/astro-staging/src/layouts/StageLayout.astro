@@ -1,37 +1,51 @@
 ---
-const { title, path, feed, hideTitle = false } = Astro.props;
+import stylesheet from '../styles/site.css?raw';
+import logo from '../styles/brand-logo.mjs';
+const { title, path, feed, hideTitle = false, subtitle, description } = Astro.props;
 const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href : null;
+const current=path?.split('/')[1];
+const nav=[
+  ['blogs','文章'],['notes','隨筆'],['bookmarks','書籤'],['tags','類別'],['projects','專案'],['about','關於我'],
+];
 ---
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<meta name="robots" content="noindex,nofollow,noarchive" />
-<title>{title} | ChrisTorng 學習天地</title>
-{src && <link rel="canonical" href={src} />}
-{feed && <link rel="alternate" type="application/rss+xml" href={feed} title={title+' RSS'} />}
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <title>{title} | ChrisTorng 學習天地</title>
+  {src && <link rel="canonical" href={src} />}
+  {feed && <link rel="alternate" type="application/rss+xml" href={feed} title={title+' RSS'} />}
+  <style is:inline id="site-shell-css" set:html={stylesheet}></style>
 </head>
 <body>
-<header>
-  <a class="site" href="/">ChrisTorng 學習天地</a>
-  <p>Astro 重構測試站 · 公開資料副本，不會寫回正式站</p>
-  <nav aria-label="主選單"><a href="/blogs/">文章</a><a href="/notes/">隨筆</a><a href="/bookmarks/">書籤</a><a href="/projects/">專案</a><a href="/about/">關於</a></nav>
-</header>
-<main>{!hideTitle && <h1>{title}</h1>}<slot /></main>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <div class="shell">
+    <header class="site-header">
+      <a class="site" href="/" aria-label="ChrisTorng 學習天地首頁">
+        <img src={logo} alt="" width="44" height="44" />
+        <span>ChrisTorng <strong>學習天地</strong></span>
+      </a>
+      <nav class="primary-nav" aria-label="主選單">
+        {nav.map(([slug,label]) => <a href={'/'+slug+'/'} aria-current={current===slug?'location':undefined}>{label}</a>)}
+      </nav>
+    </header>
+    <main id="main">
+      {!hideTitle && <div class="page-heading">
+        {feed && <a class="rss-link" href={feed} type="application/rss+xml" aria-label={title+' RSS'}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2" fill="currentColor"/></svg> RSS
+        </a>}
+        <h1 class="page-title">{title}</h1>
+        {subtitle && <span class="page-subtitle">{subtitle}</span>}
+        {description && <p class="page-description">{description}</p>}
+      </div>}
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <a href="/">ChrisTorng 學習天地</a>
+      <span>Astro 測試站 · 與正式站資料隔離</span>
+    </footer>
+  </div>
 </body>
 </html>
-<style is:global>
-:root{color-scheme:light dark;font:1rem/1.7 system-ui,sans-serif;--line:light-dark(#d7dee8,#404a57);--link:light-dark(#174e91,#9acaff)}
-body{max-width:52rem;margin:auto;padding:1rem clamp(.9rem,4vw,2rem) 3rem;overflow-wrap:anywhere}
-header{border-bottom:1px solid var(--line);padding-bottom:.75rem}header p{font-size:.9rem;margin:.25rem 0 .6rem}
-.site{font-size:1.4rem;font-weight:700}a{color:var(--link);text-underline-offset:.2em}nav{display:flex;flex-wrap:wrap;gap:.45rem 1rem}
-h1,h2{line-height:1.25}h1{font-size:clamp(1.6rem,5vw,2.25rem)}h2{font-size:1.3rem}
-.story-list{padding:0;list-style:none}.story-list li,article{margin-block:1rem}.story-list li{border-bottom:1px solid var(--line);padding:0 0 1rem}.story-list h2,.story-list p{margin:.4rem 0}.tag{margin-right:.5rem}
-input,button{font:inherit;padding:.1rem .4rem;max-width:100%}form{margin-top:.75rem}
-img,video,audio{max-width:100%;height:auto}audio{height:revert}
-.snapshot-video{margin:1rem 0}.snapshot-video video{display:block;width:min(100%,42rem);aspect-ratio:16/9;background:#171717}
-pre,table,.katex-display{max-width:100%;overflow:auto}pre{padding:1rem;background:light-dark(#edf2f8,#293141)}table{display:block;border-collapse:collapse}th,td{padding:.25rem .55rem;border:1px solid var(--line)}
-blockquote{border-left:4px solid var(--line);padding-left:1rem;margin-left:0}
-.katex-html{display:none}img{object-fit:contain}.reading{min-width:0}
-</style>
