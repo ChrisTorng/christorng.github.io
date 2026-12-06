@@ -2,7 +2,7 @@
 
 The [staging site](https://blog-staging.christorng.idv.tw/) is protected by owner-only Cloudflare Access and is for review, not production cutover. The public content is a point-in-time anonymous copy.
 
-Current staging release: integration `9e617c1`, deployed to `blog-astro-staging` at 19:51 Taiwan time (Cloudflare version `8df95d20-ce1c-452e-8186-1b1c6874673f`). [Offline checks passed](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47645638551), including legacy URLs/RSS, original media and contact links, common header/footer, optional management links, isolated authorization, and Chromium at 320, 390 and 1,366 px. The owner-only gate still protects the signed-out site. Signed-in device review remains pending.
+Current staging release: integration `20f2f85`, deployed at 21:16 Taiwan time (Cloudflare version `dff75d38-e1d5-4bf8-b3e8-368f7393e633`). [Framework and Chromium checks](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47653646028) and the [private authoring candidate](https://github.com/ChrisTorng/blog-articles/actions/runs/47653698792) passed. The signed-out site remains behind Cloudflare Access.
 
 New or modified test notes and bookmarks write only to the two named staging D1 databases. Those databases contain no production private records. The release must not have a workers.dev URL, preview subdomain, production origin route, production binding, cron, or AI binding.
 
