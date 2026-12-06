@@ -1,0 +1,24 @@
+---
+import StageLayout from '../layouts/StageLayout.astro';
+import { copyPublicSnapshot } from '../lib/admin.mjs';
+import { headers } from '../lib/routes.mjs';
+const result=await copyPublicSnapshot(Astro.request);
+if(result.status===303)return new Response(null,{status:303,headers:{...headers,location:result.location}});
+Astro.response.status=result.status;
+for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,value);
+---
+<StageLayout title="建立測試副本" path="/staging-copy/">
+  {result.status===401||result.status===403 ? <p>只開放測試站擁有者進行這項操作。</p> :
+    result.status===409 ? <p>測試庫已有相同網址的書籤，沒有再建立副本。<a href={result.location}>開啟既有測試書籤</a></p> :
+    result.status!==200 ? <p>無法複製這個項目。請從已公開的快照頁進入，確認公開來源網址有效。</p> :
+    result.selection ? <>
+      <p>來源：<a href={'/'+result.selection.kind+'/'+result.selection.slug+'/'}>{result.title}</a></p>
+      <p>{result.selection.kind==='notes'?'從公開頁取出純文字建立草稿，不會保留原稿排版或附圖。':'將公開網址、標題和摘要複製到待處理清單，不會重新擷取來源或自動分類。'}</p>
+      <p>副本只在測試站，不會自動公開，也不會修改原項目。</p>
+      <form method="post" action="/staging-copy/">
+        <input type="hidden" name="kind" value={result.selection.kind} />
+        <input type="hidden" name="slug" value={result.selection.slug} />
+        <button type="submit">建立副本並開啟編輯器</button>
+      </form>
+    </> : <p>請從任一公開快照的<a href="/notes/">隨筆</a>或<a href="/bookmarks/">書籤</a>內頁點「建立測試副本」。</p>}
+</StageLayout>

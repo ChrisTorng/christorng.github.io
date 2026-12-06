@@ -78,6 +78,23 @@ def sanitized(fragment):
             e.set('preload','none')
     return html_escape.escape(n.text or '')+''.join(html.tostring(x,encoding='unicode') for x in n)
 
+def copyable_note_text(fragment):
+    root=html.fragment_fromstring(fragment,create_parent='div')
+    for node in root.xpath('.//p|.//h1|.//h2|.//h3|.//li|.//blockquote|.//pre|.//br|.//tr'):
+        node.tail='\n\n'+(node.tail or '')
+    return '\n\n'.join(' '.join(line.split()) for line in root.text_content().splitlines() if line.strip())[:27000]
+
+def copyable_public_url(value):
+    if not isinstance(value,str) or len(value)>4096 or any(c.isspace() or c=='\\' for c in value):
+        return ''
+    try:
+        parsed=urlsplit(value)
+        if parsed.scheme in ('http','https') and parsed.hostname and parsed.username is None and parsed.password is None:
+            return value
+    except ValueError:
+        pass
+    return ''
+
 def public_bookmark_aliases(bookmarks, resolve=None):
     """Recover only old slugs whose stable public GUID still resolves through a single 308."""
     if resolve is None:
@@ -222,7 +239,7 @@ def main():
                 e.update(publicDay=meta.get('status_at'),recommended=meta.get('status')==4,
                          searchText=' '.join(meta.get(k) or '' for k in ('title_original','url','redirect_url','summary')))
             path=details/kind/(s+'.json');path.parent.mkdir(exist_ok=True)
-            path.write_text(json.dumps(e,ensure_ascii=False,separators=(',',':')))
+            path.write_text(json.dumps(e|({'copyText':copyable_note_text(e['body'])} if kind=='notes' else {}),ensure_ascii=False,separators=(',',':')))
             flat=' '.join(html.fromstring('<div>'+e['body']+'</div>').text_content().split())
             published.append({k:v for k,v in e.items() if k!='body'} | {'summary':flat[:140]})
     # Preserve the existing published archive without requesting each detail URL.
@@ -249,7 +266,12 @@ def main():
             published.append(entry)
         dest=details/'bookmarks'/(s+'.json')
         dest.parent.mkdir(exist_ok=True)
-        dest.write_text(json.dumps(entry|{'body':sanitized(rendered[s]),'sourceRenderer':True},ensure_ascii=False,separators=(',',':')))
+        # Only the public source fields needed to rehearse a manual edit.
+        copy={'url':copyable_public_url(row.get('url')),
+              'redirect_url':copyable_public_url(row.get('redirect_url')),
+              'title_original':str(row.get('title_original') or '')[:500],
+              'summary':str(row.get('summary') or '')[:5000]}
+        dest.write_text(json.dumps(entry|{'body':sanitized(rendered[s]),'sourceRenderer':True,'copyBookmark':copy},ensure_ascii=False,separators=(',',':')))
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(articles,ensure_ascii=False,separators=(',',':')))
     rows=published+[{k:v for k,v in e.items() if k!='body'} for e in articles]

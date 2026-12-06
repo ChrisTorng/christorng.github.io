@@ -1,17 +1,25 @@
 import { env } from 'cloudflare:workers';
 import notes from '../vendor/notes/src/index.js';
 import { adminIdentity, allowedOrigin } from '../vendor/notes/src/auth.js';
-import { listNotes, hasBookmarkReference, publishedNotesByBookmark } from '../vendor/notes/src/data.js';
+import { allTags, createNote, listNotes, hasBookmarkReference, publishedNotesByBookmark } from '../vendor/notes/src/data.js';
 import { noteArticleHtml } from '../vendor/notes/src/public-content.js';
 import { noteTitle } from '../vendor/notes/src/markdown.js';
 import { api as bookmarksApi } from '../vendor/bookmarks/src/api.js';
-import { get as getBookmark, list as listBookmarks, tagsList } from '../vendor/bookmarks/src/data.js';
+import { create as createBookmark, get as getBookmark, list as listBookmarks, tagsList } from '../vendor/bookmarks/src/data.js';
 import { bookmarkArticleHtml, bookmarkPermalink } from '../vendor/bookmarks/src/public-content.js';
 import { recommendBookmarkForPublishedNote } from '../vendor/bookmarks/src/note-publish.js';
+
+import { detail } from './catalog.mjs';
+import { snapshotPayload, snapshotSelection } from './snapshot-copy.mjs';
 
 const stageHost='blog-staging.christorng.idv.tw';
 const noStore={'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow, noarchive'};
 const json=(value,status=200)=>Response.json(value,{status,headers:noStore});
+const uncached = res => {
+  const headers=new Headers(res.headers);
+  for(const [k,v] of Object.entries(noStore)) headers.set(k,v);
+  return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
+};
 const noCache={async purgePublic(){return true}};
 const safeCtx={exports:{PublicCache:noCache}}; // no background crawls or AI side effects
 const stagingOrigin=url=>url.hostname===stageHost||['127.0.0.1','localhost'].includes(url.hostname);
@@ -62,20 +70,18 @@ export async function adminResponse(request) {
   if(!await adminIdentity(request,noteEnv))return json({error:'尚未通過測試站管理驗證'},401);
   if(!allowedOrigin(request,noteEnv))return json({error:'不允許跨來源修改'},403);
   if(apiPaths.test(path)){
-    if(path.startsWith('/notes/'))return notes.fetch(request,noteEnv,safeCtx,true);
+    if(path.startsWith('/notes/'))return uncached(await notes.fetch(request,noteEnv,safeCtx,true));
     const suffix=path.slice('/bookmarks/api/admin'.length);
     if(!['GET','HEAD'].includes(request.method)
        && (blockedBookmark.test(suffix)||suffix==='/'&&request.method==='POST'&&request.headers.get('Content-Type')?.includes('multipart')))
       return json({error:'此測試環境未啟用外部擷取、公開快取清除或 Workers AI'},501);
-    return bookmarksApi(request,bookmarkEnv,url,safeCtx);
+    return uncached(await bookmarksApi(request,bookmarkEnv,url,safeCtx));
   }
   if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
   const file=path.split('/').at(-1)?.includes('.')?path:path.replace(/\/$/,'')+'/';
   const res=await env.ASSETS.fetch(new Request('https://stage-catalog.invalid/_staging-admin'+file,{method:request.method}));
   if(!res.ok)return json({error:'測試前端資源不存在'},res.status===404?404:502);
-  const headers=new Headers(res.headers);
-  for(const [k,v] of Object.entries(noStore))headers.set(k,v);
-  return new Response(res.body,{status:res.status,headers});
+  return uncached(res);
 }
 export async function editedContent(url, withBodies=false) {
   if(!enabled(url))return [];
@@ -83,13 +89,13 @@ export async function editedContent(url, withBodies=false) {
   const [n,b]=await Promise.all([listNotes(env.NOTES_STAGE,{pageSize:100}),listBookmarks(env.BOOKMARKS_STAGE,{filter:'published'})]);
   const noteRows=await Promise.all(n.items.map(async w=>({
     kind:'notes',slug:w.slug,id:w.id,title:noteTitle(w),date:w.published_at||w.created_at,
-    tags:w.tags||[],summary:w.markdown?.slice(0,120)||'',guid:w.rss_guid||'urn:stage:note:'+w.id,permalink:false,edited:true,
+    tags:w.tags||[],summary:w.markdown?.slice(0,120)||'',guid:'urn:stage:note:'+w.id,permalink:false,edited:true,
     body:withBodies?noteArticleHtml(w,url.origin,w.bookmark_id?await renderBookmark(w.bookmark_id):''):undefined,
   })));
   const bmRows=await Promise.all(b.items.map(async w=>({
     kind:'bookmarks',slug:w.slug,id:w.id,title:w.title,date:w.published_at||w.created_at,publicDay:w.status_at,recommended:w.status===4,
     searchText:[w.title_original,w.url,w.redirect_url,w.summary].filter(Boolean).join(' '),
-    tags:(w.tags||[]).map(t=>String(t).toLowerCase()),summary:w.summary||'',guid:w.rss_guid||'urn:stage:bookmark:'+w.id,permalink:false,edited:true,
+    tags:(w.tags||[]).map(t=>String(t).toLowerCase()),summary:w.summary||'',guid:'urn:stage:bookmark:'+w.id,permalink:false,edited:true,
     body:withBodies?bookmarkArticleHtml(w,await tagsList(bookmarkEnv.DB), (await publishedHtml([w.id]))[w.id]||'',bookmarkPermalink(w),false,{showReading:false}):undefined,
   })));
   return [...noteRows,...bmRows].filter(r=>r.slug);
@@ -109,4 +115,62 @@ export async function draftIndex(request) {
   }
   items.sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
   return {status:200,items};
+}
+
+
+// This convenience flow selects only prebuilt anonymous snapshots; it never requests
+// live data or lets the browser choose a write binding, primary key, or status.
+export async function copyPublicSnapshot(request) {
+  const url=new URL(request.url);
+  if(!enabled(url))return {status:403};
+  const {noteEnv}=environments(url);
+  if(!await adminIdentity(request,noteEnv))return {status:401};
+  if(!['GET','HEAD','POST'].includes(request.method))return {status:405};
+  const mutating=request.method==='POST';
+  if(mutating && (request.headers.get('origin')!==url.origin || !allowedOrigin(request,noteEnv)))return {status:403};
+  let params=url.searchParams;
+  if(mutating){
+    if(!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))return {status:415};
+    // This native form contains only kind and slug, not arbitrary record fields.
+    const reader=request.body?.getReader();
+    let body='', size=0;
+    if(!reader)return {status:400};
+    const decoder=new TextDecoder();
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>2048){await reader.cancel();return {status:413};}
+      body+=decoder.decode(value,{stream:true});
+    }
+    params=new URLSearchParams(body+decoder.decode());
+  }
+  const selection=snapshotSelection(params);
+  if(!selection)return {status:params.size||mutating?404:200};
+  const source=await detail(selection.kind,selection.slug);
+  const input=snapshotPayload(source,selection);
+  if(!input)return {status:404};
+  if(!mutating)return {status:200,selection,title:source.title};
+  // Reserve the clone's own slug even before publication. Vendor public reads
+  // still filter by status; a new UUID prevents collisions with original URLs.
+  const slug='stage-copy-'+crypto.randomUUID();
+  if(await detail(selection.kind,slug))throw new Error('Staging clone slug collision');
+  if(selection.kind==='notes'){
+    const note=await createNote(env.NOTES_STAGE,{...input,tags:input.tags.filter(t=>allTags.some(row=>row.id===t))});
+    await env.NOTES_STAGE.prepare("UPDATE notes SET slug=? WHERE id=? AND status='draft'").bind(slug,note.id).run();
+    return {status:303,location:'/notes/editor/?id='+encodeURIComponent(note.id)};
+  }
+  // Direct local create avoids the production API's classification and enrichment.
+  let created;
+  try { created=await createBookmark(env.BOOKMARKS_STAGE,input); }
+  catch(error){
+    // Some equivalent public alternate URLs normalize to the original. Don't
+    // invent a replacement URL or change a pre-existing staging row.
+    if(error.message==='重導向網址無效')return {status:422};
+    throw error;
+  }
+  const {item,alreadyExists}=created;
+  if(alreadyExists)return {status:409,location:'/bookmarks/admin/?edit='+encodeURIComponent(item.id)};
+  await env.BOOKMARKS_STAGE.prepare('UPDATE bookmarks SET slug=? WHERE id=? AND stage=0').bind(slug,item.id).run();
+  return {status:303,location:'/bookmarks/admin/?edit='+encodeURIComponent(item.id)};
 }

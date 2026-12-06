@@ -80,9 +80,10 @@ const title=status===403?'測試站未開放這項操作':status?'找不到頁�
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 ---
 <StageLayout title={title} path={path} hideTitle={item?.sourceRenderer===true} feed={!status&&!info?feed:undefined}>
-  {status ? <p>{status===403?'這一版只開放公開內容的副本。編輯與草稿尚未接入，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
+  {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class="reading"><Fragment set:html={info.body} /></section> :
     item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />
+      {!row?.edited && (kind==='notes'||kind==='bookmarks') && <p><a href={'/staging-copy/?kind='+kind+'&slug='+encodeURIComponent(row.slug)}>建立測試副本</a></p>}
       <nav aria-label="上一篇或下一篇">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
         {pos>=0 && items[pos+1] && <a href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
