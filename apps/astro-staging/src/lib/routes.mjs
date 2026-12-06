@@ -1,4 +1,5 @@
-const tags = new Set(['ai','future','music','english','personal']);
+export const pageSize = 20;
+export const infoPages = new Map([['about','關於'],['about/public-piano','公共鋼琴彈奏']]);
 const aliases = new Map([['音樂','music'],['未來趨勢','future'],['個人','personal'],['AI','ai'],['English','english']]);
 const tagSyntax = /^[a-z0-9-]{1,80}$/;
 export const tagId = value => {
@@ -13,7 +14,7 @@ export function route(url) {
   if (path==='/draft') return {redirect:'/drafts/'};
   if (/^\/(drafts?|notes\/(editor|api\/admin)|bookmarks\/(admin|api))(?:\/|$)/.test(path)) return {status:403};
   if (path==='/blog' || path.startsWith('/blog/')) return {oldArticle:path};
-  if (path==='/projects' || path==='/about') return {info:path.slice(1)};
+  if (infoPages.has(path.slice(1))) return {info:path.slice(1)};
   if (path==='/tags') return {tags:true};
   if (path==='/articles-index.json') return {index:true,kind:'blogs'};
   if (/^\/(?:(?:notes|bookmarks)\/)?sitemap\.xml$/.test(path)) return {sitemap:true,kind:path.split('/')[1].replace('sitemap.xml','')};
@@ -52,7 +53,8 @@ export function rss(items, origin, feedPath, label) {
     + '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>' + esc(label)
     + ' | ChrisTorng 學習天地</title><link>' + esc(origin) + '/</link><description>Blog staging</description><atom:link href="' + esc(origin+feedPath) + '" rel="self" type="application/rss+xml"/>'
     + items.map(i=>{
-      const body=esc(i.body||i.summary||'');
+      // RSS clients do not all have the item URL as their HTML base.
+      const body=esc(String(i.body||i.summary||'').replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(origin+'/'+i.kind+'/'+i.slug+'/')+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
       +i.tags.map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';

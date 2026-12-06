@@ -66,6 +66,7 @@ jobs:
           node tests/admin-smoke.mjs
           node tests/snapshot-copy-smoke.mjs
           node tests/parity-smoke.mjs
+          node tests/public-url-matrix.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: astro-staging-public

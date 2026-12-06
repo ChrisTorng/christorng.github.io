@@ -13,7 +13,7 @@ const noteRoute='/notes/api/admin';
 const bookmarkRoute='/bookmarks/api/admin';
 const nonce=crypto.randomUUID().slice(0,8);
 const title='Stage note '+nonce;
-const bmPayload={url:'https://example.invalid/'+nonce,title:'Stage bookmark '+nonce,summary:'Staging test summary: isolated database write and publishing.',tags:['AI']};
+const bmPayload={url:'https://example.invalid/'+nonce,title:'Stage bookmark '+nonce,summary:'Staging test summary: isolated database write and publishing. Formula $y^2+7$.',tags:['AI']};
 let note, bookmark;
 try {
   await call('/notes/editor/',401,'GET',undefined,false);
@@ -30,7 +30,7 @@ try {
   assert.ok(bookmark.id);
   const quick=await call(bookmarkRoute+'/quick',200);
   assert.ok(quick.pending.some(x=>x.id===bookmark.id));
-  const draftPayload={title,markdown:'Stage only private text '+nonce,tags:['ai'],status:'draft'};
+  const draftPayload={title,markdown:'Stage only private text '+nonce+' and formula $x^2+1$.',tags:['ai'],status:'draft'};
   note=await call(noteRoute,201,'POST',draftPayload);
   assert.ok(note.id);
   const drafts=await call('/drafts/',200);
@@ -39,6 +39,8 @@ try {
   assert.doesNotMatch(await call('/notes/',200),new RegExp(nonce));
   assert.doesNotMatch(await call('/notes/feed.xml',200),new RegExp(nonce));
   assert.match((await call(noteRoute+'/'+note.id,200)).markdown,new RegExp(nonce));
+  await call('/notes/view/?id='+note.id,404);
+  await call('/bookmarks/view/?id='+bookmark.id,404);
   const pub=await call(noteRoute+'/'+note.id,200,'PUT',{...draftPayload,status:'published',bookmark_id:bookmark.id});
   assert.ok(pub.slug);
   assert.doesNotMatch(await call('/drafts/',200),new RegExp(title));
@@ -48,6 +50,21 @@ try {
   assert.equal(updated.status,4);
   assert.ok(updated.slug);
   assert.match(await call('/bookmarks/'+updated.slug+'/',200),new RegExp(nonce));
+  const noteWeb=await call('/notes/'+pub.slug+'/',200);
+  const bookmarkWeb=await call('/bookmarks/'+updated.slug+'/',200);
+  assert.match(noteWeb,/aria-label="引用書籤"/);
+  assert.match(bookmarkWeb,/aria-label="引用隨筆"/);
+  assert.match(noteWeb,/katex/);
+  for(const feedPath of ['/notes/feed.xml','/bookmarks/feed.xml']){
+    const xml=await call(feedPath,200);
+    // Only verify generated PNG URLs and alt text. No request to the live
+    // public math renderer or publisher is made for isolated fixtures.
+    assert.match(xml,/https:\/\/christorng\.idv\.tw\/bookmarks\/math\/v1\/i\/[A-Za-z0-9_-]+\.png/);
+    assert.match(xml,/x\^2\+1/);
+    assert.match(xml,/y\^2\+7/);
+  }
+  await call('/notes/view/?id='+note.id,308);
+  await call('/bookmarks/view/?id='+bookmark.id,308);
   await call(bookmarkRoute+'/enrich',501,'POST',{id:bookmark.id});
   console.log('Admin acceptance: auth, CSRF, pages/assets, preview, draft isolation, quick queue, publishing and bookmark recommendation passed.');
 }finally{

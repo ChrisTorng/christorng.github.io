@@ -308,8 +308,11 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(4) as ex:
         for tag,items in ex.map(bookmark_tag_feed,cat_ids):
             (cat_dir/(tag+'.json')).write_text(json.dumps(items,ensure_ascii=False,separators=(',',':')))
-    for name in ('about',):
-        content=tabs_as_html('/'+name+'/', '//main')
-        (assets/(name+'.json')).write_text(json.dumps({'body':content},ensure_ascii=False))
+    for name,selector in (('about','//main'),('about/public-piano','//main//article')):
+        content=tabs_as_html('/'+name+'/',selector)
+        if not content:raise ValueError('Missing published page: '+name)
+        f=assets/(name+'.json')
+        f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_text(json.dumps({'body':content},ensure_ascii=False))
     print('Public staging snapshot:',len(articles),'articles,',len(notes),'notes,',len(bookmark_rows),'bookmarks; RSS window:',len(bookmarks))
 if __name__=='__main__':main()

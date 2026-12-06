@@ -43,4 +43,8 @@ Regression: parse XML and test content type, autodiscovery, channel/self URLs, H
 | BetaCats | Install/update and capture into staging only, parity on list/detail and time/date controls; keep existing updater intact until migration is accepted | Bookmarks `tampermonkey/BlogBookmarks.user.js` and userscript UI tests |
 | Cross-cutting | Desktop/narrow and light/dark; no-JS reading and pagination; older tab across deploy; sitemap/canonical; auth boundaries; no production bindings, cron, or D1 access | Shared main-site layout and CSS, existing Workers and Access behavior |
 
-Open acceptance evidence: per-slug redirect probes, desktop/mobile screenshot comparisons, per-item RSS parity on staging, authenticated flows, full article/feature migration, and confirmed staging deployment + Access. Discussions count not independently verified; owner states no existing comments.
+## Staging regression matrix
+
+The `public-url-matrix.mjs` HTTP test in Astro staging enumerates the exact anonymous snapshot, not production credentials. It verifies every included canonical detail, both old article URL forms, both public ID links for each note and bookmark, the known former bookmark slug, article pagination at the legacy 20 items, the public piano page, invalid IDs, preserved query values, Unicode feed aliases, complete sitemap targets and the canonical RSS self links. All captured bookmark category feeds are compared per-item for GUID and publication time. Live production requests are limited to public index/sitemap/feed baselines, not every individual item.
+
+Not covered by that matrix: historical slugs known only to the production redirect table, owner-authenticated navigation on the hosted site, production/discussion state, live AI or enrichment, and actual audio/video or PNG rendering in third-party readers. Those are not inferred from local HTTP or the Access redirect.

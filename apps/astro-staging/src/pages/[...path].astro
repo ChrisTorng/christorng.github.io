@@ -2,7 +2,7 @@
 import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
-import { esc, headers, route, rss, tagId } from '../lib/routes.mjs';
+import { esc, headers, infoPages, pageSize, route, rss } from '../lib/routes.mjs';
 
 const state = route(Astro.url);
 for (const [key,value] of Object.entries(headers)) Astro.response.headers.set(key,value);
@@ -15,7 +15,8 @@ const rows = status ? [] : [...edited,...await index()];
 const kind = state.kind || undefined;
 const label = kind ? labels[kind] : '文章與隨筆';
 const topic = state.tag;
-let info = state.info ? await asset(state.info+'.json') : null;
+const info = state.info ? await asset(state.info+'.json') : null;
+if(state.info&&!info)status=404;
 if (state.oldArticle){
   const target=legacyArticle(state.oldArticle,rows);
   if(target) return go(target+Astro.url.search);
@@ -44,13 +45,15 @@ const filters=bookmarkFilters(Astro.url.searchParams);
 const bookmarks=kind==='bookmarks';
 const selected=select(rows,kind,topic,q);
 const items=bookmarks?orderBookmarks(selected,filters):selected;
-const page=state.page??1, size=bookmarks?20:12;
+const page=state.page??1, size=pageSize;
 if(!Number.isSafeInteger(page)||page<1||(page>1&&(page-1)*size>=items.length)) status??=404;
 const path = Astro.url.pathname;
 if(!status && state.index) return Response.json({version:1,items:items.map(r=>({...r,kind:'blog',url:Astro.url.origin+entryUrl(r)}))},{headers});
 if(!status && state.sitemap){
   const all=kind?itemsKind:rows;
-  const list=all.map(r=>'<url><loc>'+esc(Astro.url.origin+entryUrl(r))+'</loc><lastmod>'+esc(r.date.slice(0,10))+'</lastmod></url>').join('');
+  const staticPaths=kind?['/'+kind+'/']:['/','/blogs/','/notes/','/bookmarks/','/tags/','/projects/',...Array.from(infoPages.keys(),p=>'/'+p+'/')];
+  const loc=(path:string,date?:string)=>'<url><loc>'+esc(Astro.url.origin+path)+'</loc>'+(date?'<lastmod>'+esc(date.slice(0,10))+'</lastmod>':'')+'</url>';
+  const list=staticPaths.map(p=>loc(p)).join('')+all.map(r=>loc(entryUrl(r),r.date)).join('');
   return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
 }
 if(!status && state.feed){
@@ -58,9 +61,10 @@ if(!status && state.feed){
   const sourceRows=sameCategory ? [...edited,...sameCategory] : rows;
   const base=select(sourceRows,kind,topic,'').filter(r=>!r.archiveOnly).slice(0,kind==='blogs'?20:100);
   const bodies=await asset('feed-bodies.json');
-  const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true):[]).map(r=>[r.id,r.body]));
+  const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true,'rss'):[]).map(r=>[r.id,r.body]));
   const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
-  return new Response(rss(withBodies,Astro.url.origin,path,topic?topic+' · '+label:label),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
+  const feedPath='/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
+  return new Response(rss(withBodies,Astro.url.origin,feedPath,topic?topic+' · '+label:label),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
 }
 const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
 const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedContent(Astro.url,true)).find(e=>e.id===row.id)||null:await detail(row.kind,row.slug)):null;
@@ -76,10 +80,10 @@ const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join(
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=item?.title;
-const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info==='projects'?'專案':state.info==='about'?'關於':state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
+const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?infoPages.get(state.info):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 ---
-<StageLayout title={title} path={path} hideTitle={item?.sourceRenderer===true} feed={!status&&!info?feed:undefined}>
+<StageLayout title={title} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')} hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class="reading"><Fragment set:html={info.body} /></section> :
     item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />

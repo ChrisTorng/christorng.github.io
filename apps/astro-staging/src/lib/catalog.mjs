@@ -1,3 +1,4 @@
+import { pageSize } from './routes.mjs';
 import { env } from 'cloudflare:workers';
 const publicKinds = ['blogs', 'notes', 'bookmarks'];
 export const labels = { blogs: '文章', notes: '隨筆', bookmarks: '書籤' };
@@ -28,7 +29,12 @@ export function select(rows,kind,tag,q) {
 export function legacyArticle(path,rows) {
   const s=path.replace(/^\/blog\/?/,'').replace(/\/$/,'');
   if (!s) return '/blogs/';
-  if (/^page\/[1-9][0-9]*$/.test(s)) return '/blogs/'+s+'/';
+  const page=/^page\/([1-9][0-9]*)$/.exec(s);
+  if(page){
+    const n=Number(page[1]);
+    if(!Number.isSafeInteger(n)||n>Math.ceil(rows.filter(r=>r.kind==='blogs').length/pageSize))return null;
+    return n===1?'/blogs/':'/blogs/'+s+'/';
+  }
   const i=rows.find(e=>e.kind==='blogs' && (e.slug===s || e.slug.replace(/^(\d{4})\d{4}-/,'$1/')===s));
   return i?entryUrl(i):null;
 }
