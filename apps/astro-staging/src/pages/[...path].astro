@@ -86,6 +86,9 @@ const itemTitle=item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
+const mixedListing=!kind&&!state.tags&&!state.info&&!state.slug&&!status;
+const matchedNotes=mixedListing?items.filter(row=>row.kind==='notes').length:0;
+const noteListHref='/notes/'+(topic?'tags/'+topic+'/':'')+(q?'?'+new URLSearchParams({q}).toString():'');
 const archiveRoot=kind?'/'+kind+'/':'/';
 const topicBase=(kind?'/'+kind:'')+'/tags/';
 const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
@@ -167,7 +170,7 @@ function publicEntryMarker(r){
               <button type="submit">搜尋</button>
             </div>
           </form>
-          <p class="list-summary">{items.length} 則 · <a href={feed}>RSS</a></p>
+          <p class="list-summary">{items.length} 則{mixedListing&&<> · 文章 {items.length-matchedNotes} 則 · <a class="notes-shortcut" href={noteListHref}>隨筆 {matchedNotes} 則</a></>} · <a href={feed}>RSS</a></p>
           <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=visibleCard(i,idx);
             return rich&&(kind==='notes'||kind==='bookmarks')

@@ -15,6 +15,10 @@ html[data-theme=dark]{color-scheme:dark;--fg:#e5e7eb;--bg:#111827;--border:#6474
 .newsletter-form .newsletter-categories{grid-column:1/-1}
 .newsletter-form .newsletter-categories:not(.is-revealed){display:none!important}
 .newsletter-form .newsletter-categories.is-revealed{margin-top:.65rem!important}
+.newsletter-form .formkit-form[data-uid="de7a9c6339"] .newsletter-categories :is(fieldset,legend,label,.formkit-checkboxes,select,option,optgroup){color:var(--fg)!important}
+.newsletter-form .formkit-form[data-uid="de7a9c6339"] .newsletter-categories :is(select,option,optgroup){background:var(--bg)!important;border-color:var(--border)!important}
+.newsletter-form .formkit-form[data-uid="de7a9c6339"] [data-group="checkboxes"] [data-group="checkbox"] label::before{background:var(--bg)!important;border-color:var(--border)!important}
+.newsletter-form .formkit-form[data-uid="de7a9c6339"] [data-group="checkboxes"] [data-group="checkbox"] input[type="checkbox"]:checked+label::before{background:var(--blue)!important;border-color:var(--blue)!important}
 .newsletter-form .formkit-powered-by-convertkit-container{display:none!important}
 .newsletter-form .formkit-alert{overflow-wrap:anywhere}
 </style>

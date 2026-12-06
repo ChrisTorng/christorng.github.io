@@ -62,6 +62,14 @@ try {
         assert.ok(await page.locator('.category-panel small').count()>10);
         assert.ok(await page.locator('.legacy-list h2 a[href^="/bookmarks/"]').count()>=20);
       }
+      if(route==='/'){
+        const noteShortcut=page.getByRole('link',{name:/^隨筆 [1-9]\d* 則$/});
+        assert.ok(await noteShortcut.isVisible(),'homepage notes shortcut');
+        assert.equal(await noteShortcut.getAttribute('href'),'/notes/');
+        assert.ok(await page.locator('.story-list > [data-kind="notes"]').first().isVisible(),'mixed homepage includes a visible note');
+        const first=page.locator('.story-list > li').first();
+        assert.equal(await first.getAttribute('data-kind'),'notes','newer published notes lead the pinned homepage');
+      }
       if(route==='/about/'){
         assert.deepEqual(await page.locator('main h1').allTextContents(),['關於我']);
         const profile=page.locator('.author-profile');
@@ -110,7 +118,7 @@ try {
     if(u.origin===origin)return r.continue();
     requests.push([req.method(),u.origin,u.pathname]);
     if(u.href==='https://christorng.kit.com/de7a9c6339/index.js'){
-      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><label><input type="checkbox">全部文章</label><label><input type="checkbox">人工智慧</label></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
+      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><legend style="color:black">依分類訂閱</legend><span data-group="checkbox"><input id="cat-all" type="checkbox"><label for="cat-all" style="color:black">全部文章</label></span><span data-group="checkbox"><input id="cat-ai" type="checkbox"><label for="cat-ai" style="color:black">人工智慧</label></span></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
       return r.fulfill({contentType:'application/javascript',body:'document.currentScript.insertAdjacentHTML("afterend",'+JSON.stringify(form)+');'});
     }
     if(u.origin==='https://giscus.app')return r.fulfill({contentType:'text/html',body:'<p>Giscus fixture</p><script>window.parent.postMessage({giscus:{resizeHeight:320}}, "*")</script>'});
@@ -141,6 +149,10 @@ try {
   assert.equal(await frame.locator('.newsletter-categories').evaluate(x=>x.inert),true);
   await frame.locator('input[name="email_address"]').focus();
   assert.equal(await frame.locator('.newsletter-categories').evaluate(x=>x.inert),false);
+  await frame.locator('html[data-theme=dark]').waitFor({state:'attached'});
+  for(const line of await frame.locator('.newsletter-categories :is(legend,label)').all()){
+    assert.equal(await line.evaluate(x=>getComputedStyle(x).color),'rgb(229, 231, 235)','Kit option text remains readable in dark mode');
+  }
   const cats=frame.locator('.newsletter-categories input');
   assert.equal(await cats.first().isChecked(),true);
   await cats.nth(1).check();
