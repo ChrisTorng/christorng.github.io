@@ -15,7 +15,8 @@ test('legacy route compatibility', () => {
   assert.equal(at('/%zz').status,400);
   assert.equal(at('/notes/').kind,'notes');
   assert.equal(at('/notes/tags/ai/page/2/').page,2);
-  for (const path of ['/draft/','/drafts/','/notes/editor/','/notes/api/admin/export','/bookmarks/admin/quick/','/bookmarks/api'])
+  assert.equal(at('/draft/').redirect,'/drafts/');
+  for (const path of ['/drafts/','/notes/editor/','/notes/api/admin/export','/bookmarks/admin/quick/','/bookmarks/api'])
     assert.equal(at(path).status,403,path);
 });
 test('RSS keeps stable identifiers and publish dates while moving links', () => {

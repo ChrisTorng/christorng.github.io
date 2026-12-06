@@ -1,0 +1,40 @@
+---
+import StageLayout from '../layouts/StageLayout.astro';
+import groups from '../../../../data/projectsData.ts';
+import dates from '../../../../data/projectUpdatedDates.json';
+import { findProjects, makeProjectIndex } from '../lib/project-index.mjs';
+import { headers } from '../lib/routes.mjs';
+for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,value);
+if(!['GET','HEAD'].includes(Astro.request.method))return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
+const all=makeProjectIndex(groups,dates);
+const {input,category,sort,sortLabels,categories,total,visible}=findProjects(all,Astro.url.searchParams);
+---
+<StageLayout title="專案" path="/projects/">
+  <section aria-label="專案搜尋與清單">
+    <form method="get" action="/projects/" class="filters">
+      <label>搜尋專案<input name="q" type="search" value={input} placeholder="名稱、說明、分類或 Repo" maxlength="120" /></label>
+      <label>分類<select name="category"><option value="">全部分類</option>{categories.map(c=><option selected={category===c} value={c}>{c}</option>)}</select></label>
+      <label>排序<select name="sort">{Object.entries(sortLabels).map(([id,label])=><option value={id} selected={sort===id}>{label}</option>)}</select></label>
+      <button type="submit">套用</button><a href="/projects/">清除條件</a>
+    </form>
+    <p role="status">顯示 {visible.length}／{total} 個專案</p>
+    <p class="muted">更新日期依 GitHub Repo 最後推送的資料快照。</p>
+    {visible.length ? <ul class="projects">{visible.map(p=><li data-project={p.title}>
+      <p class="muted">{p.category} · {p.updatedAt?<time datetime={p.updatedAt}>{p.updatedAt.slice(0,10)}</time>:'更新日期不詳'}</p>
+      <h2>{p.href?<a href={p.href}>{p.title}</a>:p.title}</h2>
+      <p>{p.description}</p>
+      {p.imgSrc&&<img src={p.imgSrc} alt={p.title+' 預覽'} loading="lazy" referrerpolicy="no-referrer" />}
+      {p.demoHref&&<a href={p.demoHref}>開啟展示</a>}
+    </li>)}</ul> : <p>沒有符合條件的專案。</p>}
+  </section>
+</StageLayout>
+<style>
+.filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .75rem}
+label{display:flex;flex-direction:column;min-width:0}
+select{font:inherit;max-width:100%;padding:.1rem .3rem}
+.projects{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
+.projects li{border:1px solid var(--line);padding:1rem;margin:0;border-radius:.6rem}
+.projects h2,.projects p{margin:.3rem 0 .65rem}
+.projects img{max-height:14rem;width:100%}
+.muted{font-size:.875rem}
+</style>

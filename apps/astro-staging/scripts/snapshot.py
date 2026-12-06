@@ -36,7 +36,8 @@ URL_ATTR={'href','src','poster','cite'}
 STYLE=re.compile(r'^(?:(?:[a-z-]+)[ ]*:[ ]*[-+.0-9a-zA-Z% ,!#/]+;?[ ]*)+$')
 def safe_url(v):
     v=v.strip()
-    p=urlsplit(v)
+    try: p=urlsplit(v)
+    except ValueError: return ''
     if p.scheme and p.scheme not in ('https','http','mailto','tel'): return ''
     if v.startswith('//') or any(c in v for c in '\r\n\t\\'): return ''
     rel=p.path
@@ -69,7 +70,7 @@ def sanitized(fragment):
                 else:del e.attrib[k]
             elif k not in SAFE_ATTR or k=='style' and not STYLE.fullmatch(v):del e.attrib[k]
         if e.tag in ('audio','video'):e.set('controls','controls')
-    return (n.text or '')+''.join(html.tostring(x,encoding='unicode') for x in n)
+    return html_escape.escape(n.text or '')+''.join(html.tostring(x,encoding='unicode') for x in n)
 
 def xml_feed(path):
     feed=etree.fromstring(get(path),parser=etree.XMLParser(resolve_entities=False,no_network=True))
@@ -106,6 +107,12 @@ def main():
     notes=xml_feed('/notes/feed.xml')
     bookmarks=xml_feed('/bookmarks/feed.xml')
     ar=xml_feed('/feed.xml')
+    # Retain the source article feed HTML where present (notably PNG math),
+    # including older entries reachable only in typed categories.
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        for feed in ex.map(xml_feed,('/tags/'+t+'/feed.xml' for t in TAGS)):
+            for link,item in feed.items():ar.setdefault(link,item)
+    authored=set()
     index=json.loads(get('/articles-index.json'))['items']
     if args.reuse and target.exists():
         articles=json.loads(target.read_text())
@@ -123,6 +130,7 @@ def main():
                 raise ValueError('Article candidate changed existing GUID or publication date')
             r['body']=sanitized(r['body'])
             combined[r['slug']]=r
+            authored.add(r['slug'])
         articles=sorted(combined.values(),key=lambda r:datetime.fromisoformat(r['date']),reverse=True)
     published=[]
     def read_bookmarks(page):
@@ -154,7 +162,8 @@ def main():
     # Preserve the existing published archive without requesting each detail URL.
     # RSS enrollment remains limited to entries with a canonical source GUID/date.
     rich={e['slug'] for e in published if e['kind']=='bookmarks'}
-    tag_map={x[k]:x['id'] for x in json.loads(get('/bookmarks/api/tags')) for k in ('name','name_zh') if x.get(k)}
+    tag_sources=json.loads(get('/bookmarks/api/tags'))
+    tag_map={x[k]:x['id'] for x in tag_sources for k in ('name','name_zh') if x.get(k)}
     esc=html_escape.escape
     for s,row in bookmark_rows.items():
         if s in rich or not re.fullmatch('[a-z0-9-]+',s):continue
@@ -182,8 +191,26 @@ def main():
     for f in details.glob('*/*.json'):
         e=json.loads(f.read_text())
         if not e.get('archiveOnly'):body_index[f.parent.name+'/'+f.stem]=e['body']
+    for link,item in ar.items():
+        s=slug(link,'blog')
+        if s not in authored and 'blogs/'+s in body_index:body_index['blogs/'+s]=item['body']
     (assets/'feed-bodies.json').write_text(json.dumps(body_index,ensure_ascii=False,separators=(',',':')))
-    for name in ('about','projects'):
+    # A filtered RSS feed has its own newest 100. Filtering a global window
+    # silently loses older items that are still present in smaller categories.
+    def bookmark_tag_feed(tag):
+        src=xml_feed('/bookmarks/feed.xml?tag='+tag)
+        out=[]
+        for url,e in src.items():
+            key=slug(url,'bookmarks')
+            e.update(kind='bookmarks',slug=key,tags=[tag_map.get(t,t.lower()) for t in e['tags']])
+            if key in bookmark_rows or key in rich:out.append(e)
+        return tag,out
+    cat_ids=[t['id'] for t in tag_sources if t.get('count',0)>0 and re.fullmatch('[a-z0-9-]+',t['id'])]
+    cat_dir=assets/'bookmark-feeds';cat_dir.mkdir(exist_ok=True)
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        for tag,items in ex.map(bookmark_tag_feed,cat_ids):
+            (cat_dir/(tag+'.json')).write_text(json.dumps(items,ensure_ascii=False,separators=(',',':')))
+    for name in ('about',):
         content=tabs_as_html('/'+name+'/', '//main')
         (assets/(name+'.json')).write_text(json.dumps({'body':content},ensure_ascii=False))
     print('Public staging snapshot:',len(articles),'articles,',len(notes),'notes,',len(bookmark_rows),'bookmarks; RSS window:',len(bookmarks))

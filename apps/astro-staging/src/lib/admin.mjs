@@ -93,3 +93,19 @@ export async function editedContent(url, withBodies=false) {
   })));
   return [...noteRows,...bmRows].filter(r=>r.slug);
 }
+
+export async function draftIndex(request) {
+  const url=new URL(request.url);
+  if(!enabled(url))return {status:403,items:[]};
+  const {noteEnv}=environments(url);
+  if(!await adminIdentity(request,noteEnv))return {status:401,items:[]};
+  const items=[];
+  for(let page=1;page<=100;page++){
+    const data=await listNotes(env.NOTES_STAGE,{includeDraft:true,pageSize:100,page});
+    for(const row of data.items.filter(r=>r.status==='draft'))
+      items.push({id:row.id,title:noteTitle(row),updatedAt:row.updated_at});
+    if(page>=data.pages)break;
+  }
+  items.sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+  return {status:200,items};
+}

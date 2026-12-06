@@ -21,6 +21,8 @@ Root /feed.xml and /tags/{id}/feed.xml = default recommended collection (article
 
 ## Progress and gates (update on each change)
 
+Second staging pass: projects have searchable, sortable server-rendered forms, the protected draft index has a working old-route redirect, and bookmark category feeds retain their own windows (24 captured categories; GUID/date regression on AI and combined). Added guarded staging release tooling for a locally built artifact. These changes do not authorize a formal cutover.
+
 2026-12-06, staging rehearsal: the full public route rehearsal includes 81 indexed articles, 4 source-feed notes and a 1,004-entry public bookmark archive. The latest 100 bookmarks use rich source-feed markup; older entries use public metadata. Existing Notes and Bookmarks admin UIs run against two separate staging databases. Local HTTP and Chromium tests cover read-only public pages, RSS, redirects, screening out drafts, admin access, preview, publishing and cross-reference/recommendation. Local article candidate tooling and the 81 published sources are in the private blog-articles repository. [Review and remaining gaps](blog-stage-acceptance.md). Do not merge to production.
 
 2026-12-06, phase 1: [feature and legacy URL inventory](blog-feature-url-inventory.md) records anonymous HTTP baselines and source-based checks. [Astro staging fixtures](../apps/astro-staging/README.md) run independently with static and SSR routes, RSS and redirect checks. This is a synthetic-data foundation, not release parity. The new integration CI has no publishing permissions. See the inventory for open screenshot, per-slug and production-parity evidence.

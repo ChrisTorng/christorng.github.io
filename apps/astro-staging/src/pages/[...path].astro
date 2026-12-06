@@ -44,10 +44,12 @@ if(!status && state.sitemap){
   return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
 }
 if(!status && state.feed){
-  const base=select(rows,kind,topic,'').filter(r=>!r.archiveOnly).slice(0,kind&&kind!=='blogs'?100:20);
+  const sameCategory=kind==='bookmarks'&&topic ? await asset('bookmark-feeds/'+topic+'.json') : null;
+  const sourceRows=sameCategory ? [...edited,...sameCategory] : rows;
+  const base=select(sourceRows,kind,topic,'').filter(r=>!r.archiveOnly).slice(0,kind==='blogs'?20:100);
   const bodies=await asset('feed-bodies.json');
   const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true):[]).map(r=>[r.id,r.body]));
-  const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):bodies?.[r.kind+'/'+r.slug]}));
+  const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
   return new Response(rss(withBodies,Astro.url.origin,path,topic?topic+' · '+label:label),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
 }
 const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;

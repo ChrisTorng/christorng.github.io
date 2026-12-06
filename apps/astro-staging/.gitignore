@@ -8,3 +8,5 @@ node_modules/
 /public/catalog/
 /src/vendor/
 /public/_staging-admin/
+
+__pycache__/

@@ -17,6 +17,7 @@ const bmPayload={url:'https://example.invalid/'+nonce,title:'Stage bookmark '+no
 let note, bookmark;
 try {
   await call('/notes/editor/',401,'GET',undefined,false);
+  await call('/drafts/',401,'GET',undefined,false);
   await call('/bookmarks/admin/',401,'GET',undefined,false);
   await call('/_staging-admin/notes/editor/',403);
   assert.match(await call('/notes/editor/',200),/編輯隨筆/);
@@ -32,11 +33,15 @@ try {
   const draftPayload={title,markdown:'Stage only private text '+nonce,tags:['ai'],status:'draft'};
   note=await call(noteRoute,201,'POST',draftPayload);
   assert.ok(note.id);
+  const drafts=await call('/drafts/',200);
+  assert.match(drafts,new RegExp(title));
+  assert.doesNotMatch(drafts,/Stage only private text/);
   assert.doesNotMatch(await call('/notes/',200),new RegExp(nonce));
   assert.doesNotMatch(await call('/notes/feed.xml',200),new RegExp(nonce));
   assert.match((await call(noteRoute+'/'+note.id,200)).markdown,new RegExp(nonce));
   const pub=await call(noteRoute+'/'+note.id,200,'PUT',{...draftPayload,status:'published',bookmark_id:bookmark.id});
   assert.ok(pub.slug);
+  assert.doesNotMatch(await call('/drafts/',200),new RegExp(title));
   assert.match(await call('/notes/'+pub.slug+'/',200),new RegExp(nonce));
   assert.match(await call('/notes/feed.xml',200),new RegExp(nonce));
   const updated=await call(bookmarkRoute+'/'+bookmark.id,200);

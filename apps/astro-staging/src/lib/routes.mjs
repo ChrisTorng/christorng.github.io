@@ -10,6 +10,7 @@ export function route(url) {
   let path;
   try { path = decodeURI(url.pathname).replace(/\/$/, '') || '/'; }
   catch { return { status: 400 }; }
+  if (path==='/draft') return {redirect:'/drafts/'};
   if (/^\/(drafts?|notes\/(editor|api\/admin)|bookmarks\/(admin|api))(?:\/|$)/.test(path)) return {status:403};
   if (path==='/blog' || path.startsWith('/blog/')) return {oldArticle:path};
   if (path==='/projects' || path==='/about') return {info:path.slice(1)};

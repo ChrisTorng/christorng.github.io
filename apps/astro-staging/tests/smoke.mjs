@@ -33,7 +33,8 @@ for(const [from,to] of [
  ['/notes/all/feed.xml?tag=ai','/tags/ai/feed.xml'],['/bookmarks/feed.xml?tag=ai','/bookmarks/tags/ai/feed.xml']]){
  const r=await read(from,301);assert.equal(r.headers.get('location'),to);await read(to);
 }
-for(const p of ['/draft/','/drafts/'])await read(p,403);
+assert.equal((await read('/draft/',301)).headers.get('location'),'/drafts/');
+await read('/drafts/',401);
 for(const p of ['/notes/editor/','/bookmarks/admin/quick/'])await read(p,401);
 await read('/blog/nonexistent-test/',404);
 await read('/does-not-exist/',404);

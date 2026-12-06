@@ -18,6 +18,12 @@ sync_source blog-bookmarks b3440976ffe1c180eadfd9eb5934cc54fd1fd838 "$vendor/boo
 # Stage-only copies, not links or edits to the production files.
 mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
 cp -R ../../public/notes/. public/_staging-admin/notes/
+python - <<'PY_STAGE'
+from pathlib import Path
+p=Path('public/_staging-admin/notes/editor/index.html')
+s=p.read_text().replace('<a href="/notes/">瀏覽隨筆 ↗</a>', '<a href="/notes/">瀏覽隨筆 ↗</a><a href="/drafts/">測試草稿</a>')
+p.write_text(s)
+PY_STAGE
 cp -R ../../public/bookmarks/. public/_staging-admin/bookmarks/
 cp ../../public/shared/math-v1/admin-math.css public/_staging-admin/shared/math-v1/
 cp node_modules/katex/dist/katex.min.css public/_staging-admin/shared/math-v1/

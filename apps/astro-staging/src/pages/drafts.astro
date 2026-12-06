@@ -1,0 +1,17 @@
+---
+import StageLayout from '../layouts/StageLayout.astro';
+import { draftIndex } from '../lib/admin.mjs';
+import { headers } from '../lib/routes.mjs';
+if(!['GET','HEAD'].includes(Astro.request.method))return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
+const {status,items}=await draftIndex(Astro.request);
+Astro.response.status=status;
+for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,value);
+---
+<StageLayout title="草稿" path="/drafts/">
+  {status!==200 ? <p>登入測試站後才可查看草稿。</p> :
+    <section aria-label="隔離測試資料">
+      <p>這裡只列出在測試站建立的隨筆草稿。文章草稿留在本機，不會發佈到此網站。</p>
+      <p><a href="/notes/editor/">新增隨筆</a></p>
+      {items.length ? <ul>{items.map(row=><li><a href={'/notes/editor/?id='+encodeURIComponent(row.id)}>{row.title}</a> · <time datetime={row.updatedAt}>{row.updatedAt.slice(0,10)}</time></li>)}</ul> : <p>目前沒有測試隨筆草稿。</p>}
+    </section>}
+</StageLayout>

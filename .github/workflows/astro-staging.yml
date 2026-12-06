@@ -5,6 +5,8 @@ on:
     paths:
       - 'apps/astro-staging/**'
       - '.github/workflows/astro-staging.yml'
+      - 'data/projectsData.ts'
+      - 'data/projectUpdatedDates.json'
 permissions:
   contents: read
 concurrency:
@@ -30,6 +32,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: bash scripts/prepare-admin.sh
       - run: python -m pip install lxml
+      - run: python tests/snapshot.test.py
       - run: python scripts/snapshot.py
       - run: npm test
       - run: npm run build
@@ -50,6 +53,7 @@ jobs:
           done
           node tests/smoke.mjs
           node tests/admin-smoke.mjs
+          node tests/parity-smoke.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: astro-staging-public
