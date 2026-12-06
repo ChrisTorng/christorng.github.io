@@ -1,6 +1,6 @@
 # Blog Astro staging
 
-Access-protected migration rehearsal, isolated from production. Its anonymous snapshot contains 81 indexed published articles, 4 notes and 1,004 bookmarks at capture (100 in the rich RSS window). The two staging D1 databases are only for new test edits; production databases, draft records and live integrations are not used. [Review checklist](../../docs/blog-stage-acceptance.md).
+Access-protected migration rehearsal, isolated from production. Its anonymous snapshot contains 81 indexed published articles, 4 notes and 1,004 bookmarks at capture (100 in the global RSS window). The two staging D1 databases are only for new test edits; production databases, draft records and live integrations are not used. [Review checklist](../../docs/blog-stage-acceptance.md).
 
 ## Rebuild
 
@@ -8,9 +8,9 @@ Use Node 24, Python with lxml, and curl. Snapshot inputs go to ignored generated
 
 ```sh
 python -m pip install lxml
-python scripts/snapshot.py
 npm ci
 bash scripts/prepare-admin.sh
+python scripts/snapshot.py
 npm test
 npm run build
 npm run check:config

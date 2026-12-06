@@ -87,7 +87,8 @@ export async function editedContent(url, withBodies=false) {
     body:withBodies?noteArticleHtml(w,url.origin,w.bookmark_id?await renderBookmark(w.bookmark_id):''):undefined,
   })));
   const bmRows=await Promise.all(b.items.map(async w=>({
-    kind:'bookmarks',slug:w.slug,id:w.id,title:w.title,date:w.published_at||w.created_at,
+    kind:'bookmarks',slug:w.slug,id:w.id,title:w.title,date:w.published_at||w.created_at,publicDay:w.status_at,recommended:w.status===4,
+    searchText:[w.title_original,w.url,w.redirect_url,w.summary].filter(Boolean).join(' '),
     tags:(w.tags||[]).map(t=>String(t).toLowerCase()),summary:w.summary||'',guid:w.rss_guid||'urn:stage:bookmark:'+w.id,permalink:false,edited:true,
     body:withBodies?bookmarkArticleHtml(w,await tagsList(bookmarkEnv.DB), (await publishedHtml([w.id]))[w.id]||'',bookmarkPermalink(w),false,{showReading:false}):undefined,
   })));

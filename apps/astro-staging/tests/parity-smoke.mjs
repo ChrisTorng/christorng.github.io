@@ -36,3 +36,22 @@ const noMatches=await read('/projects/?q=nonexistentZZ');
 assert.match(noMatches,/沒有符合條件的專案/);
 assert.match(noMatches,/清除條件/);
 console.log('Project search/filter/sort and native rendering; combined RSS and AI feed date/GUID parity passed.');
+
+const oldCategory = await fetch(new URL('/bookmarks/?tag=ai&page=2&q=AI',root),{redirect:'manual'});
+assert.equal(oldCategory.status,301);
+assert.equal(oldCategory.headers.get('location'),'/bookmarks/tags/ai/?page=2&q=AI');
+const older = index.find(r=>r.kind==='bookmarks'&&r.archiveOnly&&r.slug==='could-a-modern-chess-engine-on-a-pentium-have-defeated-kasparov-in-1996')
+  || index.find(r=>r.kind==='bookmarks'&&r.archiveOnly);
+assert.ok(older,'An older bookmark is required');
+const oldPage=await read('/bookmarks/'+older.slug+'/');
+assert.match(oldPage,/aria-label="開啟原始文章"|原始網頁|替代網址/);
+assert.match(oldPage,/target="_blank"[^>]*rel="noopener noreferrer"/);
+assert.doesNotMatch(oldPage,/aria-label="未公開"|後台管理 ↗/);
+for(const path of ['/bookmarks/view/?id='+older.id,'/bookmarks/'+older.id+'/']){
+  const r=await fetch(new URL(path,root),{redirect:'manual'});
+  assert.equal(r.status,308,path);
+  assert.equal(r.headers.get('location'),'/bookmarks/'+older.slug+'/',path);
+}
+const absent=await fetch(new URL('/bookmarks/view/?id=00000000-0000-4000-a000-000000000000',root),{redirect:'manual'});
+assert.equal(absent.status,404);
+console.log('Historical bookmark rendition and legacy category / UUID redirects passed.');

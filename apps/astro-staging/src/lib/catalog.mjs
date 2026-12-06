@@ -23,7 +23,7 @@ const dateOrder = (a,b) => Date.parse(b.date)-Date.parse(a.date) || a.slug.local
 export function select(rows,kind,tag,q) {
   return rows.filter(r=>(kind?r.kind===kind:r.kind!=='bookmarks') &&
     (!tag||r.tags.includes(tag)) &&
-    (!q||[r.title,r.summary,...r.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q.toLocaleLowerCase())))).sort(dateOrder);
+    (!q||[r.title,r.summary,r.searchText,...r.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q.toLocaleLowerCase())))).sort(dateOrder);
 }
 export function legacyArticle(path,rows) {
   const s=path.replace(/^\/blog\/?/,'').replace(/\/$/,'');

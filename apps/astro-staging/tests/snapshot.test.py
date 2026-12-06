@@ -12,7 +12,13 @@ def test_sanitize_active_content():
     assert 'javascript:' not in out and 'onerror' not in out and 'bad!' not in out
     assert 'https://assets.christorng.idv.tw/images/test.png' in out
 
+def test_external_link_policy():
+    out=sanitized('<a href="https://example.com/" target="_blank" rel="opener">example</a><img src="https://example.com/image.png">')
+    assert 'target="_blank" rel="noopener noreferrer"' in out
+    assert 'referrerpolicy="no-referrer"' in out
+
 if __name__=='__main__':
     test_escaped_root_text_stays_text()
     test_sanitize_active_content()
+    test_external_link_policy()
     print('Snapshot escaping and URL isolation passed.')

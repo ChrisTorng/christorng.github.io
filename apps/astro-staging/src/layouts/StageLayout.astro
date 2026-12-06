@@ -1,5 +1,5 @@
 ---
-const { title, path, feed } = Astro.props;
+const { title, path, feed, hideTitle = false } = Astro.props;
 const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href : null;
 ---
 <!doctype html>
@@ -18,7 +18,7 @@ const src = path ? new URL(path,'https://blog-staging.christorng.idv.tw').href :
   <p>Astro 重構測試站 · 公開資料副本，不會寫回正式站</p>
   <nav aria-label="主選單"><a href="/blogs/">文章</a><a href="/notes/">隨筆</a><a href="/bookmarks/">書籤</a><a href="/projects/">專案</a><a href="/about/">關於</a></nav>
 </header>
-<main><h1>{title}</h1><slot /></main>
+<main>{!hideTitle && <h1>{title}</h1>}<slot /></main>
 </body>
 </html>
 <style is:global>

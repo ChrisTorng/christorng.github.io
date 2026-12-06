@@ -2,7 +2,7 @@
 
 Requires Python + lxml. Does not access draft/admin endpoints or production credentials.
 """
-import argparse, concurrent.futures, html as html_escape, json, re, subprocess
+import argparse, concurrent.futures, html as html_escape, json, re, shutil, subprocess
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -60,6 +60,8 @@ def sanitized(fragment):
                 v=safe_url(v)
                 if v:e.set(k,v)
                 else:del e.attrib[k]
+            elif e.tag=='a' and k=='target' and v=='_blank':
+                continue
             elif k=='srcset':
                 vals=[]
                 for item in v.split(','):
@@ -69,6 +71,8 @@ def sanitized(fragment):
                 if vals:e.set(k,', '.join(vals))
                 else:del e.attrib[k]
             elif k not in SAFE_ATTR or k=='style' and not STYLE.fullmatch(v):del e.attrib[k]
+        if e.tag=='a' and e.get('target')=='_blank':e.set('rel','noopener noreferrer')
+        if e.tag=='img':e.set('referrerpolicy','no-referrer')
         if e.tag in ('audio','video'):e.set('controls','controls')
     return html_escape.escape(n.text or '')+''.join(html.tostring(x,encoding='unicode') for x in n)
 
@@ -103,7 +107,10 @@ def tabs_as_html(path,q):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--reuse',action='store_true');p.add_argument('--article-candidate',type=Path);args=p.parse_args()
     target=ROOT/'src'/'generated'/'articles.json'
-    assets=ROOT/'public'/'catalog'; details=assets/'details'; details.mkdir(parents=True,exist_ok=True)
+    assets=ROOT/'public'/'catalog'; details=assets/'details'
+    # A repeat snapshot must not leave stale public files for items since unpublished.
+    if assets.exists():shutil.rmtree(assets)
+    details.mkdir(parents=True)
     notes=xml_feed('/notes/feed.xml')
     bookmarks=xml_feed('/bookmarks/feed.xml')
     ar=xml_feed('/feed.xml')
@@ -118,7 +125,7 @@ def main():
         articles=json.loads(target.read_text())
     else:
         with concurrent.futures.ThreadPoolExecutor(6) as ex:articles=list(ex.map(lambda x:article(x,ar),index))
-    if len(articles)!=len(index):raise ValueError('Article snapshot/index mismatch')
+    if {a['slug'] for a in articles}!={slug(r['url'],'blog') for r in index}:raise ValueError('Article snapshot/index mismatch')
     target.parent.mkdir(exist_ok=True);target.write_text(json.dumps(articles,ensure_ascii=False,separators=(',',':')))
     if args.article_candidate:
         combined={e['slug']:e for e in articles}
@@ -151,35 +158,44 @@ def main():
     ]:
         for url, e in feed.items():
             s=slug(url,kind)
+            # RSS is cached; publication may have been revoked since its render.
+            if kind=='bookmarks' and s not in bookmark_rows:continue
             e.update(kind=kind,slug=s,tags=[mapping.get(t,t.lower()) for t in e['tags']])
             if not all(re.fullmatch('[a-z0-9-]+', t) for t in e['tags']):raise ValueError('Unmapped public tag')
             meta=(bookmark_rows if kind=='bookmarks' else note_rows).get(s,{})
             if meta.get('id'): e['id']=meta['id']
+            if kind=='bookmarks':
+                e.update(publicDay=meta.get('status_at'),recommended=meta.get('status')==4,
+                         searchText=' '.join(meta.get(k) or '' for k in ('title_original','url','redirect_url','summary')))
             path=details/kind/(s+'.json');path.parent.mkdir(exist_ok=True)
             path.write_text(json.dumps(e,ensure_ascii=False,separators=(',',':')))
             flat=' '.join(html.fromstring('<div>'+e['body']+'</div>').text_content().split())
             published.append({k:v for k,v in e.items() if k!='body'} | {'summary':flat[:140]})
     # Preserve the existing published archive without requesting each detail URL.
     # RSS enrollment remains limited to entries with a canonical source GUID/date.
-    rich={e['slug'] for e in published if e['kind']=='bookmarks'}
+    rich={e['slug']:e for e in published if e['kind']=='bookmarks'}
     tag_sources=json.loads(get('/bookmarks/api/tags'))
     tag_map={x[k]:x['id'] for x in tag_sources for k in ('name','name_zh') if x.get(k)}
-    esc=html_escape.escape
+    rendered=json.loads(subprocess.run(['node','scripts/render-public-bookmarks.mjs'],cwd=ROOT,check=True,
+        input=json.dumps({'rows':list(bookmark_rows.values()),'categories':tag_sources}),text=True,capture_output=True).stdout)
     for s,row in bookmark_rows.items():
-        if s in rich or not re.fullmatch('[a-z0-9-]+',s):continue
-        url=safe_url(row.get('url') or '')
-        alternate=safe_url(row.get('redirect_url') or '')
+        if s not in rendered:raise ValueError('Unexpected bookmark slug: '+s)
         title=row.get('title_zh') or row.get('title') or s
         summary=row.get('summary') or ''
-        body='<p>'+('<a href="'+esc(url,quote=True)+'">原文網址</a>' if url else '')+'</p>'
-        if alternate:body+='<p><a href="'+esc(alternate,quote=True)+'">'+esc(row.get('redirect_title') or '替代網址')+'</a></p>'
-        if row.get('title_original') and row['title_original']!=title:body+='<p>'+esc(row['title_original'])+'</p>'
-        body+=''.join('<p>'+esc(line)+'</p>' for line in summary.splitlines() if line.strip())
-        entry=dict(kind='bookmarks',slug=s,id=row['id'],title=title,summary=summary[:140],date=row.get('published_at') or row.get('status_at') or row.get('created_at'),
-            guid=row.get('rss_guid') or ORIGIN+'/bookmarks/'+s+'/',permalink=True,archiveOnly=True,
-            tags=[tag_map[t] for t in row.get('tags',[]) if t in tag_map])
-        (details/'bookmarks'/(s+'.json')).write_text(json.dumps(entry|{'body':body},ensure_ascii=False,separators=(',',':')))
-        published.append(entry)
+        # Keep the RSS metadata/body separate from the canonical web renderer.
+        if s in rich:
+            entry={k:v for k,v in rich[s].items() if k!='body'}
+            entry['summary']=summary[:140] or entry['summary']
+        else:
+            entry=dict(kind='bookmarks',slug=s,id=row['id'],title=title,summary=summary[:140],date=row.get('published_at') or row.get('status_at') or row.get('created_at'),
+                guid=row.get('rss_guid') or ORIGIN+'/bookmarks/'+s+'/',permalink=True,archiveOnly=True,
+                publicDay=row.get('status_at'),recommended=row.get('status')==4,
+                searchText=' '.join(row.get(k) or '' for k in ('title_original','url','redirect_url','summary')),
+                tags=[tag_map[t] for t in row.get('tags',[]) if t in tag_map])
+            published.append(entry)
+        dest=details/'bookmarks'/(s+'.json')
+        dest.parent.mkdir(exist_ok=True)
+        dest.write_text(json.dumps(entry|{'body':sanitized(rendered[s]),'sourceRenderer':True},ensure_ascii=False,separators=(',',':')))
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(articles,ensure_ascii=False,separators=(',',':')))
     rows=published+[{k:v for k,v in e.items() if k!='body'} for e in articles]
@@ -191,6 +207,9 @@ def main():
     for f in details.glob('*/*.json'):
         e=json.loads(f.read_text())
         if not e.get('archiveOnly'):body_index[f.parent.name+'/'+f.stem]=e['body']
+    for link,item in bookmarks.items():
+        s=slug(link,'bookmarks')
+        if s in rich:body_index['bookmarks/'+s]=item['body']
     for link,item in ar.items():
         s=slug(link,'blog')
         if s not in authored and 'blogs/'+s in body_index:body_index['blogs/'+s]=item['body']

@@ -1,4 +1,5 @@
 ---
+import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { esc, headers, route, rss, tagId } from '../lib/routes.mjs';
@@ -33,8 +34,11 @@ const itemsKind = rows.filter(x=>kind?x.kind===kind:x.kind!=='bookmarks');
 const topics = [...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])].sort();
 if(topic && !topics.includes(topic)) status=404;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
-const items=select(rows,kind,topic,q);
-const page=state.page??1, size=12;
+const filters=bookmarkFilters(Astro.url.searchParams);
+const bookmarks=kind==='bookmarks';
+const selected=select(rows,kind,topic,q);
+const items=bookmarks?orderBookmarks(selected,filters):selected;
+const page=state.page??1, size=bookmarks?20:12;
 if(!Number.isSafeInteger(page)||page<1||(page>1&&(page-1)*size>=items.length)) status??=404;
 const path = Astro.url.pathname;
 if(!status && state.index) return Response.json({version:1,items:items.map(r=>({...r,kind:'blog',url:Astro.url.origin+entryUrl(r)}))},{headers});
@@ -57,14 +61,19 @@ const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedC
 if (state.slug && !item) status??=404;
 if(status)Astro.response.status=status;
 const section=[kind,topic?'tags/'+topic:null].filter(Boolean).join('/');
-const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(q?'?q='+encodeURIComponent(q):'');
+const parameters = new URLSearchParams();
+if(q)parameters.set('q',q);
+if(bookmarks&&filters.sort!=='new')parameters.set('sort',filters.sort);
+if(bookmarks&&filters.from)parameters.set('from',filters.from);
+if(bookmarks&&filters.to)parameters.set('to',filters.to);
+const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info==='projects'?'專案':state.info==='about'?'關於':state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 ---
-<StageLayout title={title} path={path} feed={!status&&!info?feed:undefined}>
+<StageLayout title={title} path={path} hideTitle={item?.sourceRenderer===true} feed={!status&&!info?feed:undefined}>
   {status ? <p>{status===403?'這一版只開放公開內容的副本。編輯與草稿尚未接入，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class="reading"><Fragment set:html={info.body} /></section> :
     item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />
@@ -76,7 +85,18 @@ const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
     <section data-render="ssr">
       <nav aria-label="分類" class="topics">{topics.map(t=><a class="tag" href={tagHref(t)} aria-current={t===topic?'page':undefined}>#{topicNames[t]||t}</a>)}</nav>
       {!state.tags && <>
-        <form action={pageUrl(1).split('?')[0]} method="get"><label for="q">搜尋{label} </label><input id="q" name="q" type="search" value={q} /><button type="submit">搜尋</button></form>
+        <form action={pageUrl(1).split('?')[0]} method="get"><label for="q">搜尋{label} </label><input id="q" name="q" type="search" value={q} />
+          {bookmarks && <>
+            <label for="from">起日</label><input id="from" name="from" type="date" value={filters.from} />
+            <label for="to">迄日</label><input id="to" name="to" type="date" value={filters.to} />
+            <label for="sort">排序</label><select id="sort" name="sort">
+              <option value="new" selected={filters.sort==='new'}>最新</option>
+              <option value="old" selected={filters.sort==='old'}>最舊</option>
+              <option value="recommended" selected={filters.sort==='recommended'}>推薦優先</option>
+              <option value="title" selected={filters.sort==='title'}>標題</option>
+            </select>
+          </>}
+          <button type="submit">搜尋</button></form>
         <p>{items.length} 則 · <a href={feed}>RSS</a></p>
         <ul class="story-list">{items.slice((page-1)*size,page*size).map(i=><li>
           <time datetime={i.date}>{i.date.slice(0,10)}</time>
