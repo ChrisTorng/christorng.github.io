@@ -9,7 +9,8 @@ if (!['GET','HEAD'].includes(Astro.request.method)) return new Response(null,{st
 const go = (location:string,status=301)=>new Response(null,{status,headers:{...headers,location}});
 if (state.redirect) return go(state.redirect);
 let {status} = state;
-const rows = status ? [] : await index();
+const edited=status?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url);
+const rows = status ? [] : [...edited,...await index()];
 const kind = state.kind || undefined;
 const label = kind ? labels[kind] : '文章與隨筆';
 const topic = state.tag;
@@ -43,13 +44,14 @@ if(!status && state.sitemap){
   return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
 }
 if(!status && state.feed){
-  const base=select(rows,kind,topic,'').slice(0,kind&&kind!=='blogs'?100:20);
+  const base=select(rows,kind,topic,'').filter(r=>!r.archiveOnly).slice(0,kind&&kind!=='blogs'?100:20);
   const bodies=await asset('feed-bodies.json');
-  const withBodies=base.map(r=>({...r,body:bodies?.[r.kind+'/'+r.slug]}));
+  const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true):[]).map(r=>[r.id,r.body]));
+  const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):bodies?.[r.kind+'/'+r.slug]}));
   return new Response(rss(withBodies,Astro.url.origin,path,topic?topic+' · '+label:label),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
 }
 const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
-const item = row ? await detail(row.kind,row.slug):null;
+const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedContent(Astro.url,true)).find(e=>e.id===row.id)||null:await detail(row.kind,row.slug)):null;
 if (state.slug && !item) status??=404;
 if(status)Astro.response.status=status;
 const section=[kind,topic?'tags/'+topic:null].filter(Boolean).join('/');

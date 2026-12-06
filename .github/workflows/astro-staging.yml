@@ -28,6 +28,7 @@ jobs:
           cache: npm
           cache-dependency-path: apps/astro-staging/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: bash scripts/prepare-admin.sh
       - run: python -m pip install lxml
       - run: python scripts/snapshot.py
       - run: npm test
@@ -36,7 +37,11 @@ jobs:
         shell: bash
         run: |
           node tests/config-guard.mjs
-          npm run preview > /tmp/astro-staging.log 2>&1 &
+          npx wrangler d1 migrations apply NOTES_STAGE --local
+          npx wrangler d1 migrations apply BOOKMARKS_STAGE --local
+          export LOCAL_ADMIN_TOKEN="$(node -e 'process.stdout.write(crypto.randomUUID())')"
+          npx wrangler dev --config dist/server/wrangler.json --ip 127.0.0.1 --port 4328 --inspector-port 0 \
+            --persist-to "$PWD/.wrangler/state" --var "LOCAL_ADMIN_TOKEN:$LOCAL_ADMIN_TOKEN" > /tmp/astro-staging.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat /tmp/astro-staging.log' EXIT
           for _ in {1..30}; do
@@ -44,6 +49,7 @@ jobs:
             sleep 1
           done
           node tests/smoke.mjs
+          node tests/admin-smoke.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: astro-staging-public

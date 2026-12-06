@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+vendor="$PWD/src/vendor"
+mkdir -p "$vendor"
+sync_source() {
+  local name="$1" sha="$2" dest="$3" tmp
+  tmp="$(mktemp -d)"
+  git -C "$tmp" init -q
+  git -C "$tmp" fetch -q --depth 1 "https://github.com/ChrisTorng/$name.git" "$sha"
+  test "$(git -C "$tmp" rev-parse FETCH_HEAD)" = "$sha"
+  git -C "$tmp" archive FETCH_HEAD src migrations $(if test "$name" = blog-notes; then echo shared; fi) | tar -x -C "$dest"
+  rm -rf "$tmp"
+}
+mkdir -p "$vendor/notes" "$vendor/bookmarks"
+sync_source blog-notes 4e1489d00fa4d416871461caf8bed6e675365115 "$vendor/notes"
+sync_source blog-bookmarks b3440976ffe1c180eadfd9eb5934cc54fd1fd838 "$vendor/bookmarks"
+# Stage-only copies, not links or edits to the production files.
+mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
+cp -R ../../public/notes/. public/_staging-admin/notes/
+cp -R ../../public/bookmarks/. public/_staging-admin/bookmarks/
+cp ../../public/shared/math-v1/admin-math.css public/_staging-admin/shared/math-v1/
+cp node_modules/katex/dist/katex.min.css public/_staging-admin/shared/math-v1/
+cp -R node_modules/katex/dist/fonts public/_staging-admin/shared/math-v1/

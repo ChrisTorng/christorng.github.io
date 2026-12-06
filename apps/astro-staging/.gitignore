@@ -6,3 +6,5 @@ node_modules/
 .dev.vars*
 /src/generated/
 /public/catalog/
+/src/vendor/
+/public/_staging-admin/

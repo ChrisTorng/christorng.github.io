@@ -2,7 +2,7 @@
 
 Requires Python + lxml. Does not access draft/admin endpoints or production credentials.
 """
-import argparse, concurrent.futures, json, re, subprocess, time
+import argparse, concurrent.futures, html as html_escape, json, re, subprocess
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -100,10 +100,9 @@ def tabs_as_html(path,q):
     return sanitized(html.tostring(node[0],encoding='unicode')) if node else ''
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--reuse',action='store_true');args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--reuse',action='store_true');p.add_argument('--article-candidate',type=Path);args=p.parse_args()
     target=ROOT/'src'/'generated'/'articles.json'
     assets=ROOT/'public'/'catalog'; details=assets/'details'; details.mkdir(parents=True,exist_ok=True)
-    dates=[]
     notes=xml_feed('/notes/feed.xml')
     bookmarks=xml_feed('/bookmarks/feed.xml')
     ar=xml_feed('/feed.xml')
@@ -114,11 +113,26 @@ def main():
         with concurrent.futures.ThreadPoolExecutor(6) as ex:articles=list(ex.map(lambda x:article(x,ar),index))
     if len(articles)!=len(index):raise ValueError('Article snapshot/index mismatch')
     target.parent.mkdir(exist_ok=True);target.write_text(json.dumps(articles,ensure_ascii=False,separators=(',',':')))
+    if args.article_candidate:
+        combined={e['slug']:e for e in articles}
+        for r in json.loads(args.article_candidate.read_text()):
+            if r.get('kind')!='blogs' or r.get('draft') or not re.fullmatch('[a-z0-9-]{1,130}',r.get('slug','')):
+                raise ValueError('Invalid prebuilt article candidate')
+            original=combined.get(r['slug'])
+            if original and (r['guid']!=original['guid'] or datetime.fromisoformat(r['date']).astimezone(timezone.utc)!=datetime.fromisoformat(original['date']).astimezone(timezone.utc)):
+                raise ValueError('Article candidate changed existing GUID or publication date')
+            r['body']=sanitized(r['body'])
+            combined[r['slug']]=r
+        articles=sorted(combined.values(),key=lambda r:datetime.fromisoformat(r['date']),reverse=True)
     published=[]
+    def read_bookmarks(page):
+        return json.loads(get('/bookmarks/api/?filter=published&page='+str(page)))
+    first=read_bookmarks(1)
     bookmark_rows={}
-    for page in range(1,6):
-        rows=json.loads(get('/bookmarks/api/?filter=published&page='+str(page)))['items']
-        for row in rows:
+    with concurrent.futures.ThreadPoolExecutor(4) as concurrent_downloads:
+        pages=[first,*concurrent_downloads.map(read_bookmarks,range(2,first['pages']+1))]
+    for page in pages:
+        for row in page['items']:
             if row.get('status') in (3,4) and row.get('slug'):
                 bookmark_rows[row['slug']]=row
     try: note_rows={e['slug']:e for e in json.loads(get('/notes/api')).get('items',[]) if e.get('slug')}
@@ -137,6 +151,26 @@ def main():
             path.write_text(json.dumps(e,ensure_ascii=False,separators=(',',':')))
             flat=' '.join(html.fromstring('<div>'+e['body']+'</div>').text_content().split())
             published.append({k:v for k,v in e.items() if k!='body'} | {'summary':flat[:140]})
+    # Preserve the existing published archive without requesting each detail URL.
+    # RSS enrollment remains limited to entries with a canonical source GUID/date.
+    rich={e['slug'] for e in published if e['kind']=='bookmarks'}
+    tag_map={x[k]:x['id'] for x in json.loads(get('/bookmarks/api/tags')) for k in ('name','name_zh') if x.get(k)}
+    esc=html_escape.escape
+    for s,row in bookmark_rows.items():
+        if s in rich or not re.fullmatch('[a-z0-9-]+',s):continue
+        url=safe_url(row.get('url') or '')
+        alternate=safe_url(row.get('redirect_url') or '')
+        title=row.get('title_zh') or row.get('title') or s
+        summary=row.get('summary') or ''
+        body='<p>'+('<a href="'+esc(url,quote=True)+'">原文網址</a>' if url else '')+'</p>'
+        if alternate:body+='<p><a href="'+esc(alternate,quote=True)+'">'+esc(row.get('redirect_title') or '替代網址')+'</a></p>'
+        if row.get('title_original') and row['title_original']!=title:body+='<p>'+esc(row['title_original'])+'</p>'
+        body+=''.join('<p>'+esc(line)+'</p>' for line in summary.splitlines() if line.strip())
+        entry=dict(kind='bookmarks',slug=s,id=row['id'],title=title,summary=summary[:140],date=row.get('published_at') or row.get('status_at') or row.get('created_at'),
+            guid=row.get('rss_guid') or ORIGIN+'/bookmarks/'+s+'/',permalink=True,archiveOnly=True,
+            tags=[tag_map[t] for t in row.get('tags',[]) if t in tag_map])
+        (details/'bookmarks'/(s+'.json')).write_text(json.dumps(entry|{'body':body},ensure_ascii=False,separators=(',',':')))
+        published.append(entry)
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(articles,ensure_ascii=False,separators=(',',':')))
     rows=published+[{k:v for k,v in e.items() if k!='body'} for e in articles]
@@ -146,10 +180,11 @@ def main():
         f.write_text(json.dumps({'body':e['body']},ensure_ascii=False,separators=(',',':')))
     body_index={}
     for f in details.glob('*/*.json'):
-        body_index[f.parent.name+'/'+f.stem]=json.loads(f.read_text())['body']
+        e=json.loads(f.read_text())
+        if not e.get('archiveOnly'):body_index[f.parent.name+'/'+f.stem]=e['body']
     (assets/'feed-bodies.json').write_text(json.dumps(body_index,ensure_ascii=False,separators=(',',':')))
     for name in ('about','projects'):
         content=tabs_as_html('/'+name+'/', '//main')
         (assets/(name+'.json')).write_text(json.dumps({'body':content},ensure_ascii=False))
-    print('Public staging snapshot:',len(articles),'articles,',len(notes),'notes,',len(bookmarks),'bookmarks (existing RSS window)')
+    print('Public staging snapshot:',len(articles),'articles,',len(notes),'notes,',len(bookmark_rows),'bookmarks; RSS window:',len(bookmarks))
 if __name__=='__main__':main()

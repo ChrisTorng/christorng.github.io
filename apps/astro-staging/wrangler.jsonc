@@ -3,11 +3,33 @@
   "name": "blog-astro-staging",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
-    "directory": "./dist/client"
-  }
+    "directory": "./dist/client",
+    "run_worker_first": [
+      "/_staging-admin/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "NOTES_STAGE",
+      "database_name": "blog-astro-staging-notes",
+      "database_id": "b0610280-a9cf-41f2-bf57-3da7ef7b5a88",
+      "migrations_dir": "src/vendor/notes/migrations",
+      "remote": false
+    },
+    {
+      "binding": "BOOKMARKS_STAGE",
+      "database_name": "blog-astro-staging-bookmarks",
+      "database_id": "92d844ca-c535-47fd-8cd6-c0ea7802d09c",
+      "migrations_dir": "src/vendor/bookmarks/migrations",
+      "remote": false
+    }
+  ]
 }
