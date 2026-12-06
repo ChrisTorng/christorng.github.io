@@ -2,7 +2,7 @@
 
 The [staging site](https://blog-staging.christorng.idv.tw/) is protected by owner-only Cloudflare Access and is for review, not production cutover. The public content is a point-in-time anonymous copy.
 
-Current staging release: integration `b29fdb9`, deployed to `blog-astro-staging` at 17:32 Taiwan time (Cloudflare version `6f4b93d7-3309-4c25-b958-40ab3b683f4a`). [GitHub checks passed](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47633420972): 1,106 canonical items, 2,225 direct redirects, SSR cache freshness, legacy API, and styled rendering in Chromium at 320, 390 and 1,366 px. Signed-out requests for six representative pages still redirect to owner-only Access. Signed-in online behavior has not been verified independently.
+Current staging release: integration `cddd508`, deployed to `blog-astro-staging` at 19:10 Taiwan time (Cloudflare version `dc924350-1336-4b64-9b86-03ef6fbe46f4`). [Offline checks passed](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47642070343): 1,106 canonical items, 2,225 direct redirects, legacy API, cache freshness, and original-layout changes on the Piano/Notes/Bookmarks pages in Chromium at 320, 390 and 1,366 px. The owner-only gate still protects the signed-out site. Signed-in device review remains pending.
 
 New or modified test notes and bookmarks write only to the two named staging D1 databases. Those databases contain no production private records. The release must not have a workers.dev URL, preview subdomain, production origin route, production binding, cron, or AI binding.
 
@@ -23,6 +23,16 @@ New or modified test notes and bookmarks write only to the two named staging D1 
 | Access and cutover | [Staging login](https://blog-staging.christorng.idv.tw/) | Local tests enforce admin auth and cross-origin writes; unlisted admin static assets cannot be accessed directly. Cloudflare owner-only gate is checked signed out. Production cutover is **not recommended or authorized**. |
 
 Detailed source inventory: [feature and legacy URLs](blog-feature-url-inventory.md).
+
+## Original-layout parity review
+
+Use the original Next/Worker views, not a new visual design, as the reference.
+
+- Navigation: retain the shared categories on home, articles, notes and bookmarks. The standalone “類別” entry is removed; old `/tags/` goes to home, while scoped categories and feeds remain.
+- Public piano: the original viewport-wide article and per-piece copy/recording columns now use the original responsive breakpoints. The preserved snapshot includes 17 pieces and rating labels. Native playback controls are restored for ten audio tracks and one standalone video. Six YouTube recordings are direct links, not autoloaded embeds. Media playback in an owner-signed-in browser is unverified.
+- Notes: reuse the original published Markdown, article heading, categories and linked bookmark preview. On the mixed home, retain the dated timeline with the same complete note content. Existing read and draft rules are unchanged.
+- Bookmarks: use the original public card renderer for date, recommendation, translated and original titles, source/alternate link, thumbnail, full summary, reading summary when already available, reference links and associated notes. Category counts come from the staged public index, not production D1. Archive presentation is built offline from the pinned catalog; its default first-page cache is a prebuilt asset.
+- Still open: compare the header and remaining home/article styling with the owner (the original theme/search switch interactions were not reintroduced); owner-signed-in review of actual media playback and admin flows; full public-only legacy bookmark aliases; and live external integrations and production cutover, intentionally outside the isolated scope.
 
 ## Cutover blockers / review order
 
