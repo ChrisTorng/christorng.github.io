@@ -30,14 +30,14 @@ export function route(url) {
   }
   const oldAlias=/^\/tags\/([^/]+)\/feed\.xml$/.exec(path);
   if (oldAlias && aliases.has(oldAlias[1])) return {redirect:(oldAlias[1]==='AI'?'':'/blogs')+'/tags/'+aliases.get(oldAlias[1])+'/feed.xml'};
-  // Historical bookmark list supports a query-string category and pager.
-  if (path==='/bookmarks' && url.searchParams.has('tag')) {
+  // Older note and bookmark lists linked categories through a query string.
+  if ((path==='/notes'||path==='/bookmarks') && url.searchParams.has('tag')) {
     const raw=url.searchParams.get('tag');
     if(raw && !tagId(raw))return {status:404};
     const search=new URLSearchParams(url.searchParams);
     search.delete('tag');
     const q=search.toString();
-    return {redirect:'/bookmarks/'+(raw?'tags/'+tagId(raw)+'/':'')+(q?'?'+q:'')};
+    return {redirect:path+'/'+(raw?'tags/'+tagId(raw)+'/':'')+(q?'?'+q:'')};
   }
   const feed=/^\/(?:(blogs|notes|bookmarks)\/)?(?:tags\/([a-z0-9-]+)\/)?feed\.xml$/.exec(path);
   if (feed) return {feed:true,kind:feed[1],tag:feed[2]};

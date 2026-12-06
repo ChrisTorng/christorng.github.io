@@ -62,6 +62,7 @@ for(const path of ['/blog/page/999/','/blog/not-a-published-post/','/notes/view/
 for(const [path,to] of [
   ['/blog/'+blogs[0].slug+'/?utm_source=previous%20newsletter',route(blogs[0])+'?utm_source=previous%20newsletter'],
   ['/bookmarks/?tag=%61i&q=%E6%90%9C%E5%B0%8B&page=2','/bookmarks/tags/ai/?q=%E6%90%9C%E5%B0%8B&page=2'],
+  ['/notes/?tag=%61i&q=note','/notes/tags/ai/?q=note'],
   ['/tags/%E9%9F%B3%E6%A8%82/feed.xml','/blogs/tags/music/feed.xml'],
   ['/notes/all/feed.xml?tag=ai','/tags/ai/feed.xml'],
   ['/notes/feed.xml?tag=%61i','/notes/tags/ai/feed.xml'],
