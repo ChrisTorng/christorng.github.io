@@ -26,6 +26,7 @@ const {input,category,sort,sortLabels,categories,total,visible}=findProjects(all
       <p>{p.description}</p>
       {p.imgSrc&&<img src={p.imgSrc} alt={p.title+' 預覽'} loading="lazy" referrerpolicy="no-referrer" />}
       {p.demoHref&&<a href={p.demoHref}>開啟展示</a>}
+      {p.relatedHref&&p.relatedLabel&&<a href={p.relatedHref}>{p.relatedLabel}</a>}
     </li>)}</ul> : <p>沒有符合條件的專案。</p>}
   </section>
 </StageLayout>

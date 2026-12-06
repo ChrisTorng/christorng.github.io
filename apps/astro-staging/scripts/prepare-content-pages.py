@@ -36,7 +36,11 @@ def project_catalog(page):
         projects=[]
         for p in c['projects']:
             out={field:checked_text(p.get(field),length) for field,length in (('title',300),('description',2500))}
-            out.update({key:checked_link(p[key]) for key in ('href','demoHref') if key in p})
+            out.update({key:checked_link(p[key]) for key in ('href','demoHref','relatedHref') if key in p})
+            if 'relatedLabel' in p:
+                out['relatedLabel']=checked_text(p['relatedLabel'],100)
+            if ('relatedLabel' in out)!=('relatedHref' in out):
+                raise ValueError('Project related links require a label and URL')
             if 'imgSrc' in p:
                 img=checked_text(p['imgSrc'],2500)
                 out['imgSrc']=img if PROJECT_IMAGE.fullmatch(img) else checked_link(img)
