@@ -1,6 +1,6 @@
 # Blog Astro staging
 
-Access-protected migration rehearsal, isolated from production. Its anonymous snapshot contains 81 indexed published articles, 4 notes and 1,004 bookmarks at capture (100 in the global RSS window). The two staging D1 databases are only for new test edits; production databases, draft records and live integrations are not used. [Review checklist](../../docs/blog-stage-acceptance.md).
+Access-protected migration rehearsal, isolated from production. Content comes from a point-in-time snapshot of anonymous public routes (100 items in the combined RSS window). The two staging D1 databases are only for new test edits; production databases, draft records and live integrations are not used. [Review checklist](../../docs/blog-stage-acceptance.md).
 
 ## Rebuild
 
@@ -24,6 +24,30 @@ node tests/smoke.mjs
 Staging only: Worker `blog-astro-staging`, exact hostname `blog-staging.christorng.idv.tw`, owner-only Cloudflare Access, no workers.dev or preview URLs, no indexing. Deploy only the generated Worker modules and its static files. The integration CI has no deployment credentials. Never use the production Pages workflow here.
 
 The smoke tests cover real static article HTML, SSR, search and paging, feeds, redirects, draft isolation, authenticated editor APIs and cross-references. The CI workflow uses an ephemeral local token; no production credentials are used. It does not certify full styling, all legacy aliases, editors, tag and timestamp provenance beyond their source feeds, or all existing integrations. [Inventory](../../docs/blog-feature-url-inventory.md) · [Integration plan](../../docs/blog-integration-plan.md).
+
+## Test SSR cache safely
+
+The read cache serves only known published HTML routes and RSS, without search query strings.
+Admin, drafts, APIs, modifying requests and previews are never cached. The browser
+and other intermediaries always get `private, no-store` on cached responses.
+Cache objects expire after 120 seconds; transactional revision counters in the two
+staging databases invalidate them immediately on publication, edit or removal.
+A build fingerprint prevents even an article-only release from reusing older pages.
+
+After the standard local D1 migrations above, prepare the **local** revision counters:
+
+```sh
+python scripts/stage-cache-schema.py notes > /tmp/notes-cache.sql
+python scripts/stage-cache-schema.py bookmarks > /tmp/bookmarks-cache.sql
+npx wrangler d1 execute NOTES_STAGE --local --file /tmp/notes-cache.sql
+npx wrangler d1 execute BOOKMARKS_STAGE --local --file /tmp/bookmarks-cache.sql
+```
+
+For end-to-end testing use the CI command with a disposable `LOCAL_ADMIN_TOKEN`
+and a 40-character hexadecimal `STAGE_CACHE_VERSION`, then run
+`node tests/stage-cache-smoke.mjs`. Without both staging revision tables or a valid
+version the Worker continues to render without caching. Online DDL is restricted
+to the named staging databases and is separate from the release script.
 
 ## Assemble an article candidate and release to staging
 

@@ -88,19 +88,27 @@ for(const bucket of session.buckets){
 }
 assert.ok(completion&&(session.buckets.length===0||completion!==session.jwt),'Missing assets completion token');
 const uploads=new FormData();
+// Use a fingerprint of the exact artifact, including content assets, so an
+// article-only release will never accidentally reuse the previous HTML cache.
+const fingerprint=createHash('sha256');
+for(const path of Object.keys(manifest).sort())
+  fingerprint.update(JSON.stringify([path,manifest[path].hash]));
+for(const absolute of (await files(server)).sort()){
+  const name=relative(server,absolute).replaceAll('\\','/');
+  if(!name.endsWith('.mjs'))continue;
+  const bytes=await readFile(absolute);
+  fingerprint.update(JSON.stringify([name,createHash('sha256').update(bytes).digest('hex')]));
+  uploads.set(name,new Blob([bytes],{type:'application/javascript+module'}),name);
+}
 const metadata={
   main_module:wrangler.main,
   compatibility_date:wrangler.compatibility_date,
   compatibility_flags:wrangler.compatibility_flags,
   assets:{jwt:completion,config:{_headers:await readFile(join(client,'_headers'),'utf8'),run_worker_first:['/_staging-admin/*']}},
-  bindings:exactBindings(application.aud,owner,application.domain),
+  bindings:[...exactBindings(application.aud,owner,application.domain),
+    {type:'plain_text',name:'STAGE_CACHE_VERSION',text:fingerprint.digest('hex').slice(0,40)}],
 };
 uploads.set('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');
-for(const absolute of await files(server)){
-  const name=relative(server,absolute).replaceAll('\\','/');
-  if(!name.endsWith('.mjs'))continue;
-  uploads.set(name,new Blob([await readFile(absolute)],{type:'application/javascript+module'}),name);
-}
 const version=await request(target+'/versions','POST',uploads);
 const deployed=await request(target+'/deployments','POST',{strategy:'percentage',versions:[{version_id:version.id,percentage:100}]});
 const verified=await request(target+'/deployments');
