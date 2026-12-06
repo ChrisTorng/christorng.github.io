@@ -56,6 +56,13 @@ jobs:
             --sha256 f083bbdda53d77a567bbba275022121d465396421f8bc74c554980ec975dc129
           python scripts/prepare-content-pages.py
       - run: npm test
+      - name: Check the production template without deploying
+        env:
+          BLOG_RELEASE_TARGET: production
+        run: |
+          npm run build
+          python tests/production-template.py
+          rm -rf dist
       - run: npm run build
       - name: Verify staging Worker and exercise HTTP
         shell: bash
