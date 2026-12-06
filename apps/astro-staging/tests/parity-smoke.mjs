@@ -55,3 +55,12 @@ for(const path of ['/bookmarks/view/?id='+older.id,'/bookmarks/'+older.id+'/']){
 const absent=await fetch(new URL('/bookmarks/view/?id=00000000-0000-4000-a000-000000000000',root),{redirect:'manual'});
 assert.equal(absent.status,404);
 console.log('Historical bookmark rendition and legacy category / UUID redirects passed.');
+
+const publicAliases=JSON.parse(await fs.readFile(new URL('../public/catalog/bookmark-aliases.json',import.meta.url),'utf8'));
+for(const [old,current] of Object.entries(publicAliases)){
+  const r=await fetch(new URL('/bookmarks/'+old+'/',root),{redirect:'manual'});
+  assert.equal(r.status,308,old);
+  assert.equal(r.headers.get('location'),'/bookmarks/'+current+'/',old);
+  await read('/bookmarks/'+current+'/');
+}
+console.log(Object.keys(publicAliases).length+' previously renamed public bookmark URLs resolve in one hop.');

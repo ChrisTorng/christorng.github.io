@@ -76,6 +76,34 @@ def sanitized(fragment):
         if e.tag in ('audio','video'):e.set('controls','controls')
     return html_escape.escape(n.text or '')+''.join(html.tostring(x,encoding='unicode') for x in n)
 
+def public_bookmark_aliases(bookmarks, resolve=None):
+    """Recover only old slugs whose stable public GUID still resolves through a single 308."""
+    if resolve is None:
+        def resolve(old):
+            path=ORIGIN+'/bookmarks/'+old+'/'
+            r=subprocess.run(['curl','-sS','--max-time','12','-o','/dev/null','-w','%{http_code} %{redirect_url}',path],
+                             capture_output=True,text=True)
+            return r.stdout.strip() if r.returncode==0 else ''
+    proposed={}
+    for canonical,row in bookmarks.items():
+        if not re.fullmatch(r'[a-z0-9-]{1,100}',canonical):continue
+        try:
+            link=urlsplit(row.get('rss_guid') or '')
+        except ValueError:
+            continue
+        match=re.fullmatch(r'/bookmarks/([a-z0-9-]{1,100})/?',link.path)
+        if not match or link.scheme!='https' or link.netloc!='christorng.idv.tw' or link.query or link.fragment:continue
+        old=match.group(1)
+        if old in bookmarks or old in {'view','api','admin','tags','page'} or old==row.get('id'):continue
+        proposed.setdefault(old,set()).add(canonical)
+    verified={}
+    for name,targets in sorted(proposed.items()):
+        if len(targets)!=1:continue
+        target=next(iter(targets))
+        if resolve(name)=='308 '+ORIGIN+'/bookmarks/'+target+'/':
+            verified[name]=target
+    return verified
+
 def xml_feed(path):
     feed=etree.fromstring(get(path),parser=etree.XMLParser(resolve_entities=False,no_network=True))
     out={}
@@ -200,6 +228,9 @@ def main():
     target.write_text(json.dumps(articles,ensure_ascii=False,separators=(',',':')))
     rows=published+[{k:v for k,v in e.items() if k!='body'} for e in articles]
     (assets/'index.json').write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')))
+    aliases=public_bookmark_aliases(bookmark_rows)
+    (assets/'bookmark-aliases.json').write_text(json.dumps(aliases,separators=(',',':')))
+    print('Verified public bookmark aliases:',len(aliases))
     for e in articles:
         f=details/'blogs'/(e['slug']+'.json');f.parent.mkdir(exist_ok=True)
         f.write_text(json.dumps({'body':e['body']},ensure_ascii=False,separators=(',',':')))

@@ -29,6 +29,12 @@ if (state.oldId !== undefined){
 if (state.slug) {
   const alias=rows.find(x=>x.kind===kind && x.id===state.slug);
   if(alias)return go(entryUrl(alias),308);
+  if(kind==='bookmarks' && !rows.some(x=>x.kind===kind&&x.slug===state.slug)){
+    const redirects=await asset('bookmark-aliases.json');
+    const slug=redirects?.[state.slug];
+    const target=rows.find(x=>x.kind===kind&&x.slug===slug);
+    if(target)return go(entryUrl(target),308);
+  }
 }
 const itemsKind = rows.filter(x=>kind?x.kind===kind:x.kind!=='bookmarks');
 const topics = [...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])].sort();
