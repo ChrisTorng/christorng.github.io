@@ -84,6 +84,17 @@ def copyable_note_text(fragment):
         node.tail='\n\n'+(node.tail or '')
     return '\n\n'.join(' '.join(line.split()) for line in root.text_content().splitlines() if line.strip())[:27000]
 
+def note_excerpt(fragment):
+    root=html.fragment_fromstring(fragment,create_parent='div')
+    prose=root.xpath('.//article[not(ancestor::aside)]/div[contains(concat(" ",normalize-space(@class)," ")," prose ")]')
+    # Exclude the note's heading and embedded bookmark/related-note metadata.
+    if prose:
+        root=prose[-1]
+    else:
+        for el in root.xpath('.//aside|.//time|.//h1|.//h2'):
+            el.drop_tree()
+    return ' '.join(copyable_note_text(html.tostring(root,encoding='unicode')).split())
+
 def copyable_public_url(value):
     if not isinstance(value,str) or len(value)>4096 or any(c.isspace() or c=='\\' for c in value):
         return ''
@@ -273,8 +284,8 @@ def main():
                          searchText=' '.join(meta.get(k) or '' for k in ('title_original','url','redirect_url','summary')))
             path=details/kind/(s+'.json');path.parent.mkdir(exist_ok=True)
             path.write_text(json.dumps(e|({'copyText':copyable_note_text(e['body'])} if kind=='notes' else {}),ensure_ascii=False,separators=(',',':')))
-            flat=' '.join(html.fromstring('<div>'+e['body']+'</div>').text_content().split())
-            published.append({k:v for k,v in e.items() if k!='body'} | {'summary':flat[:140]})
+            flat=note_excerpt(e['body']) if kind=='notes' else ' '.join(html.fromstring('<div>'+e['body']+'</div>').text_content().split())
+            published.append({k:v for k,v in e.items() if k!='body'} | {'summary':flat[:140].rstrip()+('…' if len(flat)>140 and kind=='notes' else '')})
     # Preserve the existing published archive without requesting each detail URL.
     # RSS enrollment remains limited to entries with a canonical source GUID/date.
     rich={e['slug']:e for e in published if e['kind']=='bookmarks'}

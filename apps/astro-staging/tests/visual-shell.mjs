@@ -7,7 +7,7 @@ assert.ok(deps?.startsWith('/'));
 const require=createRequire(pathToFileURL(path.join(deps,'package.json')));
 const {chromium}=require('playwright-core');
 const packed=require('@sparticuz/chromium');
-const browser=await chromium.launch({executablePath:await packed.executablePath(),args:packed.args,headless:true});
+const browser=await chromium.launch({executablePath:await packed.executablePath(),args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-quic'],headless:true});
 const origin='http://127.0.0.1:4328';
 try {
   for(const spec of [{width:1366,dark:false},{width:390,dark:true},{width:320,dark:false}]){

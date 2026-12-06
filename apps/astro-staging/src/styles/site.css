@@ -77,6 +77,6 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
   .story-grid{grid-template-columns:minmax(0,1fr);gap:.65rem}.category-caption{display:none}
   .topics{flex-direction:row;gap:.25rem;overflow:auto;padding:.2rem 0 .4rem}.topics a{white-space:nowrap;flex:none;background:var(--subtle);min-height:2rem;font-size:.84rem;padding-inline:.5rem}
   .story-list>li{grid-template-columns:minmax(0,1fr);gap:.28rem;padding-block:1.08rem}.story-meta{flex-direction:row;align-items:center;gap:.55rem}
-  .search-panel{padding:.65rem}.search-fields{gap:.5rem}.search-fields .search-query{flex-basis:100%}
+  .search-panel{padding:.65rem}.search-fields{gap:.5rem}.search-fields .search-query{flex-basis:100%}.search-fields:has(>label:only-of-type) .search-query{flex-basis:9rem}
   .reading{font-size:1rem}.reading-nav a{max-width:100%}
 }

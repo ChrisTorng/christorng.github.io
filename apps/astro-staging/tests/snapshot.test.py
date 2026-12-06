@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from lxml import html
-from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video, api_note, api_bookmark
+from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video, api_note, api_bookmark, note_excerpt
 
 def test_escaped_root_text_stays_text():
     out=sanitized('&lt;script&gt;alert(1)&lt;/script&gt;<p>test</p>')
@@ -80,6 +80,7 @@ def test_public_api_projection_discards_unlisted_fields():
     assert bm['references']==[{'url':'https://example.invalid/ref','title':'','kind':'link'}]
 
 if __name__=='__main__':
+    assert note_excerpt('<article><time>Jan 1</time><h1>repeat title</h1><aside><article><div class="prose">linked article</div></article></aside><div class="mt-3 prose"><p>Note text</p><p>Second paragraph</p></div></article>')=='Note text Second paragraph'
     test_public_api_projection_discards_unlisted_fields()
     test_escaped_root_text_stays_text()
     test_sanitize_active_content()
