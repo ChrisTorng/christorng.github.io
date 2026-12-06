@@ -51,10 +51,10 @@ jobs:
         run: |
           curl --proto '=https' --proto-redir '=https' -fLsS --max-time 90 --max-filesize 30000000 \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/ChrisTorng/christorng.github.io/actions/artifacts/15980911032/zip \
+            https://api.github.com/repos/ChrisTorng/christorng.github.io/actions/artifacts/15982860242/zip \
             -o "$RUNNER_TEMP/pinned-snapshot.zip"
           python scripts/restore-staging-snapshot.py "$RUNNER_TEMP/pinned-snapshot.zip" \
-            --sha256 1cebbdcdf97673426606b87801bec00b43bf1723b83e86a27910a0ccc948cbe0
+            --sha256 f083bbdda53d77a567bbba275022121d465396421f8bc74c554980ec975dc129
       - run: npm test
       - run: npm run build
       - name: Verify staging Worker and exercise HTTP
@@ -89,4 +89,4 @@ jobs:
           name: astro-staging-public
           path: apps/astro-staging/dist
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 7
