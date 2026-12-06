@@ -29,7 +29,8 @@ try {
    const catalog='/catalog/details/'+kind+'/'+source.slug+'.json';
    const original=await req(catalog,200);
    const originalPath='/'+kind+'/'+source.slug+'/';
-   assert.match((await req(originalPath,200)).raw,/建立測試副本/);
+   const originalPage=(await req(originalPath,200)).raw;
+   assert.match(originalPage,/建立測試副本/);
    const feed='/'+kind+'/feed.xml';
    const feedOriginal=(await req(feed,200)).raw;
    assert.ok(feedOriginal.includes('/'+kind+'/'+source.slug+'/'));
@@ -64,7 +65,9 @@ try {
    assert.ok(after.includes(copyPath)&&after.includes('urn:stage:'+(kind==='notes'?'note':'bookmark')+':'+id));
    assert.ok(after.includes(before.replaceAll('&','&amp;')));
    assert.match((await req(copyPath,200)).raw,new RegExp(nonce));
-   assert.doesNotMatch((await req(originalPath,200)).raw,new RegExp(nonce));
+   // Publishing the copy may add an adjacent navigation link, not rewrite the source.
+   const sourceArticle=page=>page.slice(page.indexOf('<article data-render='),page.indexOf('<nav aria-label="上一篇或下一篇"'));
+   assert.equal(sourceArticle((await req(originalPath,200)).raw),sourceArticle(originalPage));
    assert.equal((await req(catalog,200)).raw,original.raw);
  }
  console.log('Snapshot copies: explicit owner action, separate private IDs, no duplicate bookmarks, preview and publish in staging, original canonical and feed GUID untouched.');
