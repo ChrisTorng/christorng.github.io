@@ -1,4 +1,4 @@
-import {mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,rm,copyFile} from 'node:fs/promises';
 import {bookmarkCard,noteCard,relatedNote} from '../src/lib/public-presentation.mjs';
 import {orderBookmarks} from '../src/lib/bookmark-filters.mjs';
 const root=new URL('../public/catalog/',import.meta.url);
@@ -46,3 +46,14 @@ for(const row of index){
 }
 await writeFile(new URL('bookmark-first-page.json',dest),JSON.stringify(firstPageCards));
 console.log('Prepared',count,'published archive cards from the offline snapshot.');
+
+// Same favicon and touch icon as the published site. Only the known repo files.
+for(const rel of ['static/favicons/favicon.ico','static/images/logo.png']){
+  const target=new URL('../public/'+rel,import.meta.url);
+  await mkdir(new URL('.',target),{recursive:true});
+  await copyFile(new URL('../../../public/'+rel,import.meta.url),target);
+}
+// Original KBar index: published articles only, with a local input/result dialog.
+const search=index.filter(row=>row.kind==='blogs'&&/^[a-z0-9-]{1,150}$/.test(row.slug))
+ .map(({slug,title,date,summary,tags})=>({slug,title,date,summary,tags}));
+await writeFile(new URL('../public/search.json',import.meta.url),JSON.stringify(search));

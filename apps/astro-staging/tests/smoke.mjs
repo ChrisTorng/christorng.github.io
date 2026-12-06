@@ -7,6 +7,15 @@ async function read(p,s=200,opt={}){
   assert.match(r.headers.get('x-robots-tag')??'',/noindex/,p);
   return r;
 }
+const assertTrustedShell=(html,path)=>{
+  assert.doesNotMatch(html,/javascript:|\bonerror=/i,path);
+  const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  assert.equal(scripts.length,2,path+' known shell scripts only');
+  assert.match(scripts[0][2],/^try\{const t=localStorage\.getItem\('theme'\)/);
+  assert.match(scripts[1][1],/src="\/_original-ui\/shell\.mjs"/);
+  const frames=[...html.matchAll(/<iframe\b[^>]*\bsrc="([^"]+)"/gi)].map(x=>x[1]);
+  assert.ok(frames.every(x=>x==='/_original-ui/kit.html'||/^https:\/\/giscus\.app\/zh-TW\/widget\?/.test(x)||/^https:\/\/www\.youtube\.com\/embed\/[A-Za-z0-9_-]{11}$/.test(x)),path+' trusted embeds only');
+};
 const rows=await (await read('/catalog/index.json')).json();
 const row=kind=>rows.find(x=>x.kind===kind);
 const firstArticle=row('blogs');
@@ -16,7 +25,7 @@ const pages=['/','/page/2/','/blogs/','/notes/','/bookmarks/','/bookmarks/page/2
 for(const path of pages){
   const html=await (await read(path)).text();
   assert.match(html,/ChrisTorng 學習天地/,path);
-  assert.doesNotMatch(html,/<script\b|javascript:|\bonerror=/i,path);
+  assertTrustedShell(html,path);
   if(path==='/blogs/'+firstArticle.slug+'/')assert.match(html,/data-render="static"/);
 }
 const cases=[['/feed.xml',['blogs','notes']],['/tags/ai/feed.xml',['blogs','notes']],['/blogs/feed.xml',['blogs']],
@@ -51,18 +60,31 @@ for(const path of ['/bookmarks/api/ingest','/bookmarks/api/ingest/preview','/boo
   await read(path,405,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
 console.log('BetaCats live ingestion, observations and writes are denied on staging.');
 
-// Existing historical HTML keeps in-page native media without a script or iframe.
+// Recover original typed video embeds without enabling arbitrary snapshot scripts/iframes.
 const piano=await (await read('/blogs/20260330-my-piano/')).text();
 for(const name of ['three-hands-piano','la-campanella-opening'])
   assert.ok(piano.includes(`<video src="https://media.christorng.idv.tw/piano/video/${name}.mp4"`),name);
 assert.equal((piano.match(/<video\b[^>]*\bcontrols\b[^>]*preload="none"/g)||[]).length,2);
-assert.match(piano,/href="https:\/\/www\.youtube\.com\/watch\?v=DhJXYy0deJE"/);
-assert.doesNotMatch(piano,/<iframe\b|<script\b/i);
+assert.match(piano,/src="https:\/\/www\.youtube\.com\/embed\/DhJXYy0deJE"/);
+assertTrustedShell(piano,"my-piano");
 const audio=await (await read('/blogs/20250223-breezyvoice-taiwanese-accent-speech/')).text();
 const samples=audio.match(/<audio\b[^>]*>/g)||[];
 assert.equal(samples.length,7);
 assert.ok(samples.every(x=>x.includes(' preload="none"') && x.includes(' controls')));
 const course=await (await read('/blogs/20250409-advanced-github-copilot-recording/')).text();
-assert.match(course,/href="https:\/\/www\.youtube\.com\/watch\?v=gnXLUEJocJA"/);
-assert.doesNotMatch(course,/<iframe\b|<script\b/i);
-console.log('Historical article media: two native videos, seven audio samples, and offline-safe YouTube links.');
+assert.match(course,/src="https:\/\/www\.youtube\.com\/embed\/gnXLUEJocJA"/);
+assertTrustedShell(course,"copilot course");
+const pianoPage=await (await read('/about/public-piano/')).text();
+assertTrustedShell(pianoPage,'public piano');
+assert.match(pianoPage,/href="mailto:piano@christorng\.idv\.tw\?subject=/);
+assert.doesNotMatch(pianoPage,/\/cdn-cgi\/l\/email-protection|在 YouTube 觀看：/);
+assert.equal((pianoPage.match(/src="https:\/\/www\.youtube\.com\/embed\//g)||[]).length,6);
+assert.match(pianoPage,/href="\/static\/favicons\/favicon.ico"/);
+assert.match(pianoPage,/id="comment"/);
+assert.match(pianoPage,/data-social="github"/);
+assert.match(pianoPage,/src="\/_original-ui\/kit.html"/);
+assert.match(pianoPage,/term=about%2Fpublic-piano%2F/);
+await read('/static/favicons/favicon.ico');
+const search=await (await read('/search.json')).json();
+assert.ok(search.length>=75&&search.every(x=>!x.draft&&x.slug&&x.title));
+console.log('Original shell parity: favicon, correct contact link, original iframe players, Kit, Giscus and footer. No external forms submitted.');

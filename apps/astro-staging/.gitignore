@@ -10,3 +10,8 @@ node_modules/
 /public/_staging-admin/
 
 __pycache__/
+
+# Stage public presentation is derived from the pinned snapshot at build time.
+/public/search.json
+/public/static/favicons/
+/public/static/images/logo.png

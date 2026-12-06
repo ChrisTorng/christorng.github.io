@@ -68,8 +68,12 @@ try {
         assert.equal(columns,spec.width>690?2:1);
         assert.equal(await page.locator('.piano-page audio[controls][preload="none"]').count(),10);
         assert.equal(await page.locator('.piano-page video[controls][preload="none"]').count(),1);
-        assert.equal(await page.locator('.piano-page .piano-play-link').count(),6);
-        assert.equal(await page.locator('.piano-page iframe').count(),0);
+        assert.equal(await page.locator('.piano-page iframe[src^="https://www.youtube.com/embed/"]').count(),6);
+        assert.equal(await page.locator('.piano-page a[href^="mailto:piano@christorng.idv.tw?"]').count(),1);
+        assert.equal(await page.locator('.piano-page a[href*="/cdn-cgi/l/email-protection"]').count(),0);
+        assert.equal(await page.locator('.original-kit-frame').count(),1);
+        assert.equal(await page.locator('#comments-container').count(),1);
+        assert.equal(await page.locator('.original-footer [data-social]').count(),5);
         const ss=process.env.UI_SCREENSHOTS;
         if(ss)await page.screenshot({path:path.join(ss,'piano-'+spec.width+'.png'),fullPage:false});
       }
@@ -82,5 +86,56 @@ try {
     assert.equal(await page.locator('.search-query input').inputValue(),'Linux');
     await context.close();
   }
+  // Test the shell interactions separately without submitting to Kit or Giscus.
+  const ui=await browser.newContext({javaScriptEnabled:true,colorScheme:'light',viewport:{width:1366,height:900}});
+  const requests=[];
+  await ui.route('**/*',r=>{
+    const req=r.request(),u=new URL(req.url());
+    if(u.origin===origin)return r.continue();
+    requests.push([req.method(),u.origin,u.pathname]);
+    if(u.href==='https://christorng.kit.com/de7a9c6339/index.js'){
+      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><label><input type="checkbox">全部文章</label><label><input type="checkbox">人工智慧</label></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
+      return r.fulfill({contentType:'application/javascript',body:'document.currentScript.insertAdjacentHTML("afterend",'+JSON.stringify(form)+');'});
+    }
+    if(u.origin==='https://giscus.app')return r.fulfill({contentType:'text/html',body:'<p>Giscus fixture</p><script>window.parent.postMessage({giscus:{resizeHeight:320}}, "*")</script>'});
+    if(u.origin==='https://www.youtube.com'&&u.pathname.startsWith('/embed/'))return r.fulfill({contentType:'text/html',body:'<p>Original YouTube player fixture</p>'});
+    return r.abort();
+  });
+  const page=await ui.newPage();
+  await page.goto(origin+'/');
+  await page.getByRole('link',{name:'搜尋',exact:true}).click();
+  await page.locator('#global-query').fill('tokenmaxxing');
+  const result=page.locator('#global-results a[href="/blogs/20260516-tokenmaxxing/"]');
+  await result.first().waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#site-search').evaluate(x=>x.open),false);
+  await page.keyboard.press('Control+k');
+  assert.equal(await page.locator('#site-search').evaluate(x=>x.open),true);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-theme-menu] summary').click();
+  await page.locator('[name="site-theme"][value="dark"]').check();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.goto(origin+'/about/public-piano/');
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  assert.match(await page.locator('.piano-page a[href^="mailto:piano@"]').getAttribute('href'),/Taipei|%E5%8F%B0%E5%8C%97/);
+  const kit=page.locator('.original-kit-frame');
+  await kit.scrollIntoViewIfNeeded();
+  const frame=page.frameLocator('.original-kit-frame');
+  await frame.locator('input[name="email_address"]').waitFor();
+  assert.equal(await frame.locator('.newsletter-categories').evaluate(x=>x.inert),true);
+  await frame.locator('input[name="email_address"]').focus();
+  assert.equal(await frame.locator('.newsletter-categories').evaluate(x=>x.inert),false);
+  const cats=frame.locator('.newsletter-categories input');
+  assert.equal(await cats.first().isChecked(),true);
+  await cats.nth(1).check();
+  assert.equal(await cats.first().isChecked(),false);
+  const comments=page.locator('#comments-container');
+  const config=new URL(await comments.getAttribute('src'));
+  assert.equal(config.searchParams.get('term'),'about/public-piano/');
+  assert.equal(config.searchParams.get('repo'),'ChrisTorng/blog-comments');
+  await comments.scrollIntoViewIfNeeded();
+  await page.frameLocator('#comments-container').getByText('Giscus fixture').waitFor();
+  assert.ok(requests.every(([method])=>method==='GET'));
+  await ui.close();
   console.log('Astro visual shell: styled desktop/mobile layouts, inline CSS, logo, dark mode, no overflow and native search with JavaScript disabled passed.');
 }finally{await browser.close();}

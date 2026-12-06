@@ -1,0 +1,25 @@
+<div class="header-tools">
+  <a href="/blogs/#q" class="header-icon" aria-label="搜尋" data-open-search title="搜尋（Ctrl / ⌘ + K）">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+  </a>
+  <details class="theme-control" data-theme-menu>
+    <summary class="header-icon" aria-label="切換佈景主題" title="切換佈景主題">
+      <svg data-theme-icon="light" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <svg data-theme-icon="dark" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10A8 8 0 0 0 21 13Z"/></svg>
+    </summary>
+    <fieldset class="theme-options"><legend class="a11y-only">佈景主題</legend>
+      <label><input type="radio" name="site-theme" value="light" />淺色</label>
+      <label><input type="radio" name="site-theme" value="dark" />深色</label>
+      <label><input type="radio" name="site-theme" value="system" checked />系統</label>
+    </fieldset>
+  </details>
+</div>
+<dialog id="site-search" aria-labelledby="search-title">
+  <div class="original-search-panel">
+    <header><h2 id="search-title">搜尋</h2><form method="dialog"><button aria-label="關閉搜尋" type="submit">✕</button></form></header>
+    <label class="a11y-only" for="global-query">搜尋文章</label>
+    <input id="global-query" type="search" placeholder="輸入搜尋關鍵字…" autocomplete="off" autofocus />
+    <p id="global-results-status" role="status">請輸入關鍵字</p>
+    <ul id="global-results"></ul>
+  </div>
+</dialog>

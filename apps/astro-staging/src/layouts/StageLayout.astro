@@ -1,4 +1,6 @@
 ---
+import OriginalControls from '../components/OriginalControls.astro';
+import OriginalFooter from '../components/OriginalFooter.astro';
 import stylesheet from '../styles/site.css?raw';
 import logo from '../styles/brand-logo.mjs';
 const { title, path, feed, hideTitle = false, subtitle, description } = Astro.props;
@@ -13,13 +15,25 @@ const nav=[
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" type="image/x-icon" href="/static/favicons/favicon.ico" />
+  <link rel="apple-touch-icon" href="/static/images/logo.png" />
+  <meta name="darkreader-lock" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111827" />
+  <script is:inline>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
   <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="description" content={description||'收集 ChrisTorng 個人學習經歷與心得'} />
+  <meta property="og:title" content={title+' | ChrisTorng 學習天地'} />
+  <meta property="og:description" content={description||'收集 ChrisTorng 個人學習經歷與心得'} />
+  <meta property="og:type" content={/^\/blogs\/[^/]+\/$/.test(path||'')?'article':'website'} />
+  {src&&<meta property="og:url" content={src} />}
+  <meta property="og:image" content="https://blog-staging.christorng.idv.tw/static/images/logo.png" />
   <title>{title} | ChrisTorng 學習天地</title>
   {src && <link rel="canonical" href={src} />}
   {feed && <link rel="alternate" type="application/rss+xml" href={feed} title={title+' RSS'} />}
   <style is:inline id="site-shell-css" set:html={stylesheet}></style>
 </head>
-<body>
+<body id="頁首">
   <a class="skip" href="#main">跳到主要內容</a>
   <div class="shell">
     <header class="site-header">
@@ -30,6 +44,7 @@ const nav=[
       <nav class="primary-nav" aria-label="主選單">
         {nav.map(([slug,label]) => <a href={'/'+slug+'/'} aria-current={current===slug?'location':undefined}>{label}</a>)}
       </nav>
+      <OriginalControls />
     </header>
     <main id="main">
       {!hideTitle && <div class="page-heading">
@@ -42,10 +57,12 @@ const nav=[
       </div>}
       <slot />
     </main>
-    <footer class="site-footer">
-      <a href="/">ChrisTorng 學習天地</a>
-      <span>Astro 測試站 · 與正式站資料隔離</span>
-    </footer>
+    <OriginalFooter title={title} path={path} />
   </div>
+  <div class="original-scroll-tools" aria-label="頁面捷徑" hidden>
+    {path&&!/^\/(drafts|staging-copy)(?:\/|$)/.test(path)&&<a href="#comment" aria-label="捲動到留言區">⌕</a>}
+    <a href="#頁首" aria-label="捲動到頁首">↑</a>
+  </div>
+  <script is:inline type="module" src="/_original-ui/shell.mjs"></script>
 </body>
 </html>

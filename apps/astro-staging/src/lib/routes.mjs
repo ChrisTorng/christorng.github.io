@@ -1,3 +1,4 @@
+import { restoredEmailLinks } from './original-links.mjs';
 export const pageSize = 20;
 export const infoPages = new Map([['about','關於'],['about/public-piano','公共鋼琴彈奏']]);
 const aliases = new Map([['音樂','music'],['未來趨勢','future'],['個人','personal'],['AI','ai'],['English','english']]);
@@ -54,7 +55,7 @@ export function rss(items, origin, feedPath, label) {
     + ' | ChrisTorng 學習天地</title><link>' + esc(origin) + '/</link><description>Blog staging</description><atom:link href="' + esc(origin+feedPath) + '" rel="self" type="application/rss+xml"/>'
     + items.map(i=>{
       // RSS clients do not all have the item URL as their HTML base.
-      const body=esc(String(i.body||i.summary||'').replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const body=esc(restoredEmailLinks(String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(origin+'/'+i.kind+'/'+i.slug+'/')+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
       +i.tags.map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';

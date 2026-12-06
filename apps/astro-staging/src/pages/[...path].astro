@@ -2,6 +2,7 @@
 import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
+import { restoredFragment } from '../lib/original-links.mjs';
 import { bookmarkCard, noteCard, relatedNote, pianoPlayback } from '../lib/public-presentation.mjs';
 import { esc, headers, infoPages, pageSize, route, rss } from '../lib/routes.mjs';
 
@@ -125,8 +126,8 @@ const detailClass=kind==='notes'||kind==='bookmarks'?'reading legacy-reading':'r
   subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
-    info ? <section class={isPiano?"reading piano-page":"reading"}><Fragment set:html={isPiano?pianoPlayback(info.body):info.body} /></section> :
-    item ? <article data-render="ssr" class={detailClass}><Fragment set:html={item.body} />
+    info ? <section class={isPiano?"reading piano-page":"reading"}><Fragment set:html={restoredFragment(isPiano?pianoPlayback(info.body):info.body,pageLabel)} /></section> :
+    item ? <article data-render="ssr" class={detailClass}><Fragment set:html={restoredFragment(item.body,pageLabel)} />
       {!row?.edited && (kind==='notes'||kind==='bookmarks') && <p><a class="copy-action" href={'/staging-copy/?kind='+kind+'&slug='+encodeURIComponent(row.slug)}>建立測試副本</a></p>}
       <nav aria-label="上一篇或下一篇" class="reading-nav">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
@@ -163,9 +164,9 @@ const detailClass=kind==='notes'||kind==='bookmarks'?'reading legacy-reading':'r
           <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=visibleCard(i,idx);
             return rich&&(kind==='notes'||kind==='bookmarks')
-              ? <li class="legacy-item"><Fragment set:html={rich} /></li> : <li>
+              ? <li class="legacy-item"><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li>
             <div class="story-meta"><time datetime={i.date}>{i.date.slice(0,10)}</time><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={rich} /></div>:i.summary&&<p>{i.summary}</p>}
+            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>

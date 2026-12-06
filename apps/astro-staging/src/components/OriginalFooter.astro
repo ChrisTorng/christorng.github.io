@@ -1,0 +1,41 @@
+---
+import { contactLink } from '../lib/original-links.mjs';
+import socials from '../lib/original-social.mjs';
+const { title, path }=Astro.props;
+const legacyPath=(path||'/').replace(/^\/blogs(?=\/)/,'/blog');
+const topic=legacyPath==='/'?'index':legacyPath.slice(1);
+const original='https://christorng.idv.tw'+legacyPath;
+const widget=new URL('https://giscus.app/zh-TW/widget');
+widget.search=new URLSearchParams({
+  origin:'https://blog-staging.christorng.idv.tw'+(path||'/')+'#comment',
+  backLink:original,term:topic,repo:'ChrisTorng/blog-comments',repoId:'R_kgDOS-6T4g',
+  category:'Announcements',categoryId:'DIC_kwDOS-6T4s4C_cyP',strict:'0',reactionsEnabled:'1',
+  emitMetadata:'0',inputPosition:'bottom',theme:'preferred_color_scheme',
+}).toString();
+const publicPage=Boolean(path)&&!/^\/(drafts|staging-copy)(?:\/|$)/.test(path);
+const mail=contactLink(title,path||'/');
+---
+{publicPage&&<>
+  <section aria-label="訂閱網站更新" class="original-newsletter">
+    <h2 class="a11y-only">訂閱網站更新</h2>
+    <iframe class="original-kit-frame" src="/_original-ui/kit.html" title="訂閱網站更新（Kit）" loading="lazy"
+      sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+    <p class="integration-note">測試站沿用原 Kit 表單，請勿為測試送出正式訂閱。</p>
+    <noscript><a href="https://christorng.kit.com/de7a9c6339">開啟 Kit 訂閱表單</a></noscript>
+  </section>
+  <span id="留言" class="comment-anchor" aria-hidden="true"></span>
+  <section id="comment" aria-label="留言" class="original-comments">
+    <iframe id="comments-container" title="留言（Giscus）" class="giscus-frame" src={widget.href}
+      loading="lazy" allow="clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p>撰寫留言需要先登入 <a href="https://github.com">GitHub</a> 帳號。若無帳號或想私訊，可傳 <a href={mail}>Email</a> 給我。</p>
+    <p class="integration-note">測試站沿用原留言服務。請勿為測試送出正式留言。</p>
+  </section>
+</>}
+<footer class="site-footer original-footer">
+  <nav class="footer-links" aria-label="聯絡與社群">
+    {socials.map(({key,label,href,svg})=><a data-social={key} aria-label={label} title={label} href={href} target="_blank" rel="noopener noreferrer">
+      <Fragment set:html={svg} />
+    </a>)}
+  </nav>
+  <div class="footer-copyright"><span>ChrisTorng</span><span>•</span><span>© {new Date().getFullYear()}</span><span>•</span><a href="/">ChrisTorng 學習天地</a></div>
+</footer>
