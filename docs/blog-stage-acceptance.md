@@ -2,7 +2,7 @@
 
 The [staging site](https://blog-staging.christorng.idv.tw/) is protected by owner-only Cloudflare Access and is for review, not production cutover. The public content is a point-in-time anonymous copy.
 
-Current staging release: integration `20f2f85`, deployed at 21:16 Taiwan time (Cloudflare version `dff75d38-e1d5-4bf8-b3e8-368f7393e633`). [Framework and Chromium checks](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47653646028) and the [private authoring candidate](https://github.com/ChrisTorng/blog-articles/actions/runs/47653698792) passed. The signed-out site remains behind Cloudflare Access.
+Current staging release: framework `35bf3c3` at 22:28 Taiwan time (Cloudflare `d8ce57b7-1c69-44a8-b404-c004c59cf54e`). [Browser/framework CI](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47660422578) and [exact private candidate](https://github.com/ChrisTorng/blog-articles/actions/runs/47660668595) passed. Confirmed offline on this artifact: 46 projects from YAML, all 11 packaged thumbnails, scoped RSS controls, precomputed home categories, and [43 RSS feed checks](blog-rss-acceptance.md). Production is unchanged.
 
 New or modified test notes and bookmarks write only to the two named staging D1 databases. Those databases contain no production private records. The release must not have a workers.dev URL, preview subdomain, production origin route, production binding, cron, or AI binding.
 
@@ -61,6 +61,8 @@ The shared framework serves the same `/projects/`, `/about/` and
 public articles, overlays the three site pages, then assembles Astro's full
 candidate bundle. Sync is not a deployment. Public lists are rendered
 server-side; the article search box loads a static index only on a query.
+
+Projects are maintained in private `pages/projects.yml`. Verified 46 GitHub-backed cards, including six approved additions, with 11 reviewed WebP assets. eBirdDashboard and MyNote link to public source only. Scope filtering is unchanged.
 
 The About page uses the original one-heading, round avatar and desktop
 left-profile/right-biography layout. External HTTP(S) text links have a
