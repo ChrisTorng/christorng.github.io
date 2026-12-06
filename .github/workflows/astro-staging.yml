@@ -53,9 +53,13 @@ jobs:
           node tests/config-guard.mjs
           npx wrangler d1 migrations apply NOTES_STAGE --local
           npx wrangler d1 migrations apply BOOKMARKS_STAGE --local
+          python scripts/stage-cache-schema.py notes > "$RUNNER_TEMP/notes-cache.sql"
+          python scripts/stage-cache-schema.py bookmarks > "$RUNNER_TEMP/bookmarks-cache.sql"
+          npx wrangler d1 execute NOTES_STAGE --local --file "$RUNNER_TEMP/notes-cache.sql"
+          npx wrangler d1 execute BOOKMARKS_STAGE --local --file "$RUNNER_TEMP/bookmarks-cache.sql"
           export LOCAL_ADMIN_TOKEN="$(node -e 'process.stdout.write(crypto.randomUUID())')"
           npx wrangler dev --config dist/server/wrangler.json --ip 127.0.0.1 --port 4328 --inspector-port 0 \
-            --persist-to "$PWD/.wrangler/state" --var "LOCAL_ADMIN_TOKEN:$LOCAL_ADMIN_TOKEN" > /tmp/astro-staging.log 2>&1 &
+            --persist-to "$PWD/.wrangler/state" --var "LOCAL_ADMIN_TOKEN:$LOCAL_ADMIN_TOKEN" --var "STAGE_CACHE_VERSION:$GITHUB_SHA" > /tmp/astro-staging.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat /tmp/astro-staging.log' EXIT
           for _ in {1..30}; do
@@ -68,6 +72,7 @@ jobs:
           node tests/parity-smoke.mjs
           node tests/public-api-smoke.mjs
           node tests/public-url-matrix.mjs
+          node tests/stage-cache-smoke.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: astro-staging-public
