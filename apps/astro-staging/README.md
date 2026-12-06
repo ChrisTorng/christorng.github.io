@@ -10,7 +10,7 @@ Use Node 24, Python with lxml, and curl. Snapshot inputs go to ignored generated
 python -m pip install lxml
 npm ci
 bash scripts/prepare-admin.sh
-python scripts/snapshot.py
+python scripts/restore-staging-snapshot.py /path/to/verified-actions-artifact.zip --sha256 <artifact-digest>
 npm test
 npm run build
 npm run check:config
@@ -24,6 +24,22 @@ node tests/smoke.mjs
 Staging only: Worker `blog-astro-staging`, exact hostname `blog-staging.christorng.idv.tw`, owner-only Cloudflare Access, no workers.dev or preview URLs, no indexing. Deploy only the generated Worker modules and its static files. The integration CI has no deployment credentials. Never use the production Pages workflow here.
 
 The smoke tests cover real static article HTML, SSR, search and paging, feeds, redirects, draft isolation, authenticated editor APIs and cross-references. The CI workflow uses an ephemeral local token; no production credentials are used. It does not certify full styling, all legacy aliases, editors, tag and timestamp provenance beyond their source feeds, or all existing integrations. [Inventory](../../docs/blog-feature-url-inventory.md) · [Integration plan](../../docs/blog-integration-plan.md).
+
+## Production-quota guard
+
+Ordinary CI restores a fixed, integrity-checked public archive from this repo's
+previous successful Actions run. It does not recrawl the live site or fall
+back to the live site when the archive is unavailable. This matters because
+every uncached production bookmark API call shares the account's daily D1 limit.
+Browser and Worker smoke tests use only loopback D1. The archive contains only
+the previously captured published catalog, not private notes or credentials.
+
+The pinned GitHub artifact has a finite retention period. Rotate the artifact
+ID and SHA256 to a verified **successful offline run** before it expires; do not
+replace the lock with a live crawl. A new production capture is a manual,
+explicit `--refresh-production` operation outside CI and should be approved
+against a known rows-read budget. The repo's `integration` branch does not
+trigger Vercel previews: the intended staging target is Cloudflare.
 
 ## Test SSR cache safely
 

@@ -2,7 +2,7 @@
 
 Requires Python + lxml. Does not access draft/admin endpoints or production credentials.
 """
-import argparse, concurrent.futures, html as html_escape, json, re, shutil, subprocess
+import argparse, os, concurrent.futures, html as html_escape, json, re, shutil, subprocess
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -214,7 +214,13 @@ def tabs_as_html(path,q):
     return sanitized(html.tostring(node[0],encoding='unicode')) if node else ''
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--reuse',action='store_true');p.add_argument('--article-candidate',type=Path);args=p.parse_args()
+    p=argparse.ArgumentParser()
+    p.add_argument('--refresh-production',action='store_true')
+    p.add_argument('--reuse',action='store_true')
+    p.add_argument('--article-candidate',type=Path)
+    args=p.parse_args()
+    if not args.refresh_production or os.environ.get('CI'):
+        p.error('Automatic refresh is disabled. Use restore-staging-snapshot.py, not a production crawl.')
     target=ROOT/'src'/'generated'/'articles.json'
     assets=ROOT/'public'/'catalog'; details=assets/'details'
     # A repeat snapshot must not leave stale public files for items since unpublished.
