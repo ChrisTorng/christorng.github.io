@@ -96,7 +96,7 @@ const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
     info ? <section class="reading"><Fragment set:html={info.body} /></section> :
     item ? <article data-render="ssr" class="reading"><Fragment set:html={item.body} />
       {!row?.edited && (kind==='notes'||kind==='bookmarks') && <p><a class="copy-action" href={'/staging-copy/?kind='+kind+'&slug='+encodeURIComponent(row.slug)}>建立測試副本</a></p>}
-      <nav class="reading-nav" aria-label="上一篇或下一篇">
+      <nav aria-label="上一篇或下一篇" class="reading-nav">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
         {pos>=0 && items[pos+1] && <a href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
       </nav>
