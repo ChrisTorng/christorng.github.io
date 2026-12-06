@@ -76,7 +76,7 @@ try {
           const c=getComputedStyle(node);
           return [c.fontSize,c.fontWeight,c.fontFamily,c.color];
         });
-        const article=page.locator('.story-list h2.story-title a[href^="/blogs/"]').first();
+        const article=page.locator('.story-list h2 a[href^="/blogs/"]').first();
         const note=page.locator('.story-list > [data-kind="notes"] .legacy-card > h2 a[href^="/notes/"]').first();
         assert.deepEqual(await css(article),await css(note));
       }

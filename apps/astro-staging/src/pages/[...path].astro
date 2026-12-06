@@ -173,7 +173,7 @@ function publicEntryMarker(r){
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
             <div class="story-meta"><time datetime={i.date}>{i.date.slice(0,10)}</time><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div>{!rich&&<h2 class="story-title"><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
+            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>
