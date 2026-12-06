@@ -21,6 +21,10 @@ function safeRequest(req,u){
   if(reserved.test(u.pathname)&&!/^\/(?:notes|bookmarks)\/tags\/[a-z0-9-]+\//.test(u.pathname))return false;
   return listing.test(u.pathname)||feed.test(u.pathname);
 }
+export function mightCache(request){
+  const u=new URL(request.url);
+  return u.pathname===privateNamespace||u.pathname.startsWith(privateNamespace+'/')||safeRequest(request,u);
+}
 const typeMatches=(res,path)=>res.headers.get('content-type')?.toLowerCase()
   .startsWith(path.endsWith('feed.xml')?'application/rss+xml':'text/html');
 async function epoch(db){

@@ -1,6 +1,5 @@
 import {defineMiddleware} from 'astro:middleware';
-import { env } from 'cloudflare:workers';
-import { stageCached } from './lib/stage-cache.mjs';
+import { mightCache, stageCached } from './lib/stage-cache.mjs';
 export const onRequest=defineMiddleware(async (context,next)=>{
   const p=context.url.pathname;
   // Prerendered articles do not load D1 or authenticated editor code.
@@ -14,5 +13,7 @@ export const onRequest=defineMiddleware(async (context,next)=>{
     const r=await publicApiResponse(context.request);
     if(r)return r;
   }
+  if(!mightCache(context.request))return next();
+  const {env}=await import('cloudflare:workers');
   return stageCached(context.request,next,env,globalThis.caches?.default);
 });

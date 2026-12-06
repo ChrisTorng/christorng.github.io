@@ -36,7 +36,7 @@ try{
   const payload={title,markdown:'Unique test fixture '+stamp,tags:['ai'],status:'draft'};
   note=await write(np,201,'POST',payload);
   assert.doesNotMatch(await get('/notes/',{cache:'HIT'}),new RegExp(stamp));
-  bm=(await write(bp,201,'POST',{url:'https://example.invalid/cache-'+stamp,title:'Cache bookmark '+stamp,summary:'Only local test.',tags:[]})).item;
+  bm=(await write(bp,201,'POST',{url:'https://example.invalid/cache-'+stamp,title:'Cache bookmark '+stamp,summary:'Only local test.',tags:['AI']})).item;
   const published=await write(np+'/'+note.id,200,'PUT',{...payload,status:'published',bookmark_id:bm.id});
   assert.match(await get('/notes/',{cache:'MISS'}),new RegExp(stamp));
   assert.match(await get('/notes/',{cache:'HIT'}),new RegExp(stamp));
