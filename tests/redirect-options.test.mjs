@@ -16,6 +16,15 @@ test('Every HTTPS original page offers dynamic Wayback and Archive.today lookup'
   assert.equal(findRedirectOption(url, choice(url, 'archive').url), 'archive')
 })
 
+test('NYMag selects Archive.today when its saved target matches the Worker default', () => {
+  const original = 'https://nymag.com/intelligencer/article/substack-hamish-mckenzie-emily-sundberg-max-stein.html?ref=home&source=feed'
+  const input = original + '#article'
+  const archive = 'https://archive.is/submit/?url=' + encodeURIComponent(original)
+  assert.equal(choice(input, 'archive').url, archive)
+  assert.equal(findRedirectOption(input, archive), 'archive')
+  assert.equal(findRedirectOption(input, ''), 'manual')
+})
+
 test('X/Twitter has both known Nitter destinations, selected by target URL', () => {
   const url = 'https://x.com/cocktailpeanut/status/1860756706357022812'
   assert.equal(choice(url, 'nitter-a').url, 'https://nitter.tiekoetter.com/cocktailpeanut/status/1860756706357022812')
