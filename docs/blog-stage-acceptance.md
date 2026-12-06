@@ -2,7 +2,7 @@
 
 The [staging site](https://blog-staging.christorng.idv.tw/) is protected by owner-only Cloudflare Access and is for review, not production cutover. The public content is a point-in-time anonymous copy.
 
-Current staging release: framework `35bf3c3` at 22:28 Taiwan time (Cloudflare `d8ce57b7-1c69-44a8-b404-c004c59cf54e`). [Browser/framework CI](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47660422578) and [exact private candidate](https://github.com/ChrisTorng/blog-articles/actions/runs/47660668595) passed. Confirmed offline on this artifact: 46 projects from YAML, all 11 packaged thumbnails, scoped RSS controls, precomputed home categories, and [43 RSS feed checks](blog-rss-acceptance.md). Production is unchanged.
+Current staging release: framework `35bf3c3` with the newest private authored pages at 22:38 Taiwan time (Cloudflare version `f3d25224-f2f5-475c-97a4-1817ae560759`). [Browser/framework CI](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47660422578) and the [latest private authoring candidate](https://github.com/ChrisTorng/blog-articles/actions/runs/47661794176) passed. Verified on the exact candidate: 46 project cards, 13 packaged project thumbnails, and the same reviewed screenshot bytes as the corresponding project READMEs. RSS content and framework are unchanged since the [43 feed checks](blog-rss-acceptance.md). Production is unchanged.
 
 New or modified test notes and bookmarks write only to the two named staging D1 databases. Those databases contain no production private records. The release must not have a workers.dev URL, preview subdomain, production origin route, production binding, cron, or AI binding.
 
@@ -62,7 +62,7 @@ public articles, overlays the three site pages, then assembles Astro's full
 candidate bundle. Sync is not a deployment. Public lists are rendered
 server-side; the article search box loads a static index only on a query.
 
-Projects are maintained in private `pages/projects.yml`. Verified 46 GitHub-backed cards, including six approved additions, with 11 reviewed WebP assets. eBirdDashboard and MyNote link to public source only. Scope filtering is unchanged.
+Projects are maintained in private `pages/projects.yml`. Verified 46 GitHub-backed cards, including six approved additions, with 13 reviewed WebP assets, including the actual LivePerformer Android interface and a MyNote test-note archive screenshot. eBirdDashboard and MyNote link to public source only. Scope filtering is unchanged.
 
 The About page uses the original one-heading, round avatar and desktop
 left-profile/right-biography layout. External HTTP(S) text links have a
