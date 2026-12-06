@@ -2,7 +2,7 @@
 
 The [staging site](https://blog-staging.christorng.idv.tw/) is protected by owner-only Cloudflare Access and is for review, not production cutover. The public content is a point-in-time anonymous copy.
 
-Current staging release: framework `35bf3c3` with the newest private authored pages at 22:38 Taiwan time (Cloudflare version `f3d25224-f2f5-475c-97a4-1817ae560759`). [Browser/framework CI](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47660422578) and the [latest private authoring candidate](https://github.com/ChrisTorng/blog-articles/actions/runs/47661794176) passed. Verified on the exact candidate: 46 project cards, 13 packaged project thumbnails, and the same reviewed screenshot bytes as the corresponding project READMEs. RSS content and framework are unchanged since the [43 feed checks](blog-rss-acceptance.md). Production is unchanged.
+Current staging release at 22:57 Taiwan time: framework `2509298`, with the same content and static assets (Cloudflare version `fafa60f8-beff-45de-b772-a8ffc6912773`). [Framework CI](https://github.com/ChrisTorng/christorng.github.io/actions/runs/47663631729) and [private authoring candidate checks](https://github.com/ChrisTorng/blog-articles/actions/runs/47663649694) passed. [RSS regression](blog-rss-acceptance.md) verified 43 subscriptions, 1,504 item appearances and five direct redirects on the exact deployed artifact in an isolated Worker. Production is unchanged.
 
 New or modified test notes and bookmarks write only to the two named staging D1 databases. Those databases contain no production private records. The release must not have a workers.dev URL, preview subdomain, production origin route, production binding, cron, or AI binding.
 
