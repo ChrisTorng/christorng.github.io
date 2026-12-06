@@ -50,9 +50,11 @@ export function route(url) {
 }
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function rss(items, origin, feedPath, label) {
+  const sectionPath=feedPath.slice(0,-'feed.xml'.length);
+  const siteName='ChrisTorng 學習天地';
   return '<?xml version="1.0" encoding="utf-8"?>'
     + '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>' + esc(label)
-    + ' | ChrisTorng 學習天地</title><link>' + esc(origin) + '/</link><description>Blog staging</description><atom:link href="' + esc(origin+feedPath) + '" rel="self" type="application/rss+xml"/>'
+    + esc(' | '+siteName) + '</title><link>' + esc(origin+sectionPath) + '</link><description>' + esc(siteName+'：'+label) + '</description><atom:link href="' + esc(origin+feedPath) + '" rel="self" type="application/rss+xml"/>'
     + items.map(i=>{
       // RSS clients do not all have the item URL as their HTML base.
       const body=esc(restoredEmailLinks(String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));

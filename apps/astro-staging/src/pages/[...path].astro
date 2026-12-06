@@ -60,6 +60,10 @@ if(!status && state.sitemap){
   const list=staticPaths.map(p=>loc(p)).join('')+all.map(r=>loc(entryUrl(r),r.date)).join('');
   return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
 }
+const categoryDefs=bookmarks&&!status&&!state.slug&&(!state.feed||topic)?(await asset('api-bookmark-tags.json')||[]):[];
+const categoryNames=new Map(categoryDefs.map(t=>[t.id,t.name_zh||t.name]));
+function categoryName(tag:string){return categoryNames.get(tag)||topicNames[tag]||tag;}
+const feedScope=topic?categoryName(topic)+' · '+label:'所有'+label;
 if(!status && state.feed){
   const sameCategory=kind==='bookmarks'&&topic ? await asset('bookmark-feeds/'+topic+'.json') : null;
   const sourceRows=sameCategory ? [...edited,...sameCategory] : rows;
@@ -68,7 +72,7 @@ if(!status && state.feed){
   const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true,'rss'):[]).map(r=>[r.id,r.body]));
   const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
   const feedPath='/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
-  return new Response(rss(withBodies,Astro.url.origin,feedPath,topic?topic+' · '+label:label),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
+  return new Response(rss(withBodies,Astro.url.origin,feedPath,feedScope),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
 }
 const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
 const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedContent(Astro.url,true)).find(e=>e.id===row.id)||null:await detail(row.kind,row.slug)):null;
@@ -91,9 +95,6 @@ const archiveRoot=kind?'/'+kind+'/':'/';
 const topicBase=(kind?'/'+kind:'')+'/tags/';
 const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
 const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
-const categoryDefs=bookmarks&&!status&&!state.slug?(await asset('api-bookmark-tags.json')||[]):[];
-const categoryNames=new Map(categoryDefs.map(t=>[t.id,t.name_zh||t.name]));
-function categoryName(tag:string){return categoryNames.get(tag)||topicNames[tag]||tag;}
 const categoryCounts=!status&&!state.info&&!state.slug
   ? categoryCountsFor(await asset('category-counts.json'),edited,kind)
   : new Map();
@@ -122,7 +123,7 @@ function visibleCard(r,idx){
 const pageLabel=state.slug||state.info||status?title:topic?categoryName(topic)+' · '+label:label;
 const isPiano=state.info==='about/public-piano';
 const isAbout=state.info==='about';
-const feedLabel=topic?categoryName(topic)+' · '+label+' RSS':'所有'+label+' RSS';
+const feedLabel=feedScope+' RSS';
 const detailClass=kind==='notes'?'reading legacy-reading note-detail':kind==='bookmarks'?'reading legacy-reading':'reading';
 // These are public content IDs, not permission indicators. The optional
 // owner-installed userscript can use them; the app never renders admin links.

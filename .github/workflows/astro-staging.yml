@@ -82,6 +82,7 @@ jobs:
           node tests/parity-smoke.mjs
           node tests/public-api-smoke.mjs
           node tests/public-url-matrix.mjs
+          node tests/rss-http.mjs
           node tests/stage-cache-smoke.mjs
           BETACATS_BROWSER_DEPS="$RUNNER_TEMP/beta-browser" node tests/visual-shell.mjs
       - uses: actions/upload-artifact@v7
