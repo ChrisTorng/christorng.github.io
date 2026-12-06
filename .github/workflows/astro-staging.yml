@@ -37,7 +37,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/beta-browser" --no-save --no-audit --no-fund \
             playwright-core@1.56.1 @sparticuz/chromium@141.0.0
           curl --proto '=https' -fsS --max-time 30 \
-            https://raw.githubusercontent.com/ChrisTorng/blog-bookmarks/dc1196717b863df8b68b2bd78c5a0df860ad65f1/tampermonkey/BlogBookmarks.user.js \
+            https://raw.githubusercontent.com/ChrisTorng/blog-bookmarks/b3440976ffe1c180eadfd9eb5934cc54fd1fd838/tampermonkey/BlogBookmarks.user.js \
             -o "$RUNNER_TEMP/beta-trusted.user.js"
           BETACATS_BROWSER_DEPS="$RUNNER_TEMP/beta-browser" node tests/betacats-browser.mjs "$RUNNER_TEMP/beta-trusted.user.js"
       - run: npm ci --no-audit --no-fund
