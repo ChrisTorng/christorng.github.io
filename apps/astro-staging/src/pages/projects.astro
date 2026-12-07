@@ -1,4 +1,5 @@
 ---
+import { dateMarkup } from '../lib/display-date.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset } from '../lib/catalog.mjs';
 import { findProjects, makeProjectIndex } from '../lib/project-index.mjs';
@@ -22,7 +23,7 @@ const {input,category,sort,sortLabels,categories,total,visible}=findProjects(all
     <p role="status">顯示 {visible.length}／{total} 個專案</p>
     <div class="muted"><Fragment set:html={content.body} /></div>
     {visible.length ? <ul class="projects">{visible.map(p=><li data-project={p.title}>
-      <p class="muted">{p.category} · {p.updatedAt?<time datetime={p.updatedAt}>{p.updatedAt.slice(0,10)}</time>:'更新日期不詳'}</p>
+      <p class="muted">{p.category} · {p.updatedAt?<Fragment set:html={dateMarkup(p.updatedAt)} />:'更新日期不詳'}</p>
       <h2>{p.href?<a href={p.href}>{p.title}</a>:p.title}</h2>
       <p>{p.description}</p>
       {p.imgSrc&&<img src={p.imgSrc} alt={p.title+' 預覽'} loading="lazy" referrerpolicy="no-referrer" />}

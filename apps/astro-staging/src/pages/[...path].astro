@@ -1,6 +1,9 @@
 ---
 import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import { categoryCountsFor } from '../lib/category-counts.mjs';
+import CategoryNavigation from '../components/CategoryNavigation.astro';
+import DateFilter from '../components/DateFilter.astro';
+import { dateMarkup, formatContentDates } from '../lib/display-date.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
@@ -45,7 +48,7 @@ if (state.slug) {
   }
 }
 const itemsKind = rows.filter(x=>kind?x.kind===kind:x.kind!=='bookmarks');
-const topics = live?.categoryDefs?.map(t=>t.id)??[...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])].sort();
+const topics = live?.categoryDefs?.map(t=>t.id)??[...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])];
 if(topic && !topics.includes(topic)) status=404;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const filters=bookmarkFilters(Astro.url.searchParams);
@@ -104,6 +107,10 @@ const categoryCounts=!status&&!state.info&&!state.slug
     : production?new Map(topics.map(t=>[t,itemsKind.filter(r=>r.tags.includes(t)).length]))
     : categoryCountsFor(await asset('category-counts.json'),edited,kind)
   : new Map();
+const categories=topics.map(id=>({id,label:categoryName(id),href:topicHref(id),count:categoryCounts.get(id)||0}))
+  .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'zh-Hant')||a.id.localeCompare(b.id));
+const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to?itemTotal:undefined):itemsKind.length;
+const allCategories={href:archiveRoot+(parameters.size?'?'+parameters.toString():''),label:'所有'+label,count:allCount};
 const listRows=live?.categoryDefs?items:items.slice((page-1)*size,page*size);
 const defaultBookmarkPage=!production&&wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
   &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
@@ -145,29 +152,23 @@ function publicEntryMarker(r){
   subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
-    info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(isPiano?pianoPlayback(info.body):info.body,pageLabel)} /></section> :
-    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(item.body,pageLabel)} />
+    info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
+    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(item.body,kind==='notes'?row.date:undefined),pageLabel)} />
       <nav aria-label="上一篇或下一篇" class="reading-nav">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
         {pos>=0 && items[pos+1] && <a href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
       </nav>
     </article> :
     <section data-render="ssr" class="story-grid">
-      <aside class="category-panel">
-        <p class="category-caption">依類別瀏覽</p>
-        <nav aria-label="分類" class="topics">
-          <a href={archiveRoot+(parameters.size?'?'+parameters.toString():'')} aria-current={!topic?'page':undefined}>所有{label}<small>{itemsKind.length}</small></a>
-          {topics.map(t=><a href={topicHref(t)} aria-current={t===topic?'page':undefined}>#{categoryName(t)}<small>{categoryCounts.get(t)||0}</small></a>)}
-        </nav>
-      </aside>
+      <CategoryNavigation all={allCategories} categories={categories} current={topic} />
       <div class="story-column">
         {!state.tags ? <>
           <form class:list={["search-panel",bookmarks&&"legacy-bookmark-search"]} action={pageUrl(1).split('?')[0]} method="get">
             <div class="search-fields">
               <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder={bookmarks?"搜尋標題、摘要、網址":"輸入關鍵字"} /></label>
               {bookmarks && <>
-                <label for="from">起日<input id="from" name="from" type="date" value={filters.from} /></label>
-                <label for="to">迄日<input id="to" name="to" type="date" value={filters.to} /></label>
+                <DateFilter name="from" label="起日" value={filters.from} />
+                <DateFilter name="to" label="迄日" value={filters.to} />
                 <label for="sort">排序<select id="sort" name="sort">
                   <option value="new" selected={filters.sort==='new'}>最新</option>
                   <option value="old" selected={filters.sort==='old'}>最舊</option>
@@ -179,10 +180,10 @@ function publicEntryMarker(r){
             </div>
           </form>
           <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
-            const rich=visibleCard(i,idx);
+            const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
-            <div class="story-meta"><time datetime={i.date}>{i.date.slice(0,10)}</time><span class="story-kind">{groupNames[i.kind]}</span></div>
+            <div class="story-meta"><Fragment set:html={dateMarkup(i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date)} /><span class="story-kind">{groupNames[i.kind]}</span></div>
             <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
@@ -193,7 +194,7 @@ function publicEntryMarker(r){
             <span>第 {page} 頁</span>
             {page*size<itemTotal?<a href={pageUrl(page+1)}>下一頁</a>:<span></span>}
           </nav>
-        </>:<div class="tag-row">{topics.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
+        </>:<div class="tag-row">{categories.map(category=><a class="tag" href={category.href}>#{category.label}</a>)}</div>}
       </div>
     </section>}
 </StageLayout>

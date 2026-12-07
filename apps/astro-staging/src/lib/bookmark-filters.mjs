@@ -1,10 +1,9 @@
+import { canonicalDate } from './display-date.mjs';
+
 const sorts = ['new','old','recommended','title'];
-const dateField = /^\d{4}-\d{2}-\d{2}$/;
 export function bookmarkFilters(query){
   const sort=query.get('sort');
-  const from=query.get('from')||'';
-  const to=query.get('to')||'';
-  return {sort:sorts.includes(sort)?sort:'new',from:dateField.test(from)?from:'',to:dateField.test(to)?to:''};
+  return {sort:sorts.includes(sort)?sort:'new',from:canonicalDate(query.get('from')),to:canonicalDate(query.get('to'))};
 }
 export function orderBookmarks(items,options){
   const day=x=>x.publicDay||x.date?.slice(0,10)||'';

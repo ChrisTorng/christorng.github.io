@@ -1,3 +1,5 @@
+import './date-controls.mjs';
+
 const root=document.documentElement;
 const media=matchMedia('(prefers-color-scheme: dark)');
 const kit=document.querySelector('.original-kit-frame');

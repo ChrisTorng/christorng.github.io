@@ -1,4 +1,5 @@
 ---
+import { dateMarkup } from '../lib/display-date.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { draftIndex } from '../lib/admin.mjs';
 import { headers } from '../lib/routes.mjs';
@@ -13,6 +14,6 @@ for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,
       <p><a href="https://christorng-blog-drafts.vercel.app/drafts/" target="_blank" rel="noopener noreferrer">開啟文章草稿（Vercel 登入）</a>。文章內文不放在測試站或公開站。</p>
       <p>以下是測試站建立的隨筆草稿。</p>
       <p><a href="/notes/editor/">新增隨筆</a></p>
-      {items.length ? <ul>{items.map(row=><li><a href={'/notes/editor/?id='+encodeURIComponent(row.id)}>{row.title}</a> · <time datetime={row.updatedAt}>{row.updatedAt.slice(0,10)}</time></li>)}</ul> : <p>目前沒有測試隨筆草稿。</p>}
+      {items.length ? <ul>{items.map(row=><li><a href={'/notes/editor/?id='+encodeURIComponent(row.id)}>{row.title}</a> · <Fragment set:html={dateMarkup(row.updatedAt)} /></li>)}</ul> : <p>目前沒有測試隨筆草稿。</p>}
     </section>}
 </StageLayout>
