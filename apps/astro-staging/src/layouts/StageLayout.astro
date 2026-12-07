@@ -41,7 +41,7 @@ const nav=[
     <header class="site-header">
       <a class="site" href="/" aria-label="ChrisTorng 學習天地首頁">
         <img src={logo} alt="" width="44" height="44" />
-        <span>ChrisTorng <strong>學習天地</strong></span>
+        <span class="site-title"><span>ChrisTorng</span> <strong>學習天地</strong></span>
       </a>
       <nav class="primary-nav" aria-label="主選單">
         {nav.map(([slug,label]) => <a href={'/'+slug+'/'} aria-current={current===slug?'location':undefined}>{label}</a>)}

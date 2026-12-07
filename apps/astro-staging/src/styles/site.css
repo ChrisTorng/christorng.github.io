@@ -19,6 +19,7 @@ img,video,audio{max-width:100%}img,video{height:auto}img{object-fit:contain}
 .site-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:1.65rem;border-bottom:1px solid var(--line)}
 .site{display:inline-flex;min-width:0;align-items:center;gap:.6rem;color:var(--ink);font-size:clamp(1.03rem,2.5vw,1.5rem);font-weight:780;line-height:1.2;text-decoration:none;letter-spacing:-.02em}
 .site img{width:44px;height:44px;flex:none}.site strong{color:var(--accent)}
+.site-title{display:flex;flex-wrap:wrap;gap:0 .25em;min-width:0}.site-title>span,.site-title>strong{white-space:nowrap;overflow-wrap:normal}
 .primary-nav{display:flex;gap:.2rem .45rem;flex-wrap:wrap;align-items:center}
 .primary-nav a{color:var(--muted);font-weight:640;text-decoration:none;padding:.42rem .55rem;border-radius:.45rem;white-space:nowrap}
 .primary-nav a:hover,.primary-nav a[aria-current]{background:var(--tint);color:var(--link)}
@@ -157,8 +158,8 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
 .public-piano-piece-copy,.public-piano-piece-recordings{min-width:0}
 .piano-page .public-piano-piece-copy>ul{padding-inline-start:1.4rem}
 .piano-page .public-piano-piece-reference{color:var(--muted);font-size:.91rem}
-.piano-page .rating-star{display:inline-block;color:var(--accent);line-height:1;vertical-align:baseline}
-.piano-page .rating-star-source{color:inherit;white-space:pre}
+.piano-page .rating-star{display:inline-flex;color:inherit;line-height:1;vertical-align:-.14em;white-space:nowrap}
+.piano-page .rating-star-icon{display:block;width:1em;height:1em;flex:none}
 .piano-page .content-header-link:before{content:'#';font-size:.7em;color:var(--muted);margin-right:.3em}
 .piano-page .content-header a[aria-hidden=true]{text-decoration:none;opacity:.4}
 .piano-page .content-header:hover a[aria-hidden=true]{opacity:1}
@@ -217,6 +218,7 @@ html[data-theme="dark"] [data-theme-icon="light"]{display:none}
 @media(max-width:690px){
   .site-header{position:relative}
   .site-header .site{max-width:calc(100% - 5.25rem)}
+  .site-title{flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
   .header-tools{position:absolute;right:0;top:.9rem}
 }
 .original-scroll-tools{position:fixed;right:2rem;bottom:2rem;z-index:2;display:flex;flex-direction:column;gap:.65rem}

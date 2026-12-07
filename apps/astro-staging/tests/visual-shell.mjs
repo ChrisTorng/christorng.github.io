@@ -38,6 +38,19 @@ try {
       assert.equal(style.navChildren,5,route);
       assert.ok(style.title>=28,route+' title not styled');
       assert.equal(style.logo,96,route);
+      const titleParts=await page.locator('.site-title').evaluate(node=>{
+        const [name,subtitle]=[...node.children];
+        const a=name.getBoundingClientRect(),b=subtitle.getBoundingClientRect();
+        const tools=document.querySelector('.header-tools').getBoundingClientRect();
+        return {name:name.textContent,subtitle:subtitle.textContent,a:{x:a.x,y:a.y,right:a.right,bottom:a.bottom,height:a.height},b:{x:b.x,y:b.y,right:b.right,height:b.height},toolsX:tools.x,lineHeight:parseFloat(getComputedStyle(name).lineHeight)};
+      });
+      assert.equal(titleParts.name,'ChrisTorng');
+      assert.equal(titleParts.subtitle,'學習天地');
+      assert.ok(titleParts.a.height<=titleParts.lineHeight+1 && titleParts.b.height<=titleParts.lineHeight+1,route+' title part split');
+      if(spec.width<=690){
+        assert.ok(titleParts.b.y>=titleParts.a.bottom-1 && Math.abs(titleParts.b.x-titleParts.a.x)<1,route+' mobile title line break');
+        assert.ok(Math.max(titleParts.a.right,titleParts.b.right)<=titleParts.toolsX,route+' title overlaps controls');
+      } else assert.ok(Math.abs(titleParts.a.y-titleParts.b.y)<1,route+' desktop title should fit on one line');
       assert.equal(style.width,style.viewport,route+' horizontal overflow at '+spec.width);
       assert.equal(style.bg,spec.dark?'rgb(17, 24, 39)':'rgb(249, 250, 251)');
       if(route==='/'){
@@ -126,6 +139,23 @@ try {
       if(route==='/about/public-piano/'){
         const pieces=page.locator('.public-piano-piece');
         assert.equal(await pieces.count(),17);
+        const ratings=page.locator('.public-piano-piece-copy span[aria-label$=" / 5"]');
+        assert.equal(await ratings.count(),51);
+        const data=await ratings.evaluateAll(nodes=>nodes.map(n=>({
+          expected:Number(n.getAttribute('aria-label').split(' / ')[0]),
+          full:n.querySelectorAll('svg[data-star="full"]').length,
+          half:n.querySelectorAll('svg[data-star="half"]').length,
+          text:n.textContent,
+          halfPaths:[...n.querySelectorAll('svg[data-star="half"]')].map(s=>[...s.querySelectorAll('path')].map(p=>[p.getAttribute('fill'),p.getAttribute('stroke')])),
+          visible:[...n.querySelectorAll('svg')].every(s=>s.getBoundingClientRect().width>0&&s.getBoundingClientRect().height>0)
+        })));
+        for(const rating of data){
+          assert.equal(rating.full+rating.half/2,rating.expected);
+          assert.equal(rating.text,'');
+          assert.ok(rating.visible);
+          for(const paths of rating.halfPaths)assert.deepEqual(paths,[['currentColor',null],['none','currentColor']]);
+        }
+        assert.ok(data.some(r=>r.half===1));
         const columns=await pieces.first().evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
         assert.equal(columns,spec.width>690?2:1);
         assert.equal(await page.locator('.piano-page audio[controls][preload="none"]').count(),10);
