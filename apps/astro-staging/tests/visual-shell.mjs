@@ -257,8 +257,20 @@ try {
   await page.goto(origin+'/notes/');
   assert.equal(await page.locator('main a[href*="/notes/editor/"], main a[href^="/staging-copy/"]').count(),0);
   await page.addScriptTag({content:installed});
-  assert.equal(await page.locator('main [data-blog-admin-section-links] a[href="/notes/editor/"]').count(),1);
-  assert.equal(await page.locator('main [data-blog-admin-entry-link] a[href^="/staging-copy/"]').count(),4);
+  assert.equal(await page.locator('main [data-blog-admin-section-links] a[href="https://christorng.idv.tw/notes/editor/"]').count(),1);
+  const editLinks=page.locator('main [data-blog-admin-entry-link] a');
+  assert.equal(await editLinks.count(),4);
+  for(const link of await editLinks.all()){
+    const entry=await link.evaluate(a=>({id:a.closest('[data-blog-entry]').dataset.id,staged:a.closest('[data-blog-entry]').dataset.staged}));
+    const host=entry.staged==='false'?'https://christorng.idv.tw':'';
+    assert.equal(await link.getAttribute('href'),host+'/notes/editor/?'+new URLSearchParams({id:entry.id}));
+    assert.equal(await link.getAttribute('target'),'ChrisTorngBlogAdmin');
+  }
+  const toggle=page.locator('[data-blog-admin-toggle]');
+  await toggle.click();
+  assert.equal(await editLinks.first().isVisible(),false);
+  await toggle.click();
+  assert.equal(await editLinks.first().isVisible(),true);
   assert.equal(probes,0);
   const timestamp=page.locator('.legacy-list time[data-date-tooltip]').first();
   await timestamp.hover();
