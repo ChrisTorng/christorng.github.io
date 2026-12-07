@@ -19,6 +19,18 @@ const owner={
  '/notes/editor/*':'blog-notes',
  '/bookmarks/admin':'blog-bookmarks',
  '/bookmarks/admin/*':'blog-bookmarks',
+ '/bookmarks/admin.js*':'blog-bookmarks',
+ '/bookmarks/admin.css*':'blog-bookmarks',
+ '/bookmarks/admin-quick.js*':'blog-bookmarks',
+ '/bookmarks/admin-quick.css*':'blog-bookmarks',
+ '/bookmarks/admin-triage.js*':'blog-bookmarks',
+ '/bookmarks/admin-triage.css*':'blog-bookmarks',
+ '/bookmarks/redirect-options.mjs*':'blog-bookmarks',
+ '/bookmarks/reference-editor.mjs*':'blog-bookmarks',
+ '/bookmarks/source-meta.mjs*':'blog-bookmarks',
+ '/notes/editor.js*':'blog-notes',
+ '/notes/editor.css*':'blog-notes',
+ '/notes/editor-state.js*':'blog-notes',
 };
 const draft=['/draft','/draft/*','/drafts','/drafts/*'];
 

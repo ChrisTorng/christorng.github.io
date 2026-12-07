@@ -32,6 +32,8 @@ export function cutoverRoute(path){
   if(/^\/notes\/(?:api|editor)(?:\/|$)/.test(clean))return 'notes-worker';
   if(/^\/bookmarks\/math\/v1(?:\/|$)/.test(clean))return 'rss-math-worker';
   if(/^\/bookmarks\/(?:admin|api)(?:\/|$)/.test(clean))return 'bookmarks-worker';
+  // Legacy editor JS/CSS and helper modules are static origin assets, not public slugs.
+  if(/^\/(?:notes\/editor(?:-state)?\.(?:js|css)|bookmarks\/(?:admin(?:-quick|-triage)?\.(?:js|css)|(?:redirect-options|reference-editor|source-meta)\.mjs))$/.test(clean))return 'existing-origin';
   if(/^\/(?:blog-assets|blog-media|notes-shell|bookmarks-shell|shared\/math-v1|static|_next)(?:\/|$)/.test(clean))return 'existing-origin';
   return 'astro';
 }

@@ -37,3 +37,14 @@ test('SSR data calls are anonymous, bounded and fail closed',async()=>{
  await assert.rejects(publishedUpstream({NOTES_LIVE},'notes','/notes/feed.xml'));
  assert.equal(calls.length,2);
 });
+
+test('management static modules bypass SSR slug matching without forwarding credentials',async()=>{
+ const calls=[];
+ const LEGACY_ASSETS={fetch:async r=>{calls.push(r);return new Response('static')}};
+ for(const path of ['/bookmarks/admin.js','/bookmarks/admin.css','/bookmarks/admin-quick.js','/bookmarks/admin-quick.css','/bookmarks/admin-triage.js','/bookmarks/admin-triage.css','/bookmarks/redirect-options.mjs','/bookmarks/reference-editor.mjs','/bookmarks/source-meta.mjs','/notes/editor.js','/notes/editor.css','/notes/editor-state.js']){
+  const res=await productionOwnedRoute(req(path+'?v=1',{headers:{Cookie:'private','Cf-Access-Jwt-Assertion':'private'}}),{LEGACY_ASSETS});
+  assert.equal(res.status,200,path);
+  assert.equal(calls.at(-1).headers.get('cookie'),null);
+  assert.equal(calls.at(-1).headers.get('cf-access-jwt-assertion'),null);
+ }
+});
