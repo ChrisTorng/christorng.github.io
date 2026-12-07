@@ -1,16 +1,27 @@
 import { productionOwnedRoute, publishedUpstream } from './production-upstream.mjs';
 import { productionRss } from './production-rss.mjs';
+import { productionList, productionLegacyPage } from './production-public.mjs';
 import { route } from './routes.mjs';
 
 const error=(code)=>new Response(null,{status:code,headers:{'Cache-Control':'private, no-store',...(code===503?{'Retry-After':'60'}:{})}});
 const scopeNames={'':'文章與隨筆',blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
 
-export async function productionDispatch(request,env,catalog,next){
+export async function productionDispatch(request,env,catalog,next,{setData=()=>{},cache=undefined}={}){
  const owned=await productionOwnedRoute(request,env);
  if(owned)return owned;
  if(request.method!=='HEAD'&&request.method!=='GET')return error(405);
  const url=new URL(request.url);
  if(/^\/projects\/?$/.test(url.pathname))return next();
+ if(url.pathname==='/sitemap.xml'){
+  const names=['articles','notes','bookmarks'];
+  const xml='<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+names
+    .map(name=>'<sitemap><loc>'+url.origin+(name==='articles'?'/articles-sitemap.xml':'/'+name+'/sitemap.xml')+'</loc></sitemap>').join('')+'</sitemapindex>';
+  return new Response(request.method==='HEAD'?null:xml,{headers:{'Content-Type':'application/xml; charset=utf-8'}});
+ }
+ if(url.pathname==='/articles-sitemap.xml'){
+  setData({articleSitemap:true});
+  return next();
+ }
  const state=route(url);
  if(state.redirect)return new Response(null,{status:301,headers:{Location:state.redirect}});
  if(state.status)return error(state.status);
@@ -36,9 +47,14 @@ export async function productionDispatch(request,env,catalog,next){
    return new Response(request.method==='HEAD'?null:xml,{headers:{'Content-Type':'application/rss+xml; charset=utf-8','Cache-Control':'no-cache'}});
   }catch{return error(503);}
  }
- // Purely authored pages can use the Astro renderer. Everything that would
- // consult a staging snapshot or revision must fail closed until separately
- // connected to the production public catalog. This candidate is not routable.
  if(state.info||state.oldArticle||state.index||state.kind==='blogs')return next();
- return error(503);
+ if((state.kind==='notes'||state.kind==='bookmarks')&&(state.slug||state.oldId!==undefined||state.sitemap)){
+  return productionLegacyPage(env,request,state.kind,{idAlias:state.oldId!==undefined});
+ }
+ try{
+  const data=await productionList(env,request,state,await catalog(),cache);
+  if(data.status)return error(data.status);
+  setData(data);
+  return next();
+ }catch{return error(503);}
 }

@@ -18,7 +18,7 @@ export async function productionOwnedRoute(request, env){
   case 'notes-worker': return callOwner(request,env.NOTES_LIVE);
   case 'bookmarks-worker': return callOwner(request,env.BOOKMARKS_LIVE);
   case 'rss-math-worker': return publicFetch(request,env.RSS_MATH_LIVE);
-  case 'existing-origin': return publicFetch(request,env.LEGACY_ASSETS);
+  case 'existing-origin': return publicFetch(request,env.LEGACY_ASSETS??{fetch:r=>fetch(r)});
   case 'astro': return null;
   default: return requestError(503);
  }

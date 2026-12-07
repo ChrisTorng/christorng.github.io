@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { Miniflare, convertV4MiniflareOptions, Response as MockResponse } from 'miniflare';
+import { rss } from '../src/lib/routes.mjs';
+
+const dist=path.resolve('dist');
+const origin='https://christorng.idv.tw';
+const conf=JSON.parse(await readFile(path.join(dist,'server','wrangler.production.json'),'utf8'));
+assert.equal(conf.workers_dev,false);
+assert.equal(conf.preview_urls,false);
+assert.ok(!conf.d1_databases&&!conf.routes);
+const note={id:'20261207-fixture',slug:'local-production-fixture',title:'Live note fixture',markdown:'**Present**',status:'published',tags:['ai'],created_at:'2026-12-07T00:00:00Z'};
+const bookmark={id:'9a9a9a9a-9b9b-4c4c-8d8d-9e9e9e9e9e9e',slug:'local-bookmark-fixture',title:'Live bookmark fixture',summary:'A useful bookmark',url:'https://example.net/valid',status:3,tags:['ai'],status_at:'2026-12-07'};
+let visible=true;
+const counts={notes:0,bookmarks:0};
+const make=(kind)=>async req=>{
+ const u=new URL(req.url),p=u.pathname, row=kind==='notes'?note:bookmark;
+ if(p.includes('/admin/')||p.includes('/editor/'))
+  return new MockResponse(null,{status:302,headers:{Location:'https://example.cloudflareaccess.com/cdn-cgi/access/login'}});
+ assert.equal(req.headers.get('cookie'),null);
+ assert.equal(req.headers.get('authorization'),null);
+ if(p==='/' + kind + '/api/tags')
+  return MockResponse.json([{id:'ai',name:'AI',name_zh:'人工智慧',count:1}]);
+ if(p==='/' + kind + '/api/'){
+  counts[kind]++;
+  return MockResponse.json({items:visible?[row]:[],page:Number(u.searchParams.get('page')||1),total:visible?1:0,pages:1});
+ }
+ if(p.endsWith('sitemap.xml'))return new MockResponse('<urlset/>',{headers:{'Content-Type':'application/xml'}});
+ if(p.endsWith('feed.xml')){
+  const entries=visible?[{...row,kind,guid:'fixture-'+kind,date:note.created_at,permalink:false}]:[];
+  return new MockResponse(rss(entries,origin,p,kind),{headers:{'Content-Type':'application/rss+xml'}});
+ }
+ if(p.endsWith('/view/')&&visible)
+  return new MockResponse(null,{status:308,headers:{Location:origin+'/'+kind+'/'+row.slug+'/'}});
+ if(p.endsWith('/'+row.slug+'/')&&visible)return new MockResponse('<h1>'+row.title+'</h1>',{headers:{'Content-Type':'text/html'}});
+ return new MockResponse(null,{status:404});
+};
+const block=()=>{throw Error('Network disabled in the offline production rehearsal');};
+const modulesRoot=path.join(dist,'server');
+const names=(await readdir(modulesRoot,{recursive:true})).filter(n=>n.endsWith('.mjs')&&n!==conf.main);
+const modules=[conf.main,...names].map(name=>({type:'ESModule',path:path.join(modulesRoot,name)}));
+const m=new Miniflare(convertV4MiniflareOptions({
+ compatibilityDate:conf.compatibility_date,compatibilityFlags:conf.compatibility_flags,
+ modules,modulesRoot,outboundService:block,
+ serviceBindings:{
+  NOTES_LIVE:make('notes'),BOOKMARKS_LIVE:make('bookmarks'),RSS_MATH_LIVE:block,
+  ASSETS:async req=>{
+   const pathname=new URL(req.url).pathname;
+   if(!/^\/catalog\/[a-z0-9/.-]+$/.test(pathname)||pathname.includes('..'))return new MockResponse(null,{status:404});
+   try{return MockResponse.json(JSON.parse(await readFile(path.join(dist,'client',pathname.slice(1)),'utf8')));}
+   catch{return new MockResponse(null,{status:404});}
+  },
+ }
+}));
+try{
+ const get=(p)=>m.dispatchFetch(origin+p,{redirect:'manual'});
+ const root=await get('/');assert.equal(root.status,200);const rendered=await root.text();
+ assert.match(rendered,/Live note fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
+ assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
+ const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
+ assert.equal(counts.bookmarks,1);
+ const notes=await get('/notes/');assert.equal(notes.status,200);assert.match(await notes.text(),/Live note fixture/);
+ assert.equal((await get('/notes/'+note.slug+'/')).status,200);
+ assert.equal((await get('/bookmarks/view/?id='+bookmark.id)).status,308);
+ for(const p of ['/notes/editor/','/bookmarks/admin/quick/','/draft/','/drafts/private-slug/'])
+  assert.equal((await get(p)).status,302,p);
+ assert.equal((await get('/_staging-admin/notes/editor/')).status,404);
+ const map=await get('/sitemap.xml');assert.equal(map.status,200);assert.match(await map.text(),/articles-sitemap\.xml/);
+ assert.equal((await get('/articles-sitemap.xml')).status,200);
+ const feed=await get('/tags/ai/feed.xml');assert.equal(feed.status,200);assert.match(await feed.text(),/fixture-notes/);
+ // The cache is 30 seconds at the edge; demonstrate publish/withdraw at a
+ // fresh cache key without waiting or making any external writes.
+ visible=false;
+ assert.equal((await get('/notes/'+note.slug+'/')).status,404);
+ assert.doesNotMatch(await (await get('/tags/ai/feed.xml')).text(),/fixture-notes/);
+ console.log('Offline production Worker passed live-list bindings, legacy details, RSS, sitemap, draft and owner gates');
+}finally{await m.dispose();}

@@ -7,15 +7,18 @@ import { restoredFragment } from '../lib/original-links.mjs';
 import { bookmarkCard, noteCard, relatedNote, pianoPlayback } from '../lib/public-presentation.mjs';
 import { esc, headers, infoPages, pageSize, route, rss } from '../lib/routes.mjs';
 
-const state = route(Astro.url);
-for (const [key,value] of Object.entries(headers)) Astro.response.headers.set(key,value);
-if (!['GET','HEAD'].includes(Astro.request.method)) return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
-const go = (location:string,status=301)=>new Response(null,{status,headers:{...headers,location}});
+const production=import.meta.env.BLOG_RELEASE_TARGET==='production';
+const live=production?Astro.locals.productionData:undefined;
+const state = live?.articleSitemap?{sitemap:true}:route(Astro.url);
+const responseHeaders=production?{'cache-control':'no-cache'}:headers;
+for (const [key,value] of Object.entries(responseHeaders)) Astro.response.headers.set(key,value);
+if (!['GET','HEAD'].includes(Astro.request.method)) return new Response(null,{status:405,headers:{...responseHeaders,allow:'GET, HEAD'}});
+const go = (location:string,status=301)=>new Response(null,{status,headers:{...responseHeaders,location}});
 if (state.redirect) return go(state.redirect);
 let {status} = state;
 const wantsCards=!state.feed&&!state.info&&!state.sitemap&&!state.index&&!state.slug&&state.oldId===undefined&&!state.oldArticle&&state.kind!=='blogs';
-const edited=status||state.info?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url,false,'web',wantsCards);
-const rows = status||state.info ? [] : [...edited,...await index()];
+const edited=production||status||state.info?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url,false,'web',wantsCards);
+const rows = status||state.info ? [] : live?.rows??(production?(await index()).filter(x=>x.kind==='blogs'):[...edited,...await index()]);
 const kind = state.kind || undefined;
 const label = kind ? labels[kind] : '文章與隨筆';
 const topic = state.tag;
@@ -42,15 +45,16 @@ if (state.slug) {
   }
 }
 const itemsKind = rows.filter(x=>kind?x.kind===kind:x.kind!=='bookmarks');
-const topics = [...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])].sort();
+const topics = live?.categoryDefs?.map(t=>t.id)??[...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])].sort();
 if(topic && !topics.includes(topic)) status=404;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const filters=bookmarkFilters(Astro.url.searchParams);
 const bookmarks=kind==='bookmarks';
 const selected=select(rows,kind,topic,q);
-const items=bookmarks?orderBookmarks(selected,filters):selected;
+const items=live?.categoryDefs?itemsKind:bookmarks?orderBookmarks(selected,filters):selected;
+const itemTotal=live?.categoryDefs?live.total:items.length;
 const page=state.page??1, size=pageSize;
-if(!Number.isSafeInteger(page)||page<1||(page>1&&(page-1)*size>=items.length)) status??=404;
+if(!Number.isSafeInteger(page)||page<1||(page>1&&(page-1)*size>=itemTotal)) status??=404;
 const path = Astro.url.pathname;
 if(!status && state.index) return Response.json({version:1,items:items.map(r=>({...r,kind:'blog',url:Astro.url.origin+entryUrl(r)}))},{headers});
 if(!status && state.sitemap){
@@ -58,9 +62,9 @@ if(!status && state.sitemap){
   const staticPaths=kind?['/'+kind+'/']:['/','/blogs/','/notes/','/bookmarks/','/projects/',...Array.from(infoPages.keys(),p=>'/'+p+'/')];
   const loc=(path:string,date?:string)=>'<url><loc>'+esc(Astro.url.origin+path)+'</loc>'+(date?'<lastmod>'+esc(date.slice(0,10))+'</lastmod>':'')+'</url>';
   const list=staticPaths.map(p=>loc(p)).join('')+all.map(r=>loc(entryUrl(r),r.date)).join('');
-  return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...headers,'content-type':'application/xml; charset=utf-8'}});
+  return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...responseHeaders,'content-type':'application/xml; charset=utf-8'}});
 }
-const categoryDefs=bookmarks&&!status&&!state.slug&&(!state.feed||topic)?(await asset('api-bookmark-tags.json')||[]):[];
+const categoryDefs=live?.categoryDefs??(bookmarks&&!status&&!state.slug&&(!state.feed||topic)?(await asset('api-bookmark-tags.json')||[]):[]);
 const categoryNames=new Map(categoryDefs.map(t=>[t.id,t.name_zh||t.name]));
 function categoryName(tag:string){return categoryNames.get(tag)||topicNames[tag]||tag;}
 const feedScope=topic?categoryName(topic)+' · '+label:'所有'+label;
@@ -72,7 +76,7 @@ if(!status && state.feed){
   const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true,'rss'):[]).map(r=>[r.id,r.body]));
   const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
   const feedPath='/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
-  return new Response(rss(withBodies,Astro.url.origin,feedPath,feedScope),{headers:{...headers,'content-type':'application/rss+xml; charset=utf-8'}});
+  return new Response(rss(withBodies,Astro.url.origin,feedPath,feedScope),{headers:{...responseHeaders,'content-type':'application/rss+xml; charset=utf-8'}});
 }
 const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
 const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedContent(Astro.url,true)).find(e=>e.id===row.id)||null:await detail(row.kind,row.slug)):null;
@@ -96,13 +100,15 @@ const topicBase=(kind?'/'+kind:'')+'/tags/';
 const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
 const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
 const categoryCounts=!status&&!state.info&&!state.slug
-  ? categoryCountsFor(await asset('category-counts.json'),edited,kind)
+  ? live?.categoryDefs?new Map(live.categoryDefs.map(t=>[t.id,t.count]))
+    : production?new Map(topics.map(t=>[t,itemsKind.filter(r=>r.tags.includes(t)).length]))
+    : categoryCountsFor(await asset('category-counts.json'),edited,kind)
   : new Map();
-const listRows=items.slice((page-1)*size,page*size);
-const defaultBookmarkPage=wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
+const listRows=live?.categoryDefs?items:items.slice((page-1)*size,page*size);
+const defaultBookmarkPage=!production&&wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
   &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
 const packedCards=defaultBookmarkPage?await asset('presentation/bookmark-first-page.json'):null;
-const archivedCards=wantsCards&&!status?await Promise.all(listRows.map(r=>!r.edited&&r.kind!=='blogs'
+const archivedCards=!production&&wantsCards&&!status?await Promise.all(listRows.map(r=>!r.edited&&r.kind!=='blogs'
   ?packedCards?.[r.slug]||asset('presentation/'+r.kind+'/'+r.slug+'.json'):null)):[];
 const stagedNotes=edited.filter(r=>r.kind==='notes'&&r.cardSource).map(r=>r.cardSource);
 const stageBookmarks=new Map(edited.filter(r=>r.kind==='bookmarks'&&r.cardSource).map(r=>[r.id,r.cardSource]));
@@ -115,6 +121,7 @@ function visibleCard(r,idx){
     return noteCard(w,Astro.url.origin,b?bookmarkCard(b,categoryDefs,'',false):'');
   }
   if(r.kind==='bookmarks'&&w.url){
+    if(r.production)return bookmarkCard(w,categoryDefs,typeof w.related_notes_html==='string'?w.related_notes_html:'');
     const references=stagedNotes.filter(n=>n.bookmark_id===r.id).map(n=>relatedNote(n,Astro.url.origin)).join('');
     return bookmarkCard(w,categoryDefs,references);
   }
@@ -130,7 +137,7 @@ const detailClass=kind==='notes'?'reading legacy-reading note-detail':kind==='bo
 function publicEntryMarker(r){
   if(!r||!['notes','bookmarks'].includes(r.kind)||!r.id)return {};
   return {'data-blog-entry':'','data-kind':r.kind,'data-id':r.id,
-    'data-slug':r.slug,'data-staged':r.edited?'true':'false'};
+    'data-slug':r.slug,'data-staged':r.edited||r.production?'true':'false'};
 }
 ---
 <StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
@@ -184,7 +191,7 @@ function publicEntryMarker(r){
           <nav class="pagination" aria-label="分頁">
             {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}
             <span>第 {page} 頁</span>
-            {page*size<items.length?<a href={pageUrl(page+1)}>下一頁</a>:<span></span>}
+            {page*size<itemTotal?<a href={pageUrl(page+1)}>下一頁</a>:<span></span>}
           </nav>
         </>:<div class="tag-row">{topics.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
       </div>

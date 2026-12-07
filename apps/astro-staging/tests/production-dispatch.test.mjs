@@ -6,7 +6,7 @@ const get=async(path,env={})=>productionDispatch(new Request(origin+path),env,as
  index:async()=>[{kind:'blogs',slug:'article',guid:'stable',title:'An article',date:'2026-12-05T00:00:00Z',tags:['ai']}],
  asset:async()=>({}),topicNames:{ai:'AI'},
 }),async()=>new Response('offline authored HTML'));
-test('HTML with unresolved production data must not silently show staging snapshots',async()=>{
+test('HTML without production bindings must not silently show staging snapshots',async()=>{
  assert.equal((await get('/')).status,503);
  assert.equal((await get('/notes/')).status,503);
  assert.equal((await get('/bookmarks/')).status,503);
@@ -23,4 +23,42 @@ test('feed routes use production data, keep direct legacy redirects, and fail sa
  assert.equal(legacy.status,301);
  assert.equal(legacy.headers.get('location'),'/tags/ai/feed.xml');
  assert.equal((await get('/feed.xml')).status,503);
+});
+test('production lists use one bounded live page with filters and no request credentials',async()=>{
+ const logs=[];
+ const note={id:'20261206-abc123',slug:'new-note',title:'New live note',status:'published',tags:['ai'],created_at:'2026-12-06T00:00:00Z'};
+ const bookmark={id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',slug:'new-bookmark',status:3,title:'New live bookmark',tags:['ai'],status_at:'2026-12-06'};
+ const make=(collection)=>({fetch:async req=>{
+  logs.push(req);
+  const u=new URL(req.url);
+  if(u.pathname.endsWith('/tags'))return Response.json([{id:'ai',name:'AI',name_zh:'人工智慧',count:40}]);
+  const page=Number(u.searchParams.get('page'));
+  return Response.json({items:collection==='notes'?[note]:[bookmark],page,pages:collection==='notes'?1:2,total:collection==='notes'?1:40});
+ }});
+ const env={NOTES_LIVE:make('notes'),BOOKMARKS_LIVE:make('bookmarks')};
+ const catalog=async()=>({index:async()=>[{kind:'blogs',slug:'keep-article'},{kind:'notes',slug:'do-not-serve-test-snapshot'}]});
+ const render=async()=>new Response('rendered');
+ let data;
+ const params={setData:d=>{data=d;}};
+ assert.equal((await productionDispatch(new Request(origin+'/',{headers:{Cookie:'priv'}}),env,catalog,render,params)).status,200);
+ assert.deepEqual(data.rows.map(x=>x.slug),['keep-article','new-note']);
+ const path='/bookmarks/tags/ai/page/2/?sort=title&q=report&to=2026-12-06';
+ assert.equal((await productionDispatch(new Request(origin+path),env,catalog,render,params)).status,200);
+ assert.deepEqual(data.rows.map(x=>x.slug),['new-bookmark']);
+ assert.equal(data.page,2);
+ assert.equal(data.total,40);
+ assert.equal(logs.length,3);
+ assert.ok(logs.every(r=>r.headers.get('Cookie')===null));
+ assert.equal(new URL(logs[2].url).searchParams.get('page'),'2');
+ assert.equal(new URL(logs[2].url).searchParams.get('to'),'2026-12-06');
+ assert.equal(new URL(logs[2].url).searchParams.get('sort'),'title');
+ assert.equal(new URL(logs[2].url).searchParams.get('q'),'report');
+});
+test('legacy id resolution preserves existing canonical URL and drafts remain private',async()=>{
+ const BOOKMARKS_LIVE={fetch:async req=>new Response(null,{status:308,headers:{Location:origin+'/bookmarks/existing-slug/'}})};
+ const r=await get('/bookmarks/view/?id=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',{BOOKMARKS_LIVE});
+ assert.equal(r.status,308);
+ assert.equal(r.headers.get('Location'),'/bookmarks/existing-slug/');
+ assert.equal((await get('/_astro-production-cache/v1/bookmarks/api/')).status,404);
+ assert.match(await (await get('/sitemap.xml')).text(),/articles-sitemap\.xml/);
 });

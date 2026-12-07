@@ -28,10 +28,10 @@ export function cutoverRoute(path){
   try{ clean=decodeURIComponent(path); }catch{return 'reject';}
   if(!clean.startsWith('/')||clean.startsWith('//')||/[\\\x00-\x20]/.test(clean)||clean.split('/').some(x=>x==='.'||x==='..'))return 'reject';
   if(/^\/(?:drafts?)(?:\/|$)/i.test(clean))return 'private-drafts';
-  if(/^\/(?:_staging-admin|_astro-stage-cache|staging-copy)(?:\/|$)/i.test(clean))return 'reject';
+  if(/^\/(?:_staging-admin|_astro-stage-cache|_astro-production-cache|staging-copy)(?:\/|$)/i.test(clean))return 'reject';
   if(/^\/notes\/(?:api|editor)(?:\/|$)/.test(clean))return 'notes-worker';
   if(/^\/bookmarks\/math\/v1(?:\/|$)/.test(clean))return 'rss-math-worker';
   if(/^\/bookmarks\/(?:admin|api)(?:\/|$)/.test(clean))return 'bookmarks-worker';
-  if(/^\/(?:blog-assets|blog-media|notes-shell|bookmarks-shell)(?:\/|$)/.test(clean))return 'existing-origin';
+  if(/^\/(?:blog-assets|blog-media|notes-shell|bookmarks-shell|shared\/math-v1|static|_next)(?:\/|$)/.test(clean))return 'existing-origin';
   return 'astro';
 }
