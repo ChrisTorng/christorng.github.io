@@ -52,62 +52,7 @@ for(const option of document.querySelectorAll('[name="site-theme"]'))option.addE
 });
 theme();
 
-const dialog=document.querySelector('#site-search');
-const input=document.querySelector('#global-query');
-const status=document.querySelector('#global-results-status');
-const results=document.querySelector('#global-results');
-let items, pending, generation=0;
-async function readIndex(){
-  if(items)return items;
-  if(!pending)pending=fetch('/search.json',{credentials:'same-origin'}).then(r=>{
-    if(!r.ok)throw Error('search unavailable');
-    return r.json();
-  }).then(v=>items=Array.isArray(v)?v:[]).catch(e=>{pending=null;throw e;});
-  return pending;
-}
-async function showResults(){
-  const current=++generation,q=input.value.trim().toLowerCase();
-  results.replaceChildren();
-  if(!q){status.textContent='請輸入關鍵字';return;}
-  status.textContent='搜尋中…';
-  try{
-    const list=await readIndex();
-    if(current!==generation)return;
-    const tokens=q.split(/\s+/);
-    const found=list.filter(r=>/^[a-z0-9-]{1,150}$/.test(r.slug)&&tokens.every(x=>[r.title,r.slug,r.summary,...(r.tags||[])].join(' ').toLowerCase().includes(x))).slice(0,12);
-    for(const row of found){
-      const li=document.createElement('li'),link=document.createElement('a');
-      link.href='/blogs/'+row.slug+'/';link.textContent=row.title;li.append(link);results.append(li);
-    }
-    status.textContent=found.length?'找到 '+found.length+' 篇文章':'沒有符合的文章';
-  }catch{
-    if(current!==generation)return;
-    status.textContent='搜尋暫時無法使用。可改用文章列表。';
-    const li=document.createElement('li'),link=document.createElement('a');
-    link.href='/blogs/?q='+encodeURIComponent(input.value);link.textContent='前往文章搜尋';li.append(link);results.append(li);
-  }
-}
-function openSearch(event){
-  if(typeof dialog?.showModal!=='function')return;
-  event?.preventDefault();
-  if(!dialog.open)dialog.showModal();
-  input.focus();input.select();
-}
-// The header link works without JS and uses the combined article/note search.
-input?.addEventListener('input',showResults);
-dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&dialog?.open){e.preventDefault();dialog.close();return;}
-  // Do not intercept browser-reserved Ctrl+K.
-  if(dialog?.open&&['ArrowDown','ArrowUp'].includes(e.key)){
-    const links=[...results.querySelectorAll('a')];
-    if(!links.length)return;
-    e.preventDefault();
-    const cur=links.indexOf(document.activeElement),step=e.key==='ArrowDown'?1:-1;
-    links[(cur+step+links.length)%links.length].focus();
-  }
-  if(e.key==='Escape')document.querySelector('[data-theme-menu]')?.removeAttribute('open');
-});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('[data-theme-menu]')?.removeAttribute('open');});
 
 const scrollTools=document.querySelector('.original-scroll-tools');
 if(scrollTools){

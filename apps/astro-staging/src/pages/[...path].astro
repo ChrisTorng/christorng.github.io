@@ -154,7 +154,7 @@ function publicEntryMarker(r){
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
-    liveItem ? <article data-render="ssr" class="reading legacy-reading live-detail"><Fragment set:html={restoredFragment(formatContentDates(liveItem.html),pageLabel)} /></article> :
+    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(liveItem.html),pageLabel)} /></article> :
     item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(item.body,kind==='notes'?row.date:undefined),pageLabel)} />
       <nav aria-label="上一篇或下一篇" class="reading-nav">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}

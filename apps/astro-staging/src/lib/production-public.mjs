@@ -77,10 +77,10 @@ export async function productionList(env,request,state,{index},cache){
  const notes=kind==='blogs'?[]:await allNotes(env,cache);
  const rows=[...articles,...notes];
  const q=(u.searchParams.get('q')||'').trim().slice(0,100).toLocaleLowerCase();
- const visible=rows.filter(x=>(!state.tag||x.tags.includes(state.tag))&&
+ const matched=rows.filter(x=>(!state.tag||x.tags.includes(state.tag))&&
    (!q||[x.title,x.summary,x.searchText,...x.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q))))
-   .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.slug.localeCompare(b.slug))
-   .slice((requested-1)*20,requested*20);
+   .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.slug.localeCompare(b.slug));
+ const visible=matched.slice((requested-1)*20,requested*20);
  const ids=[...new Set(visible.filter(x=>x.kind==='notes').map(x=>x.cardSource.bookmark_id))]
    .filter(x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x));
  const byId=new Map();
