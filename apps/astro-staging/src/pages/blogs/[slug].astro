@@ -1,4 +1,5 @@
 ---
+import { dateMarkup } from '../../lib/display-date.mjs';
 import { restoredFragment } from '../../lib/original-links.mjs';
 import StageLayout from '../../layouts/StageLayout.astro';
 import articles from '../../generated/articles.json';
@@ -10,7 +11,7 @@ const { article, older, newer } = Astro.props;
 ---
 <StageLayout title={article.title} path={'/blogs/'+article.slug+'/'}>
   <article data-render="static" class="reading">
-    <time datetime={article.date}>{article.date.slice(0,10)}</time>
+    <Fragment set:html={dateMarkup(article.date)} />
     <p class="tag-row">{article.tags.map(t=><a class="tag" href={'/blogs/tags/'+t+'/'}>#{t}</a>)}</p>
     <Fragment set:html={restoredFragment(article.body,article.title)} />
   </article>

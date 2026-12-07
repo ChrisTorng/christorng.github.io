@@ -62,6 +62,32 @@ try {
         assert.ok(await page.locator('.category-panel small').count()>10);
         assert.ok(await page.locator('.legacy-list h2 a[href^="/bookmarks/"]').count()>=20);
       }
+      const dates=await page.locator('main time').allTextContents();
+      assert.ok(dates.every(date=>/^\d{4}\/[1-9]\d?\/[1-9]\d?$/.test(date)),route+' date format');
+      if(['/','/blogs/','/notes/','/bookmarks/'].includes(route)){
+        const desktop=page.locator('.desktop-topics');
+        const mobile=page.locator('.mobile-topics');
+        assert.equal(await desktop.isVisible(),spec.width>690);
+        assert.equal(await mobile.isVisible(),spec.width<=690);
+        const counts=(await desktop.locator('a:not(:first-child) small').allTextContents()).map(Number);
+        assert.deepEqual(counts,[...counts].sort((a,b)=>b-a));
+      }
+      if(route==='/notes/'||route==='/bookmarks/'){
+        const image=page.locator('.legacy-list a[aria-label="開啟原始文章"] img').first();
+        const dimensions=await image.evaluate(img=>{
+          const link=img.parentElement, card=link.parentElement;
+          return {image:img.getBoundingClientRect().width,card:card.getBoundingClientRect().width,
+            float:getComputedStyle(link).cssFloat,maxHeight:getComputedStyle(img).maxHeight};
+        });
+        assert.equal(dimensions.maxHeight,'none');
+        if(spec.width<=690) {
+          assert.equal(dimensions.image,dimensions.card);
+          assert.equal(dimensions.float,'none');
+        } else {
+          assert.ok(dimensions.image>176);
+          assert.equal(dimensions.float,'right');
+        }
+      }
       const feedScope={'/':['所有文章與隨筆 RSS','/feed.xml'],'/blogs/':['所有文章 RSS','/blogs/feed.xml'],'/notes/':['所有隨筆 RSS','/notes/feed.xml'],'/bookmarks/':['所有書籤 RSS','/bookmarks/feed.xml'],'/tags/ai/':['AI · 文章與隨筆 RSS','/tags/ai/feed.xml']}[route];
       if(feedScope){
         assert.equal(await page.locator('.list-summary').count(),0);
@@ -120,6 +146,22 @@ try {
     await page.locator('.search-panel button').click();
     await page.waitForURL(u=>u.searchParams.get('q')==='Linux');
     assert.equal(await page.locator('.search-query input').inputValue(),'Linux');
+    if(spec.width<=690){
+      await page.goto(origin+'/bookmarks/?from=2026-12-2');
+      assert.equal(await page.locator('#from').inputValue(),'2026/12/2');
+      const mobile=page.locator('.mobile-topics'), options=mobile.locator('.mobile-topic-options');
+      assert.equal(await options.isVisible(),false);
+      await mobile.locator('summary').click();
+      assert.equal(await options.isVisible(),true);
+      const selection=options.locator('a').first();
+      const href=await selection.getAttribute('href');
+      await selection.click();
+      assert.equal(new URL(page.url()).pathname,new URL(href,origin).pathname);
+      assert.equal(new URL(page.url()).searchParams.get('from'),'2026-12-02');
+      assert.equal(await mobile.locator('.mobile-topic-links a').count(),2);
+      assert.equal(await mobile.locator('.mobile-topic-links a[aria-current]').getAttribute('href'),href);
+      assert.equal(await options.isVisible(),false);
+    }
     await context.close();
   }
   // Test the shell interactions separately without submitting to Kit or Giscus.
@@ -188,6 +230,45 @@ try {
   assert.equal(await page.locator('main [data-blog-admin-section-links] a[href="/notes/editor/"]').count(),1);
   assert.equal(await page.locator('main [data-blog-admin-entry-link] a[href^="/staging-copy/"]').count(),4);
   assert.equal(probes,0);
+  const timestamp=page.locator('.legacy-list time[data-date-tooltip]').first();
+  await timestamp.hover();
+  const tooltip=page.getByRole('tooltip');
+  await tooltip.waitFor();
+  assert.match(await tooltip.textContent(),/^\d{4}\/\d+\/\d+ \d{2}:\d{2}:\d{2}（台灣時間）$/);
+  await page.keyboard.press('Escape');
+  await tooltip.waitFor({state:'hidden'});
+  await page.goto(origin+'/bookmarks/');
+  const dateField=page.locator('#from');
+  const datePicker=page.getByLabel('起日日曆',{exact:true});
+  await datePicker.waitFor();
+  await datePicker.evaluate(picker=>{
+    picker.value='2026-12-02';
+    picker.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  assert.equal(await dateField.inputValue(),'2026/12/2');
+  await dateField.fill('2026/12/3');
+  assert.equal(await datePicker.inputValue(),'2026-12-03');
+  await page.locator('.search-panel button').click();
+  await page.waitForURL(url=>url.searchParams.get('from')==='2026/12/3');
+  assert.equal(await dateField.inputValue(),'2026/12/3');
+  assert.equal(await page.locator('.legacy-list .legacy-card>div:first-child time[data-date-tooltip]').count(),0);
+
+  const touch=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:900}});
+  await touch.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  const phone=await touch.newPage();
+  await phone.goto(origin+'/notes/');
+  const date=phone.locator('.legacy-list time[data-date-tooltip]').first();
+  await date.scrollIntoViewIfNeeded();
+  const box=await date.boundingBox();
+  const cdp=await touch.newCDPSession(phone);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
+  const phoneTooltip=phone.getByRole('tooltip');
+  await phoneTooltip.waitFor();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await phoneTooltip.isVisible(),true);
+  await phone.locator('h1').tap();
+  await phoneTooltip.waitFor({state:'hidden'});
+  await touch.close();
   await ui.close();
   console.log('Astro visual shell: styled desktop/mobile layouts, inline CSS, logo, dark mode, no overflow and native search with JavaScript disabled passed.');
 }finally{await browser.close();}
