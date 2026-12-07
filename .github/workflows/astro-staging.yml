@@ -100,3 +100,46 @@ jobs:
           path: apps/astro-staging/dist
           if-no-files-found: error
           retention-days: 7
+
+  publish-staging:
+    # Publish only the tested integration artifact, never production.
+    needs: isolate-and-test
+    if: github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/astro-staging
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify staging deployment credentials are configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BLOG_STAGING_OWNER: ${{ secrets.BLOG_STAGING_OWNER || vars.BLOG_STAGING_OWNER }}
+        shell: bash
+        run: |
+          missing=0
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID BLOG_STAGING_OWNER; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing staging deployment configuration: $key"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: actions/download-artifact@v4
+        with:
+          name: astro-staging-public
+          path: apps/astro-staging/dist
+      - name: Deploy verified build to protected staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BLOG_STAGING_OWNER: ${{ secrets.BLOG_STAGING_OWNER || vars.BLOG_STAGING_OWNER }}
+        run: node scripts/deploy-staging.mjs
