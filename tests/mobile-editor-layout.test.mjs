@@ -40,3 +40,10 @@ test('desktop split view remains a two-column constrained workspace', () => {
   assert.match(desktop, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/)
   assert.match(desktop, /\.preview-pane \.prose \{[\s\S]*?overflow: auto;/)
 })
+
+test('standalone notes editor has no template characters after the HTML document', () => {
+  const html = readFileSync(new URL('../public/notes/editor/index.html', import.meta.url), 'utf8')
+  const close = /<\/body>\s*<\/html>/i.exec(html)
+  assert.ok(close, 'Editor document must close its body and html')
+  assert.equal(html.slice(close.index + close[0].length).trim(), '')
+})
