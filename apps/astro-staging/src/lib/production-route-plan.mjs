@@ -15,8 +15,10 @@ const move={
  '/bookmarks/feed.xml*':'blog-bookmarks',
 };
 const owner={
- '/notes/editor*':'blog-notes',
- '/bookmarks/admin*':'blog-bookmarks',
+ '/notes/editor':'blog-notes',
+ '/notes/editor/*':'blog-notes',
+ '/bookmarks/admin':'blog-bookmarks',
+ '/bookmarks/admin/*':'blog-bookmarks',
 };
 const draft=['/draft','/draft/*','/drafts','/drafts/*'];
 
