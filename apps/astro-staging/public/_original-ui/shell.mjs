@@ -93,12 +93,12 @@ function openSearch(event){
   if(!dialog.open)dialog.showModal();
   input.focus();input.select();
 }
-document.querySelector('[data-open-search]')?.addEventListener('click',openSearch);
+// The header link works without JS and uses the combined article/note search.
 input?.addEventListener('input',showResults);
 dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&dialog?.open){e.preventDefault();dialog.close();return;}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')openSearch(e);
+  // Do not intercept browser-reserved Ctrl+K.
   if(dialog?.open&&['ArrowDown','ArrowUp'].includes(e.key)){
     const links=[...results.querySelectorAll('a')];
     if(!links.length)return;

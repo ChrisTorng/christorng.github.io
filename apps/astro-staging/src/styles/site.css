@@ -18,7 +18,7 @@ img,video,audio{max-width:100%}img,video{height:auto}img{object-fit:contain}
 .skip{position:absolute;left:1rem;top:-10rem;z-index:2;background:var(--surface);padding:.5rem 1rem}.skip:focus{top:1rem}
 .site-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:1.65rem;border-bottom:1px solid var(--line)}
 .site{display:inline-flex;min-width:0;align-items:center;gap:.6rem;color:var(--ink);font-size:clamp(1.03rem,2.5vw,1.5rem);font-weight:780;line-height:1.2;text-decoration:none;letter-spacing:-.02em}
-.site img{width:44px;height:44px;flex:none}.site strong{color:var(--accent)}
+.site img{width:44px;height:44px;flex:none}.site strong{color:inherit}
 .site-title{display:flex;flex-wrap:wrap;gap:0 .25em;min-width:0}.site-title>span,.site-title>strong{white-space:nowrap;overflow-wrap:normal}
 .primary-nav{display:flex;gap:.2rem .45rem;flex-wrap:wrap;align-items:center}
 .primary-nav a{color:var(--muted);font-weight:640;text-decoration:none;padding:.42rem .55rem;border-radius:.45rem;white-space:nowrap}
@@ -46,7 +46,7 @@ button:hover{background:#164690}
 .story-list>li{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:1rem;padding:1.55rem 0;border-bottom:1px solid var(--line)}
 .story-meta{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .story-kind{border-radius:.4rem;padding:.04rem .42rem;background:var(--subtle);color:var(--muted);font-weight:650;font-size:.76rem}
-.story-list h2{margin:0 0 .35rem;font-weight:800}.story-list h2 a{color:var(--ink);text-decoration:none}.story-list h2 a:hover{color:var(--link);text-decoration:underline}
+.story-list h2{margin:0 0 .35rem;font-weight:800}.story-list h2 a{color:var(--link);text-decoration:none}.story-list h2 a:hover{color:var(--link);text-decoration:underline}
 .story-list p{color:var(--muted);margin:.35rem 0 .62rem}
 .tag-row{display:flex;gap:.4rem;flex-wrap:wrap;margin:.45rem 0}
 .tag{display:inline-flex;align-items:center;min-height:1.55rem;padding:.02rem .46rem;color:var(--link);border-radius:.4rem;background:var(--tag);font-size:.81rem;font-weight:650;text-decoration:none}
@@ -246,9 +246,12 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 
 
 .story-list>li[data-kind="notes"] .legacy-card>h2{font-size:clamp(1.25rem,2.8vw,1.72rem);line-height:1.3;font-weight:800;color:var(--ink)}
-.story-list>li[data-kind="notes"] .legacy-card>h2 a{color:inherit}
+.story-list>li[data-kind="notes"] .legacy-card>h2 a{color:var(--link)}
 .story-list>li[data-kind="notes"] .legacy-card>h2 a:hover{color:var(--link)}
 .rss-link{max-width:100%}.rss-link svg{flex:none}
 @media(max-width:42rem){.rss-link{float:none;display:flex;width:fit-content;margin:0 0 .45rem auto}}
 
 .note-detail>article>h1 a,.note-detail>article>div>h1 a{color:inherit}
+
+/* Live public detail uses the same content rules as the list, not the legacy shell. */
+.live-detail > section > nav{display:flex;justify-content:space-between;gap:1rem;margin:1rem 0;flex-wrap:wrap}.live-detail > section > div[data-blog-entry]{margin-block:1.2rem}.live-detail .legacy-reading h1 a{color:var(--link)}

@@ -2,6 +2,7 @@ import { productionOwnedRoute, publishedUpstream } from './production-upstream.m
 import { productionRss } from './production-rss.mjs';
 import { productionList, productionLegacyPage } from './production-public.mjs';
 import { route } from './routes.mjs';
+import { liveDetail } from './production-detail.mjs';
 
 const error=(code)=>new Response(null,{status:code,headers:{'Cache-Control':'private, no-store',...(code===503?{'Retry-After':'60'}:{})}});
 const scopeNames={'':'文章與隨筆',blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
@@ -49,7 +50,14 @@ export async function productionDispatch(request,env,catalog,next,{setData=()=>{
  }
  if(state.info||state.oldArticle||state.index||state.kind==='blogs')return next();
  if((state.kind==='notes'||state.kind==='bookmarks')&&(state.slug||state.oldId!==undefined||state.sitemap)){
-  return productionLegacyPage(env,request,state.kind,{idAlias:state.oldId!==undefined});
+  if(!state.slug||state.oldId!==undefined||state.sitemap)return productionLegacyPage(env,request,state.kind,{idAlias:state.oldId!==undefined});
+  const upstream=await productionLegacyPage(env,new Request(request.url,{method:'GET'}),state.kind);
+  if(upstream.status!==200)return upstream;
+  try{
+   const item=await liveDetail(upstream,state.kind);
+   setData({liveDetail:item});
+   return next();
+  }catch{return error(503);}
  }
  try{
   const data=await productionList(env,request,state,await catalog(),cache);

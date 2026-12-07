@@ -26,7 +26,7 @@ for(const x of await readdir(path.join(catalog,'details')))if(x!=='blogs')
 for(const folder of ['_staging-admin','staging-copy','draft','drafts'])
  await rm(path.join(client,folder),{recursive:true,force:true});
 await writeFile(path.join(client,'robots.txt'),'User-agent: *\nDisallow: /draft/\nDisallow: /drafts/\nDisallow: /notes/editor/\nDisallow: /bookmarks/admin/\nSitemap: https://christorng.idv.tw/sitemap.xml\n');
-await writeFile(path.join(client,'_headers'),'/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+await writeFile(path.join(client,'_headers'),'/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n/_original-ui/*.mjs\n  Content-Type: text/javascript; charset=utf-8\n  ! Content-Disposition\n/_original-ui/*.js\n  Content-Type: text/javascript; charset=utf-8\n  ! Content-Disposition\n/blogs/:slug/\n  Content-Type: text/html; charset=utf-8\n  ! Content-Disposition\n/blogs/:slug/index.html\n  Content-Type: text/html; charset=utf-8\n  ! Content-Disposition\n');
 await stat(path.join(server,'entry.mjs'));
 const out={
   name:'blog-astro-production',main:'entry.mjs',compatibility_date:config.compatibility_date,

@@ -81,9 +81,10 @@ if(!status && state.feed){
   const feedPath='/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
   return new Response(rss(withBodies,Astro.url.origin,feedPath,feedScope),{headers:{...responseHeaders,'content-type':'application/rss+xml; charset=utf-8'}});
 }
-const row = state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
+const liveItem=live?.liveDetail;
+const row = liveItem?null:state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
 const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedContent(Astro.url,true)).find(e=>e.id===row.id)||null:await detail(row.kind,row.slug)):null;
-if (state.slug && !item) status??=404;
+if (state.slug && !item && !liveItem) status??=404;
 if(status)Astro.response.status=status;
 const section=[kind,topic?'tags/'+topic:null].filter(Boolean).join('/');
 const parameters = new URLSearchParams();
@@ -94,7 +95,7 @@ if(bookmarks&&filters.to)parameters.set('to',filters.to);
 const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
-const itemTitle=item?.title;
+const itemTitle=liveItem?.title||item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
 const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
@@ -148,11 +149,12 @@ function publicEntryMarker(r){
 }
 ---
 <StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
-  hideTitle={item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
+  hideTitle={Boolean(liveItem)||item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
   subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
+    liveItem ? <article data-render="ssr" class="reading legacy-reading live-detail"><Fragment set:html={restoredFragment(formatContentDates(liveItem.html),pageLabel)} /></article> :
     item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(item.body,kind==='notes'?row.date:undefined),pageLabel)} />
       <nav aria-label="上一篇或下一篇" class="reading-nav">
         {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}

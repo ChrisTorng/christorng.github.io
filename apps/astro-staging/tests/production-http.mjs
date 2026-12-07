@@ -34,7 +34,7 @@ const make=(kind)=>async req=>{
  }
  if(p.endsWith('/view/')&&visible)
   return new MockResponse(null,{status:308,headers:{Location:origin+'/'+kind+'/'+row.slug+'/'}});
- if(p.endsWith('/'+row.slug+'/')&&visible)return new MockResponse('<h1>'+row.title+'</h1>',{headers:{'Content-Type':'text/html'}});
+ if(p.endsWith('/'+row.slug+'/')&&visible)return new MockResponse('<html><head><title>'+row.title+' | ChrisTorng 學習天地</title></head><body><div id="notes-content"><section><div data-blog-entry data-kind="'+kind+'" data-id="'+row.id+'"><h1>'+row.title+'</h1></div></section></div></body></html>',{headers:{'Content-Type':'text/html'}});
  return new MockResponse(null,{status:404});
 };
 const block=()=>{throw Error('Network disabled in the offline production rehearsal');};
@@ -63,7 +63,9 @@ try{
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
  assert.equal(counts.bookmarks,1);
  const notes=await get('/notes/');assert.equal(notes.status,200);assert.match(await notes.text(),/Live note fixture/);
- assert.equal((await get('/notes/'+note.slug+'/')).status,200);
+ for(const [kind,row] of [['notes',note],['bookmarks',bookmark]]){
+  const page=await get('/'+kind+'/'+row.slug+'/');assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);const html=await page.text();assert.match(html,/site-shell-css/);assert.match(html,/live-detail/);assert.ok(html.includes(row.title));assert.doesNotMatch(html,/id="notes-content"/);
+ }
  assert.equal((await get('/bookmarks/view/?id='+bookmark.id)).status,308);
  for(const p of ['/notes/editor/','/bookmarks/admin/quick/','/draft/','/drafts/private-slug/'])
   assert.equal((await get(p)).status,302,p);
