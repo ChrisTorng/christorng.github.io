@@ -59,6 +59,7 @@ try{
  const root=await get('/');assert.equal(root.status,200);const rendered=await root.text();
  assert.match(rendered,/Live note fixture/);assert.match(rendered,/Embedded live bookmark fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
+ const projects=await get('/projects/');assert.equal(projects.status,200);assert.equal(projects.headers.get('x-robots-tag'),null);assert.match(await projects.text(),/https:\/\/christorng\.idv\.tw\/projects\//);
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
  assert.equal(counts.bookmarks,1);
  const notes=await get('/notes/');assert.equal(notes.status,200);assert.match(await notes.text(),/Live note fixture/);

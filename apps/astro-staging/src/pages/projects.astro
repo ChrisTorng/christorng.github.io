@@ -2,7 +2,8 @@
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset } from '../lib/catalog.mjs';
 import { findProjects, makeProjectIndex } from '../lib/project-index.mjs';
-import { headers } from '../lib/routes.mjs';
+import { headers as stagingHeaders } from '../lib/routes.mjs';
+const headers=import.meta.env.BLOG_RELEASE_TARGET==='production'?{'cache-control':'no-cache'}:stagingHeaders;
 for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,value);
 if(!['GET','HEAD'].includes(Astro.request.method))return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
 const content=await asset('projects.json');
