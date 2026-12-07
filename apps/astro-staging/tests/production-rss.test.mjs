@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {productionRss,parsePublicFeed} from '../src/lib/production-rss.mjs';
+import {rss} from '../src/lib/routes.mjs';
+const origin='https://christorng.idv.tw';
+const note={kind:'notes',slug:'first-note',title:'新隨筆',guid:'stable-note',date:'2026-12-07T00:00:00Z',summary:'短摘要',body:'<p>A &amp; B</p>',permalink:false,tags:['ai']};
+const article={...note,kind:'blogs',slug:'old-article',guid:'stable-article',date:'2026-11-05T00:00:00Z'};
+
+test('live notes merge with static articles without changing item GUID, date, body',async()=>{
+ const calls=[];
+ const env={NOTES_LIVE:{fetch:async req=>{calls.push(req);return new Response(rss([note],origin,'/notes/feed.xml','Notes'),{headers:{'content-type':'application/rss+xml'}});}}};
+ const text=await productionRss(env,{kind:'',topic:'ai',label:'AI · 文章與隨筆',articles:[article]});
+ assert.equal(calls[0].url,origin+'/notes/feed.xml?tag=ai');
+ assert.ok(text.includes('<guid isPermaLink="false">stable-note</guid>'));
+ assert.ok(text.includes('<guid isPermaLink="false">stable-article</guid>'));
+ assert.ok(text.includes('Mon, 07 Dec 2026 00:00:00 GMT'));
+ assert.ok(text.includes('&lt;p&gt;A &amp;amp; B&lt;/p&gt;'));
+ assert.ok(text.includes('<link>'+origin+'/tags/ai/</link>'));
+ assert.equal(parsePublicFeed(rss([note],origin,'/notes/feed.xml','Notes'),'notes')[0].body,note.body);
+});
+test('wrong origins, drafts and unavailable dependencies fail closed',async()=>{
+ assert.throws(()=>parsePublicFeed(rss([note],'https://blog-staging.christorng.idv.tw','/notes/feed.xml','Notes'),'notes'));
+ assert.throws(()=>parsePublicFeed('<!DOCTYPE rss SYSTEM "https://example.net/test"><rss></rss>','notes'));
+ await assert.rejects(productionRss({},{kind:'notes',label:'隨筆'}),/not configured/);
+});
