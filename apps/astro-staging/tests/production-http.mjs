@@ -10,7 +10,7 @@ const conf=JSON.parse(await readFile(path.join(dist,'server','wrangler.productio
 assert.equal(conf.workers_dev,false);
 assert.equal(conf.preview_urls,false);
 assert.ok(!conf.d1_databases&&!conf.routes);
-const note={id:'20261207-fixture',slug:'local-production-fixture',title:'Live note fixture',markdown:'**Present**',status:'published',tags:['ai'],created_at:'2026-12-07T00:00:00Z'};
+const note={id:'20261207-fixture',slug:'local-production-fixture',title:'Live note fixture',markdown:'**Present**',status:'published',bookmark_id:'9a9a9a9a-9b9b-4c4c-8d8d-9e9e9e9e9e9e',tags:['ai'],created_at:'2026-12-07T00:00:00Z'};
 const bookmark={id:'9a9a9a9a-9b9b-4c4c-8d8d-9e9e9e9e9e9e',slug:'local-bookmark-fixture',title:'Live bookmark fixture',summary:'A useful bookmark',url:'https://example.net/valid',status:3,tags:['ai'],status_at:'2026-12-07'};
 let visible=true;
 const counts={notes:0,bookmarks:0};
@@ -26,6 +26,7 @@ const make=(kind)=>async req=>{
   counts[kind]++;
   return MockResponse.json({items:visible?[row]:[],page:Number(u.searchParams.get('page')||1),total:visible?1:0,pages:1});
  }
+ if(kind==='bookmarks'&&p==='/bookmarks/api/embed/'+bookmark.id)return new MockResponse('<div>Embedded live bookmark fixture</div>',{headers:{'Content-Type':'text/html'}});
  if(p.endsWith('sitemap.xml'))return new MockResponse('<urlset/>',{headers:{'Content-Type':'application/xml'}});
  if(p.endsWith('feed.xml')){
   const entries=visible?[{...row,kind,guid:'fixture-'+kind,date:note.created_at,permalink:false}]:[];
@@ -56,7 +57,7 @@ const m=new Miniflare(convertV4MiniflareOptions({
 try{
  const get=(p)=>m.dispatchFetch(origin+p,{redirect:'manual'});
  const root=await get('/');assert.equal(root.status,200);const rendered=await root.text();
- assert.match(rendered,/Live note fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
+ assert.match(rendered,/Live note fixture/);assert.match(rendered,/Embedded live bookmark fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
  assert.equal(counts.bookmarks,1);

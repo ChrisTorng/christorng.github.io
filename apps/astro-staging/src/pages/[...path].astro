@@ -118,7 +118,7 @@ function visibleCard(r,idx){
   if(!w)return '';
   if(r.kind==='notes'){
     const b=stageBookmarks.get(w.bookmark_id);
-    return noteCard(w,Astro.url.origin,b?bookmarkCard(b,categoryDefs,'',false):'');
+    return noteCard(w,Astro.url.origin,r.production?(live?.bookmarkEmbeds?.get(w.bookmark_id)||''):b?bookmarkCard(b,categoryDefs,'',false):'');
   }
   if(r.kind==='bookmarks'&&w.url){
     if(r.production)return bookmarkCard(w,categoryDefs,typeof w.related_notes_html==='string'?w.related_notes_html:'');

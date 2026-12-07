@@ -75,7 +75,39 @@ export async function productionList(env,request,state,{index},cache){
  // if it is present in the current bounded production listing.
  const articles=kind==='notes'?[]:(await index()).filter(x=>x.kind==='blogs');
  const notes=kind==='blogs'?[]:await allNotes(env,cache);
- return {rows:[...articles,...notes],page:requested};
+ const rows=[...articles,...notes];
+ const q=(u.searchParams.get('q')||'').trim().slice(0,100).toLocaleLowerCase();
+ const visible=rows.filter(x=>(!state.tag||x.tags.includes(state.tag))&&
+   (!q||[x.title,x.summary,x.searchText,...x.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q))))
+   .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.slug.localeCompare(b.slug))
+   .slice((requested-1)*20,requested*20);
+ const ids=[...new Set(visible.filter(x=>x.kind==='notes').map(x=>x.cardSource.bookmark_id))]
+   .filter(x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x));
+ const byId=new Map();
+ for(let n=0;n<ids.length;n+=4)await Promise.all(ids.slice(n,n+4).map(async id=>{
+   const embed=await publicBookmarkEmbed(env,id,cache);
+   if(embed)byId.set(id,embed);
+ }));
+ return {rows,page:requested,bookmarkEmbeds:byId};
+}
+
+async function publicBookmarkEmbed(env,id,cache){
+ if(!env.BOOKMARKS_LIVE?.fetch)return '';
+ const url=origin+'/bookmarks/api/embed/'+id+'?reading=0';
+ const key=new Request(origin+'/_astro-production-cache/v1/bookmarks/notes-embed/'+id);
+ try{
+  const hit=await cache?.match(key);
+  if(hit)return hit.text();
+ }catch{}
+ try {
+  const r=await env.BOOKMARKS_LIVE.fetch(new Request(url,{redirect:'manual',headers:{accept:'text/html'}}));
+  if(r.status!==200||!r.headers.get('Content-Type')?.startsWith('text/html'))return '';
+  const html=await r.text();
+  if(html.length>140_000)return '';
+  try{await cache?.put(key,new Response(html,{headers:{'Cache-Control':'public, max-age=30','Content-Type':'text/html; charset=utf-8'}}));}
+  catch{}
+  return html;
+ } catch {return '';}
 }
 
 function unavailable(code=503){return new Response(null,{status:code,headers:{'Cache-Control':'private, no-store'}});}
