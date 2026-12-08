@@ -42,6 +42,21 @@ const out={
   ],
 };
 assert.ok(!out.routes&&!out.d1_databases);
+// Preserve the separate, reviewed route cutover; never attach a catch-all to the Worker.
+const routeContract=JSON.parse(await readFile(new URL('../production-routes.json',import.meta.url),'utf8'));
+const routePatterns=routeContract.routes;
+const host='christorng.idv.tw';
+assert.equal(routeContract.zone,host);
+assert.equal(routeContract.worker,out.name);
+assert.equal(new Set(routePatterns).size,routePatterns.length);
+assert.ok(routePatterns.includes(host+'/')&&!routePatterns.includes(host+'/*'));
+assert.ok(routePatterns.every(p=>p.startsWith(host+'/')&&!p.startsWith(host+'/*')&&
+  (!p.includes('*')||p.endsWith('/*')||/\.(?:xml|json|txt|js)\*$/.test(p))), 'Overbroad production route');
+const matches=(url,p)=>p.endsWith('*')?url.startsWith(p.slice(0,-1)):url===p;
+for(const name of ['trinity','TampermonkeyScripts','blog-assets','blog-media','blog-notes','blog-bookmarks','draft-project','future-project'])
+  for(const suffix of ['','/','/index.html','/?q=1'])
+    assert.ok(!routePatterns.some(p=>matches(host+'/'+name+suffix,p)), 'GitHub Pages route intercepted: '+name);
+await writeFile(path.join(server,'routes.production.json'),JSON.stringify(routeContract,null,2)+'\n');
 await writeFile(path.join(server,'wrangler.production.json'),JSON.stringify(out,null,2)+'\n');
 await rm(path.join(server,'wrangler.json'));
 console.log('Packaged unrouted production candidate:',articles.length,'public articles, service bindings only');

@@ -1,0 +1,68 @@
+{
+  "zone": "christorng.idv.tw",
+  "worker": "blog-astro-production",
+  "routes": [
+    "christorng.idv.tw/",
+    "christorng.idv.tw/blog",
+    "christorng.idv.tw/blog/*",
+    "christorng.idv.tw/blogs",
+    "christorng.idv.tw/blogs/*",
+    "christorng.idv.tw/notes",
+    "christorng.idv.tw/notes/*",
+    "christorng.idv.tw/bookmarks",
+    "christorng.idv.tw/bookmarks/*",
+    "christorng.idv.tw/projects",
+    "christorng.idv.tw/projects/*",
+    "christorng.idv.tw/about",
+    "christorng.idv.tw/about/*",
+    "christorng.idv.tw/tags",
+    "christorng.idv.tw/tags/*",
+    "christorng.idv.tw/page",
+    "christorng.idv.tw/page/*",
+    "christorng.idv.tw/draft",
+    "christorng.idv.tw/draft/*",
+    "christorng.idv.tw/drafts",
+    "christorng.idv.tw/drafts/*",
+    "christorng.idv.tw/_astro/*",
+    "christorng.idv.tw/_original-ui/*",
+    "christorng.idv.tw/project-images/*",
+    "christorng.idv.tw/catalog/*",
+    "christorng.idv.tw/feed.xml*",
+    "christorng.idv.tw/sitemap.xml*",
+    "christorng.idv.tw/articles-sitemap.xml*",
+    "christorng.idv.tw/articles-index.json*",
+    "christorng.idv.tw/robots.txt*",
+    "christorng.idv.tw/blog-admin-links.user.js*",
+    "christorng.idv.tw/_staging-admin/*",
+    "christorng.idv.tw/_astro-production-cache/*",
+    "christorng.idv.tw/_astro-stage-cache/*",
+    "christorng.idv.tw/staging-copy/*",
+    "christorng.idv.tw/notes/all/feed.xml*",
+    "christorng.idv.tw/notes/feed.xml*",
+    "christorng.idv.tw/bookmarks/feed.xml*"
+  ],
+  "queryRedirects": [
+    {
+      "from": "/",
+      "to": "/page/1/",
+      "preserveQuery": true
+    },
+    {
+      "from": [
+        "/blog",
+        "/blogs",
+        "/notes",
+        "/bookmarks",
+        "/projects",
+        "/about",
+        "/tags",
+        "/page",
+        "/draft",
+        "/drafts"
+      ],
+      "to": "append-slash",
+      "preserveQuery": true
+    }
+  ],
+  "fallback": "existing GitHub Pages origin; never attach a whole-host wildcard or per-repository exclusions"
+}

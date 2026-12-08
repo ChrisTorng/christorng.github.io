@@ -1,0 +1,27 @@
+name: Audit production Pages routing
+on:
+  push:
+    branches: [integration]
+    paths:
+      - '.github/workflows/audit-pages-routing.yml'
+      - 'apps/astro-staging/production-routes.json'
+      - 'apps/astro-staging/scripts/audit-pages-routing.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect public GitHub Pages and Blog URLs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 apps/astro-staging/scripts/audit-pages-routing.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pages-routing-audit
+          path: pages-routing-audit.json
+          retention-days: 7
