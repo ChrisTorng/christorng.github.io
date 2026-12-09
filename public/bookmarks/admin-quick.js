@@ -7,6 +7,8 @@ const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
 const choices = [3,6,10];
 const initialSize = Number(new URLSearchParams(location.search).get('size'));
+let requestedBookmark=new URLSearchParams(location.search).get('id');
+if(!/^[0-9a-f-]{36}$/i.test(requestedBookmark||''))requestedBookmark=null;
 const state = {
  size:choices.includes(initialSize)?initialSize:3,
  recent:[], pending:[], deferred:[], tags:[], remaining:0, deferredRemaining:0,
@@ -65,9 +67,21 @@ async function request(path,method='GET',body,signal){
 // is deployed, use the existing paged admin API to obtain the oldest 20 items.
 async function quickWindow(size){
  const data=await request('/quick?size='+size);
- if(data.pending_order==='oldest')return data;
- const oldest=await request('/?filter=pending&sort=old&page=1');
- return {...data,deferred:data.deferred||[],deferredRemaining:data.deferredRemaining||0,pending:oldest.items,remaining:oldest.total};
+ let result=data;
+ if(data.pending_order!=='oldest'){
+  const oldest=await request('/?filter=pending&sort=old&page=1');
+  result={...data,deferred:data.deferred||[],deferredRemaining:data.deferredRemaining||0,pending:oldest.items,remaining:oldest.total};
+ }
+ if(requestedBookmark){
+  const target=await request('/'+encodeURIComponent(requestedBookmark));
+  if(target){
+   for(const key of ['recent','pending','deferred'])result[key]=(result[key]||[]).filter(x=>x.id!==target.id);
+   if(target.status===5)result.deferred.unshift(target);
+   else if(target.status>=2)result.recent.push(target);
+   else result.pending.unshift(target);
+  }
+ }
+ return result;
 }
 function queueWrite(id,action){
  const earlier=state.writes.get(id)||Promise.resolve();
@@ -219,7 +233,12 @@ function render({focus=false,preserveId=null}={}){
   '<div class="quick-section-label pending-label"><span>待處理 '+state.remaining.toLocaleString('zh-TW')+' 筆</span>'+lastLabel+'</div>'+
   (pending.length?pending.map((b,i)=>card(b,'pending',i===0)).join(''):
    '<p class="empty">'+(state.remaining?'正在載入待處理書籤…':'目前已全部處理完成。')+'</p>');
- if(focus){focusNext();return;}
+ if(focus){
+  const target=requestedBookmark&&findCard(requestedBookmark);
+  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});}
+  else focusNext();
+  return;
+ }
  if(top!==undefined){
   const next=findCard(preserveId);
   if(next)window.scrollBy({top:next.getBoundingClientRect().top-top,behavior:'instant'});
@@ -398,6 +417,7 @@ function takeDecision(b,level){
  state.inflight++;
  state.changeVersion++;
  const next={...b,status:level};
+ if(requestedBookmark===b.id){requestedBookmark=null;const url=new URL(location.href);url.searchParams.delete('id');history.replaceState(history.state,'',url.href);}
  state.pending=state.pending.filter(x=>x.id!==b.id);
  state.deferred=state.deferred.filter(x=>x.id!==b.id);
  state.recent=state.recent.filter(x=>x.id!==b.id);
