@@ -13,6 +13,8 @@ assert.ok(!conf.d1_databases&&!conf.routes);
 const note={id:'20261207-fixture',slug:'local-production-fixture',title:'Live note fixture',markdown:'**Present**',status:'published',bookmark_id:'9a9a9a9a-9b9b-4c4c-8d8d-9e9e9e9e9e9e',tags:['ai'],created_at:'2026-12-07T00:00:00Z'};
 const bookmark={id:'9a9a9a9a-9b9b-4c4c-8d8d-9e9e9e9e9e9e',slug:'local-bookmark-fixture',title:'Live bookmark fixture',summary:'A useful bookmark',url:'https://example.net/valid',status:3,tags:['ai'],status_at:'2026-12-07'};
 let visible=true;
+const privateId='00000000-0000-4000-8000-000000000001';
+let privateRedirectOverride=null;
 const counts={notes:0,bookmarks:0};
 const make=(kind)=>async req=>{
  const u=new URL(req.url),p=u.pathname, row=kind==='notes'?note:bookmark;
@@ -32,6 +34,8 @@ const make=(kind)=>async req=>{
   const entries=visible?[{...row,kind,guid:'fixture-'+kind,date:note.created_at,permalink:false}]:[];
   return new MockResponse(rss(entries,origin,p,kind),{headers:{'Content-Type':'application/rss+xml'}});
  }
+ if(kind==='bookmarks'&&p.replace(/\/$/,'')==='/bookmarks/view'&&u.searchParams.get('id')===privateId)
+  return new MockResponse(null,{status:302,headers:{Location:privateRedirectOverride||origin+'/bookmarks/api/admin/preview/?id='+privateId}});
  if(p.endsWith('/view/')&&visible)
   return new MockResponse(null,{status:308,headers:{Location:origin+'/'+kind+'/'+row.slug+'/'}});
  if(p.endsWith('/'+row.slug+'/')&&visible)return new MockResponse('<html><head><title>'+row.title+' | ChrisTorng 學習天地</title></head><body><div id="notes-content"><section><div data-blog-entry data-kind="'+kind+'" data-id="'+row.id+'"><h1>'+row.title+'</h1></div></section></div></body></html>',{headers:{'Content-Type':'text/html'}});
@@ -67,6 +71,20 @@ try{
   const page=await get('/'+kind+'/'+row.slug+'/');assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);const html=await page.text();assert.match(html,/site-shell-css/);assert.match(html,/live-detail/);assert.ok(html.includes(row.title));assert.doesNotMatch(html,/id="notes-content"/);
  }
  assert.equal((await get('/bookmarks/view/?id='+bookmark.id)).status,308);
+ for(const p of ['/bookmarks/view/?id=','/bookmarks/view?id=']){
+   const preview=await get(p+privateId);
+   assert.equal(preview.status,302);
+   assert.equal(preview.headers.get('Location'),'/bookmarks/api/admin/preview/?id='+privateId);
+   assert.match(preview.headers.get('Cache-Control'),/private.*no-store/);
+   assert.match(preview.headers.get('X-Robots-Tag'),/noindex/);
+   assert.equal(await preview.text(),'');
+ }
+ for(const bad of ['https://example.net/bookmarks/api/admin/preview/?id='+privateId,origin+'/bookmarks/api/admin/preview/?id='+bookmark.id,origin+'/bookmarks/api/admin/preview/?id='+privateId+'&extra=1']){
+   privateRedirectOverride=bad;
+   assert.equal((await get('/bookmarks/view/?id='+privateId)).status,503);
+ }
+ privateRedirectOverride=null;
+ assert.equal((await get('/bookmarks/api/admin/preview/?id='+privateId)).status,302);
  for(const p of ['/notes/editor/','/bookmarks/admin/quick/','/draft/','/drafts/private-slug/'])
   assert.equal((await get(p)).status,302,p);
  assert.equal((await get('/_staging-admin/notes/editor/')).status,404);

@@ -131,6 +131,15 @@ export async function productionLegacyPage(env,request,kind,options={}){
    const location=r.headers.get('Location');
    if(!location)return unavailable();
    const t=new URL(location,origin);
+   // A private or missing bookmark may only redirect to the protected preview
+   // endpoint for the exact requested UUID. Never forward credentials or data.
+   const id=url.searchParams.get('id');
+   if(kind==='bookmarks'&&path.replace(/\/$/,'')==='/bookmarks/view'&&r.status===302&&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id||'')&&
+      t.origin===origin&&t.pathname==='/bookmarks/api/admin/preview/'&&
+      t.search==='?id='+encodeURIComponent(id)&&!t.hash){
+     return new Response(null,{status:302,headers:{Location:t.pathname+t.search,'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive'}});
+   }
    if(t.origin!==origin||t.href===url.href||
       !new RegExp('^/'+kind+'/[a-z0-9-]{1,150}/$').test(t.pathname)||t.search||t.hash)return unavailable();
    return new Response(null,{status:r.status,headers:{Location:t.pathname}});
