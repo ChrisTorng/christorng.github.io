@@ -4,12 +4,14 @@ export const referenceEditorMarkup =
  '<div class="reference-header"><strong>額外參考網址（選填）</strong><button type="button" id="addReference">＋ 新增網址</button></div>'+
  '<label class="reference-hn-choice"><input id="editHnReference" type="checkbox">自動附上 Hacker News 留言</label>'+
  '<div id="editReferences" class="reference-rows"></div>'+
- '<p id="editReferenceStatus" class="reference-status" role="status" aria-live="polite"></p></section>';
+ '<p id="editReferenceStatus" class="reference-status" role="status" aria-live="polite"></p>'+
+ '<p id="referenceSummaryStatus" class="reference-status" role="status" aria-live="polite"></p></section>';
 
-export function createReferenceEditor(request,getSource) {
+export function createReferenceEditor(request,getSource,previewSummary) {
   const list=document.getElementById('editReferences');
   const checkbox=document.getElementById('editHnReference');
   const status=document.getElementById('editReferenceStatus');
+  const summaryStatus=document.getElementById('referenceSummaryStatus');
   const pending=new Set();
   let generation=0;
   function notify(value,error=false){
@@ -23,12 +25,16 @@ export function createReferenceEditor(request,getSource) {
     row.innerHTML='<input class="reference-url" type="url" placeholder="https://…" aria-label="參考網址">'+
       '<input class="reference-title" type="text" maxlength="500" placeholder="自動取得標題（可修改）" aria-label="參考標題">'+
       '<button type="button" class="reference-lookup" title="重新取得網頁標題">抓標題</button>'+
+      '<button type="button" class="reference-summary" title="從此網址產生摘要並填入上方摘要欄">抓摘要</button>'+
       '<button type="button" class="reference-remove" title="移除參考網址" aria-label="移除參考網址">×</button>';
     const urlField=row.querySelector('.reference-url');
     const titleField=row.querySelector('.reference-title');
+    const summaryButton=row.querySelector('.reference-summary');
     urlField.value=ref.url||'';
+    summaryButton.disabled=!urlField.value;
     titleField.value=ref.title||'';
     let changedTitle=false;
+    let summarizing=false;
     titleField.addEventListener('input',()=>{changedTitle=true;});
     async function resolve() {
       const url=urlField.value.trim();
@@ -49,7 +55,28 @@ export function createReferenceEditor(request,getSource) {
       finally{pending.delete(task);btn.disabled=false;}
     }
     urlField.addEventListener('change',resolve);
+    urlField.addEventListener('input',()=>{summaryButton.disabled=summarizing||!urlField.value.trim();});
     row.querySelector('.reference-lookup').addEventListener('click',resolve);
+    summaryButton.addEventListener('click',async()=>{
+      const url=urlField.value.trim();
+      const version=generation;
+      const stillEditing=()=>version===generation&&Boolean(row.closest('dialog[open]'));
+      const sameUrl=()=>stillEditing()&&urlField.value.trim()===url;
+      summarizing=true;
+      summaryButton.disabled=true;
+      summaryStatus.classList.remove('error');
+      summaryStatus.textContent='正在從參考網址產生摘要…';
+      try{
+        const applied=await previewSummary(url,titleField.value.trim(),sameUrl);
+        if(version===generation&&list.closest('dialog[open]'))
+          summaryStatus.textContent=applied?'已填入上方摘要欄，請檢查後儲存':'參考網址已變更，請重新抓摘要';
+      }catch(error){
+        if(version===generation&&list.closest('dialog[open]')){
+          summaryStatus.textContent='抓摘要失敗：'+error.message;
+          summaryStatus.classList.add('error');
+        }
+      }finally{summarizing=false;summaryButton.disabled=!urlField.value.trim();}
+    });
     row.querySelector('.reference-remove').addEventListener('click',()=>{
       row.remove();
       if(row.dataset.kind==='hacker-news'&&!list.querySelector('[data-kind="hacker-news"]'))checkbox.checked=false;
@@ -61,6 +88,8 @@ export function createReferenceEditor(request,getSource) {
     generation++;
     list.replaceChildren();
     notify('');
+    summaryStatus.textContent='';
+    summaryStatus.classList.remove('error');
     for(const ref of references||[])addRow(ref);
     checkbox.checked=Boolean((references||[]).some(ref=>ref.kind==='hacker-news'));
     checkbox.disabled=false;

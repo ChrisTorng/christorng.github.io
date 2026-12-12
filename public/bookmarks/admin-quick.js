@@ -1,7 +1,8 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { redirectOptions, findRedirectOption } from './redirect-options.mjs';
 import { sourceBadge } from './source-meta.mjs';
-import {createReferenceEditor,referenceEditorMarkup} from './reference-editor.mjs';
+import {createReferenceEditor,referenceEditorMarkup} from './reference-editor.mjs?v=b21f0369a996';
+import {createSummaryEditor} from './summary-editor.mjs';
 const $ = id => document.getElementById(id);
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
@@ -552,7 +553,6 @@ function activeRedirectMode(){
  return $('redirectModes').querySelector('input[name="redirectMode"]:checked')?.value||'manual';
 }
 
-let summarizedArticleText='';
 let editHistoryOpen=false;
 let editClosing=false;
 function closeEdit(){
@@ -583,8 +583,7 @@ function edit(b){
  $('editSummary').value=b.summary||'';
  $('editArticleText').value='';
  $('editFullTextPanel').open=false;
- $('summaryProgress').textContent='';
- summarizedArticleText='';
+ summaryEditor.reset();
  referenceEditor.reset(b.references||[]);
  openBookmarkMathPreview();
  $('editDialog').showModal();
@@ -659,7 +658,8 @@ $('app').innerHTML=
  '<p id="categoryError" role="alert"></p>'+
  '<div class="dialog-actions"><button id="saveCategory" type="submit">儲存並選取</button><button id="cancelCategory" type="button">取消</button></div>'+
  '</form></dialog>';
-const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}));
+const summaryEditor=createSummaryEditor(request,refreshBookmarkMathPreview);
+const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}),summaryEditor.fromReference);
 $('editImageUrl').addEventListener('input',imagePreview);
 bindBookmarkMathPreview();
 document.addEventListener('error',event=>{if(event.target.matches?.('img.quick-thumb, #editImagePreview'))event.target.hidden=true;},true);
@@ -688,24 +688,6 @@ $('categoryForm').addEventListener('submit',async event=>{
  const b=[...state.recent,...state.deferred,...state.pending].find(x=>x.id===state.categoryTarget);
  if(b&&await addCategory(b,$('categoryEnglish').value,$('categoryChinese').value))$('categoryDialog').close();
 });
-async function regenerateSummary(id){
- const content=$('editArticleText').value.trim();
- if(content.length<60||content.length>150000)throw Error('請貼入 60～150000 字元的原文');
- $('regenerateSummary').disabled=true;
- $('summaryProgress').textContent='正在根據原文重新摘要…';
- try{
-  const result=await request('/summary-repair/preview','POST',{id,content});
-  $('editSummary').value=result.summary;
-  refreshBookmarkMathPreview();
-  summarizedArticleText=content;
-  $('summaryProgress').textContent='已重新摘要；請檢查上方欄位，再按儲存';
-  return result.summary;
- }finally{$('regenerateSummary').disabled=false;}
-}
-$('regenerateSummary').onclick=async()=>{
- try{await regenerateSummary($('editId').value);}
- catch(error){$('summaryProgress').textContent='摘要失敗：'+error.message;}
-};
 $('cancelEdit').onclick=closeEdit;
 $('editDialog').addEventListener('cancel',event=>{
  event.preventDefault();
@@ -716,19 +698,16 @@ $('editForm').addEventListener('submit',async event=>{
  const id=$('editId').value;
  const b=[...state.recent,...state.deferred,...state.pending].find(x=>x.id===id);
  if(!b||state.busy.has(id))return;
- let generatedSummary;
- try{
-  if($('editArticleText').value.trim()&&$('editArticleText').value.trim()!==summarizedArticleText)
-   generatedSummary=await regenerateSummary(id);
- }catch(error){$('summaryProgress').textContent='摘要失敗：'+error.message;return;}
+ const references=await referenceEditor.collect();
+ if(!await summaryEditor.prepareSave()||!$('editDialog').open||$('editId').value!==id||state.busy.has(id))return;
  const raw={
   title_zh:$('editTitle').value.trim(),
   title_original:$('editOriginalTitle').value.trim(),
   url:$('editUrl').value.trim(),
   redirect_url:$('editRedirectUrl').value.trim(),
   image_url:$('editImageUrl').value.trim(),
-  summary:generatedSummary||$('editSummary').value.trim(),
-  references:await referenceEditor.collect()
+  summary:$('editSummary').value.trim(),
+  references
  };
  if(!raw.title_zh||!raw.url)return;
  state.busy.add(id);
