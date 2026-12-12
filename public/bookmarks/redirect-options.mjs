@@ -1,5 +1,7 @@
 // Client-side redirect presets. Keep in sync with
 // ChrisTorng/TampermonkeyScripts/src/{RedirectUrls,InternetArchive,ArchiveToday}.user.js.
+// The Worker (ChrisTorng/blog-bookmarks, src/redirect.js) owns create-time defaults.
+// These choices recognize saved targets without rewriting existing manual selections.
 // The destination is always derived from the ORIGINAL URL, never from a previous snapshot.
 export function redirectOptions(input) {
   const options = [{id:'manual',label:'手動',title:'自行輸入或留空，不套用重導向',url:null}];

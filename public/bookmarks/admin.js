@@ -143,6 +143,7 @@ function edit(b) {
  $('editTitle').value=b?.title_zh||b?.title||'';
  $('editOriginalTitle').value=b?.title_original||'';
  $('editRedirectUrl').value=b?.redirect_url||'';
+ $('editRedirectUrl').placeholder=b?'':'留空由系統依來源選擇';
  $('editUrl').value=b?.url||'';
  $('editImageUrl').value=b?.image_url||'';
  imagePreview();
@@ -336,7 +337,10 @@ $('editForm').onsubmit=async e=>{
  const id=$('editId').value;
  const references=await referenceEditor.collect();
  if(!await summaryEditor.prepareSave()||!$('editDialog').open||$('editId').value!==id||$('saveEdit').disabled)return;
- const body={title:$('editTitle').value,title_zh:$('editTitle').value,title_original:$('editOriginalTitle').value,url:$('editUrl').value,redirect_url:$('editRedirectUrl').value,image_url:$('editImageUrl').value.trim(),summary:$('editSummary').value,references};
+ const body={title:$('editTitle').value,title_zh:$('editTitle').value,title_original:$('editOriginalTitle').value,url:$('editUrl').value,image_url:$('editImageUrl').value.trim(),summary:$('editSummary').value,references};
+ const redirectUrl=$('editRedirectUrl').value.trim();
+ // Omit an empty redirect when creating so the Worker applies its publisher default.
+ if(id||redirectUrl)body.redirect_url=redirectUrl;
  $('saveEdit').disabled=true;
  try{await request(id?'/'+id:'',id?'PATCH':'POST',body);}
  catch(err){status(err.message,true);return;}

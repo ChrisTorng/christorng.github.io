@@ -24,6 +24,7 @@ export type PublicBookmark = {
   url: string
   preferred_url?: string | null
   redirect_url?: string | null
+  redirect_title?: string | null
   references?: { url: string; title: string; kind: string }[]
   related_notes_html?: string
   status: number
@@ -39,6 +40,30 @@ function safeImageUrl(value?: string | null) {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+function alternateSource(item: PublicBookmark) {
+  try {
+    const url = new URL(item.redirect_url || item.preferred_url || '')
+    const original = new URL(item.url)
+    original.hash = ''
+    url.hash = ''
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.href === original.href
+    )
+      return null
+    // Keep the visible service names in sync with blog-bookmarks/src/public-content.js.
+    const host = url.hostname.replace(/\.$/, '')
+    let label = host
+    if (host === 'web.archive.org') label = 'Web Archive'
+    else if (/^(?:www\.)?archive\.(?:is|today|ph|fo|li|md|vn)$/.test(host)) label = 'Archive.today'
+    return { href: url.href, label }
   } catch {
     return null
   }
@@ -105,7 +130,7 @@ export default function BookmarkPublicItem({
   embedded?: boolean
   onTagChange?: (tag: string) => void
 }) {
-  const target = item.preferred_url || item.redirect_url || item.url
+  const alternate = alternateSource(item)
   const date = (item.status_at || item.published_at || item.created_at).slice(0, 10)
   const permalink = item.slug
     ? '/bookmarks/' + encodeURIComponent(item.slug) + '/'
@@ -158,7 +183,7 @@ export default function BookmarkPublicItem({
           <p className="mt-1 text-sm leading-snug">
             <a
               className="text-primary-500 hover:text-primary-600"
-              href={target}
+              href={item.url}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -173,21 +198,25 @@ export default function BookmarkPublicItem({
           </p>
           <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
             <BookmarkSource url={item.url} />
-            {target !== item.url && (
+          </div>
+          {alternate && (
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
+              替代網址{' '}
               <a
-                href={item.url}
+                href={alternate.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden max-w-full truncate underline md:inline"
+                className="text-primary-500 hover:text-primary-600 underline"
+                style={{ overflowWrap: 'anywhere' }}
               >
-                原始網址：{item.url}
+                {alternate.label}
               </a>
-            )}
-          </div>
+            </p>
+          )}
         </div>
         {image && !imageFailed && (
           <a
-            href={target}
+            href={item.url}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="開啟原始文章"
