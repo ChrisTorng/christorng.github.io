@@ -94,3 +94,29 @@ test('both editors load summary preview from the deployed shared reference modul
   assert.doesNotMatch(script,/from ['"]\.\/summary-editor\.mjs/);
  }
 });
+
+test('directly saved source summary reconciles the existing card without another AI call',async()=>{
+ const helper=js.slice(js.indexOf('const summarySyncs=new Map();'),js.indexOf('function scheduleCaptureCheck'));
+ const b={id:'bookmark',summary:'',tags:['Security']};
+ const state={changeVersion:0,loading:false,busy:new Set(),writes:new Map(),summaryActivity:new Map([[b.id,'waiting']]),captureAttempts:new Map([[b.id,{}]]),failedCaptures:new Map()};
+ let calls=0,updated=0,origin;
+ const sync=new Function('state','capturedBookmark','request','noteSummaryOrigin','updateCard',helper+';return syncMissingSummary;')(
+  state,()=>b,async(path)=>{calls++;assert.equal(path,'/bookmark');return {id:b.id,summary:'中文摘要',title_zh:'完整標題',reading:{has_body:true,minutes:5}};},
+  (id,source)=>{origin=source;},()=>{updated++;});
+ assert.equal(await sync(b.id),true);
+ assert.equal(b.summary,'中文摘要');
+ assert.equal(b.title_zh,'完整標題');
+ assert.equal(b.reading.minutes,5);
+ assert.equal(origin,'article');
+ assert.equal(updated,1);
+ assert.equal(state.summaryActivity.has(b.id),false);
+ assert.equal(state.captureAttempts.has(b.id),false);
+ assert.equal(await sync(b.id),false);
+ assert.equal(calls,1);
+});
+test('foreground and bounded capture checks consult the server before reporting timeout',()=>{
+ assert.match(js,/visibilitychange/);
+ assert.match(js,/await syncMissingSummary\(id\)/);
+ assert.match(js,/const delays=\[12000,18000,30000\]/);
+ assert.match(js,/state\.changeVersion!==version/);
+});

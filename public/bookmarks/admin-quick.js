@@ -355,6 +355,65 @@ const capturedBookmark=id=>[...state.recent,...state.deferred,...state.pending].
 function capturedAck(id,nonce){
  window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-ack',{detail:{id,nonce}}));
 }
+// Source tabs can save directly to D1 without a capture-result DOM event.
+const summarySyncs=new Map();
+async function syncMissingSummary(id){
+ if(summarySyncs.has(id))return summarySyncs.get(id);
+ const b=capturedBookmark(id);
+ if(!b||String(b.summary||'').trim()||state.loading||state.busy.has(id)||state.writes.has(id))return false;
+ const version=state.changeVersion;
+ const task=(async()=>{
+  const fresh=await request('/'+encodeURIComponent(id));
+  if(!fresh||fresh.id!==id||capturedBookmark(id)!==b||state.changeVersion!==version||state.busy.has(id)||state.writes.has(id)||String(b.summary||'').trim())return false;
+  b.reading=fresh.reading;
+  if(String(fresh.summary||'').trim()){
+   for(const key of ['summary','title','title_zh','title_original','image_url','updated_at'])if(key in fresh)b[key]=fresh[key];
+   state.summaryActivity.delete(id);
+   state.captureAttempts.delete(id);
+   state.failedCaptures.delete(id);
+   noteSummaryOrigin(id,'article');
+   updateCard(b);
+   return true;
+  }
+  updateCard(b);
+  return false;
+ })();
+ summarySyncs.set(id,task);
+ try{return await task;}finally{if(summarySyncs.get(id)===task)summarySyncs.delete(id);}
+}
+function scheduleCaptureCheck(id,attempt,index=0){
+ const delays=[12000,18000,30000];
+ setTimeout(async()=>{
+  if(state.captureAttempts.get(id)!==attempt)return;
+  const b=capturedBookmark(id);
+  if(!b||String(b.summary||'').trim()){state.captureAttempts.delete(id);return;}
+  if(!document.hidden&&!state.loading&&!state.busy.has(id)){
+   try{
+    if(await syncMissingSummary(id))return;
+    if(state.captureAttempts.get(id)!==attempt||state.busy.has(id)||capturedBookmark(id)!==b||String(b.summary||'').trim())return;
+    state.summaryActivity.set(id,b.reading?.has_body?'已收到原文，等待摘要儲存…':index===delays.length-1?'尚未確認收到原文，可再次立即擷取。':'等待原文或摘要回傳…');
+    updateCard(b);
+   }catch{ /* A failed check is not evidence of failed capture. */ }
+  }
+  if(index+1<delays.length&&state.captureAttempts.get(id)===attempt)scheduleCaptureCheck(id,attempt,index+1);
+  else if(state.captureAttempts.get(id)===attempt)state.captureAttempts.delete(id);
+ },delays[index]);
+}
+function beginCaptureCheck(id){
+ if(state.captureAttempts.has(id))return;
+ const attempt={};state.captureAttempts.set(id,attempt);
+ scheduleCaptureCheck(id,attempt);
+}
+async function syncVisibleMissingSummaries(){
+ if(document.hidden||state.loading)return;
+ const items=[...state.pending.slice(0,state.size),...state.deferred.filter(b=>state.expanded.has(b.id))];
+ for(const b of items){
+  if(String(b.summary||'').trim()||state.busy.has(b.id))continue;
+  try{await syncMissingSummary(b.id);}catch{ /* Retry on the next foreground visit. */ }
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncVisibleMissingSummaries();});
+window.addEventListener('pageshow',event=>{if(event.persisted)void syncVisibleMissingSummaries();});
 function captureNow(b){
  if(state.busy.has(b.id)||String(b.summary||'').trim())return;
  const saved=state.failedCaptures.get(b.id);
@@ -363,18 +422,13 @@ function captureNow(b){
  updateCard(b);
  const attempt={};state.captureAttempts.set(b.id,attempt);
  window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-request',{detail:{id:b.id,url:b.preferred_url||b.redirect_url||b.url,source:b.url,manual:true}}));
- setTimeout(()=>{
-  if(state.captureAttempts.get(b.id)!==attempt||state.busy.has(b.id))return;
-  const current=capturedBookmark(b.id);
-  if(!current||String(current.summary||'').trim())return;
-  state.summaryActivity.set(b.id,'尚未收到原文：請切換至原文頁面，確認已更新擷取腳本並重新整理；若有驗證請先完成。可再次立即擷取。');
-  updateCard(current);
- },12000);
+ scheduleCaptureCheck(b.id,attempt);
 }
 window.addEventListener('blog-bookmarks:capture-queued',event=>{
  const b=capturedBookmark(event.detail?.id);
  if(!b||String(b.summary||'').trim())return;
  if(!state.captureAttempts.has(b.id))state.summaryActivity.set(b.id,'已發出原文擷取要求，等待原文頁面回傳；若有驗證請先完成。');
+ beginCaptureCheck(b.id);
  updateCard(b);
 });
 window.addEventListener('blog-bookmarks:capture-result',event=>{
@@ -780,6 +834,7 @@ $('items').addEventListener('click',event=>{
    const link=event.target.closest('a[data-read]');
    if(link)window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-request',
     {detail:{id:b.id,url:link.href,source:b.url}}));
+    if(link)beginCaptureCheck(b.id);
   }
   if(b.status!==0)return;
   // Opening the source does not advance the queue; it only marks it read.
