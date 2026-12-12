@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChrisTorng Blog 管理連結
 // @namespace    https://christorng.idv.tw/
-// @version      1.1.0
+// @version      1.1.1
 // @description  不改變公開頁排版的浮動管理連結；登入與權限仍由網站驗證。
 // @match        https://christorng.idv.tw/*
 // @match        https://blog-staging.christorng.idv.tw/*
@@ -11,6 +11,19 @@
 // @grant        none
 // @noframes
 // ==/UserScript==
+
+// BEGIN TM SCRIPT VERSION REGISTRY
+;(function register(record) {
+    try {
+        document.addEventListener('tm-webdiag:versions:request:v1', event => {
+            if (typeof event.detail !== 'string' || !/^[a-zA-Z0-9-]{8,100}$/.test(event.detail)) return;
+            document.dispatchEvent(new CustomEvent('tm-webdiag:versions:response:v1', {
+                detail: JSON.stringify({ request: event.detail, ...record })
+            }));
+        });
+    } catch (_) { /* Diagnostics must never prevent the script from running. */ }
+})({"name":"ChrisTorng Blog 管理連結","version":"1.1.1","namespace":"https://christorng.idv.tw/","bundledIn":null});
+// END TM SCRIPT VERSION REGISTRY
 
 (() => {
   'use strict';
