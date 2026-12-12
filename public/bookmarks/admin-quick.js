@@ -15,7 +15,7 @@ const state = {
  expanded:new Set(),
  loading:false, inflight:0, generation:0, changeVersion:0,
  writes:new Map(), busy:new Set(), summaryActivity:new Map(), summarySource:new Map(), tagOrders:new Map(), refreshTagOrder:false,
- categoryTarget:null, categoryScrollY:0, captureAttempts:new Map()
+ categoryTarget:null, categoryScrollY:0, captureAttempts:new Map(), failedCaptures:new Map()
 };
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imageUrl = value => { try { const u=new URL(String(value||''));return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=4096?u.href:''; } catch { return ''; } };
@@ -119,7 +119,7 @@ async function repairFromReading(b,force=false){
  state.busy.add(b.id);state.inflight++;state.changeVersion++;
  state.summaryActivity.set(b.id,'正在使用已取得的正文產生摘要…');updateCard(b);
  try{
-  const result=await queueWrite(b.id,()=>request('/summary-repair/from-reading','POST',{id:b.id},AbortSignal.timeout(35000)));
+  const result=await queueWrite(b.id,()=>request('/summary-repair/from-reading','POST',{id:b.id},AbortSignal.timeout(105000)));
   if(result.summary){b.summary=result.summary;noteSummaryOrigin(b.id,'article');return true;}
   return false;
  }catch(e){message('重用正文失敗：'+e.message,true);return false;}
@@ -140,6 +140,7 @@ async function clearSummary(b){
   b.summary=result.summary;
   state.summaryActivity.delete(id);
   state.captureAttempts.delete(id);
+  state.failedCaptures.delete(id);
   noteSummaryOrigin(id,null);
   cleared=true;
   message('已清空摘要，重新開啟原文即可自動擷取');
@@ -162,7 +163,7 @@ function summaryMarkup(b){
  const activity=state.summaryActivity.get(b.id);
  return '<div class="quick-summary-repair">'+
   '<p class="quick-summary missing-summary'+(activity?.startsWith('摘要失敗')?' error':'')+'" role="status">'+esc(activity||'尚無摘要')+'</p>'+
-  '<button type="button" data-capture-now'+(state.busy.has(b.id)?' disabled':'')+'>立即擷取已開啟原文</button> '+
+  '<button type="button" data-capture-now'+(state.busy.has(b.id)?' disabled':'')+'>'+(state.failedCaptures.has(b.id)?'使用已擷取原文重試摘要':'立即擷取已開啟原文')+'</button> '+
   '<button type="button" data-summarize-clipboard'+(state.busy.has(b.id)?' disabled':'')+'>從剪貼簿產生摘要</button></div>';
 }
 function writeNoteLink(b){
@@ -329,7 +330,7 @@ async function summarizeClipboard(b){
   if(content.length>150000)throw Error('剪貼簿文字超過 15 萬字元，請縮短後重試。');
   state.summaryActivity.set(id,'正在產生摘要…');
   updateCard(b);
-  const result=await queueWrite(id,()=>request('/summary-repair','POST',{id,content},AbortSignal.timeout(35000)));
+  const result=await queueWrite(id,()=>request('/summary-repair','POST',{id,content},AbortSignal.timeout(105000)));
   b.summary=result.summary;
   noteSummaryOrigin(id,'clipboard');
   state.summaryActivity.delete(id);
@@ -356,6 +357,8 @@ function capturedAck(id,nonce){
 }
 function captureNow(b){
  if(state.busy.has(b.id)||String(b.summary||'').trim())return;
+ const saved=state.failedCaptures.get(b.id);
+ if(saved){state.failedCaptures.delete(b.id);window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-result',{detail:saved}));return;}
  state.summaryActivity.set(b.id,'正在要求已開啟的原文頁面立即擷取…');
  updateCard(b);
  const attempt={};state.captureAttempts.set(b.id,attempt);
@@ -380,7 +383,7 @@ window.addEventListener('blog-bookmarks:capture-result',event=>{
  const b=capturedBookmark(id);
  if(!b)return; // Retain the result across page refresh until its card is visible.
  if(String(b.summary||'').trim()){capturedAck(id,nonce);return;}
- if(state.busy.has(id)||state.loading)return;
+ if(state.busy.has(id)||state.loading||state.failedCaptures.get(id)?.nonce===nonce)return;
  state.captureAttempts.delete(id);
  if(content.length<60||content.length>150000){
   state.summaryActivity.set(id,'摘要失敗：正文不完整，請改從剪貼簿產生摘要');
@@ -389,16 +392,17 @@ window.addEventListener('blog-bookmarks:capture-result',event=>{
  state.busy.add(id);state.inflight++;state.changeVersion++;
  state.summaryActivity.set(id,'已取得正文，正在自動產生摘要…');
  updateCard(b);
- void queueWrite(id,()=>request('/summary-repair','POST',{id,content},AbortSignal.timeout(35000)))
+ void queueWrite(id,()=>request('/summary-repair','POST',{id,content},AbortSignal.timeout(105000)))
   .then(result=>{
    b.summary=result.summary;
    noteSummaryOrigin(id,'article');
    state.summaryActivity.delete(id);
+   state.failedCaptures.delete(id);
    capturedAck(id,nonce);
    message('已從原文產生摘要，請核對醒目框內的內容');
   },error=>{
-   state.summaryActivity.set(id,'摘要失敗：'+(error.name==='TimeoutError'?'等待摘要逾時':error.message));
-   capturedAck(id,nonce);
+   state.failedCaptures.set(id,{id,nonce,content});
+   state.summaryActivity.set(id,'摘要失敗：'+(error.name==='TimeoutError'?'等待摘要逾時':error.message)+'。可直接重試已擷取原文。');
   }).finally(()=>{
    state.busy.delete(id);state.inflight--;
    updateCard(b);
