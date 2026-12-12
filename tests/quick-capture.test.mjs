@@ -81,3 +81,16 @@ test('short summary uses existing browser body before reopening the article',()=
  assert.match(js,/await repairFromReading\(b,true\)/);
  assert.match(js,/void repairVisibleReading\(\)/);
 });
+
+test('both editors load summary preview from the deployed shared reference module', async () => {
+ const shared=new URL('../public/bookmarks/reference-editor.mjs', import.meta.url);
+ const bytes=readFileSync(shared);
+ const version=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,12);
+ const admin=readFileSync(new URL('../public/bookmarks/admin.js', import.meta.url),'utf8');
+ const {createSummaryEditor}=await import(shared);
+ assert.equal(typeof createSummaryEditor,'function');
+ for(const script of [js,admin]){
+  assert.ok(script.includes("createSummaryEditor} from './reference-editor.mjs?v="+version+"'"));
+  assert.doesNotMatch(script,/from ['"]\.\/summary-editor\.mjs/);
+ }
+});
