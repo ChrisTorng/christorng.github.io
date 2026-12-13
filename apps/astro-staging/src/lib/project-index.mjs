@@ -15,7 +15,7 @@ export function makeProjectIndex(categories,dates){
   return categories.flatMap(group=>group.projects.map(p=>{
     const repoName=p.href?.match(/^https:\/\/github\.com\/ChrisTorng\/([^/?#]+)/i)?.[1]||'';
     return {title:p.title,description:p.description,href:safeLink(p.href),demoHref:safeLink(p.demoHref),imgSrc:typeof p.imgSrc==='string'&&/^\/project-images\/[a-z0-9-]{1,100}\.webp$/.test(p.imgSrc)?p.imgSrc:safeLink(p.imgSrc),
-      relatedHref:safeLink(p.relatedHref),relatedLabel:p.relatedLabel,category:group.title,updatedAt:byName.get(repoName.toLowerCase())||null};
+      archived:p.archived===true,relatedHref:safeLink(p.relatedHref),relatedLabel:p.relatedLabel,category:group.title,updatedAt:byName.get(repoName.toLowerCase())||null};
   }));
 }
 export function findProjects(projects,params){
@@ -38,5 +38,5 @@ export function findProjects(projects,params){
     const difference=(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0);
     return (sort==='oldest'?-difference:difference)||name;
   });
-  return {input,category,sort,sortLabels,categories,total:projects.length,visible};
+  return {input,category,sort,sortLabels,categories,total:projects.length,visible,active:visible.filter(p=>!p.archived),archived:visible.filter(p=>p.archived)};
 }
