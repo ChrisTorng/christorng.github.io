@@ -44,6 +44,10 @@ def project_catalog(page):
             if 'imgSrc' in p:
                 img=checked_text(p['imgSrc'],2500)
                 out['imgSrc']=img if PROJECT_IMAGE.fullmatch(img) else checked_link(img)
+            if 'archived' in p:
+                if not isinstance(p['archived'],bool):
+                    raise ValueError('Invalid project archive status')
+                out['archived']=p['archived']
             projects.append(out)
         cats.append({'title':checked_text(c.get('title'),150),'projects':projects})
     if any(not re.fullmatch(r'[a-zA-Z0-9._-]{1,150}',k) or not isinstance(v,str) or len(v)>40 for k,v in dates.items()):
