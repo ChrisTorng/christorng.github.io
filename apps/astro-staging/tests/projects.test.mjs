@@ -20,3 +20,11 @@ test('recent, old and natural-name sorting',()=>{
   assert.equal(run({sort:'constructor'}).sort,'newest');
   assert.equal(rows[2].href,null);
 });
+
+test('archive section uses the same filter and independent ordering',()=>{
+  const indexed=makeProjectIndex([{title:'工具',projects:[{title:'B',description:'PDF',archived:true},{title:'A',description:'PDF'},{title:'D',description:'PDF',archived:true},{title:'C',description:'PDF'},{title:'E',description:'Other',archived:true}]}],{});
+  const result=findProjects(indexed,new URLSearchParams({q:'PDF',category:'工具',sort:'name-desc'}));
+  assert.deepEqual(result.active.map(p=>p.title),['C','A']);
+  assert.deepEqual(result.archived.map(p=>p.title),['D','B']);
+  assert.equal(result.visible.length,4);
+});
