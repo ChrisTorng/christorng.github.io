@@ -229,7 +229,12 @@ try {
   const frame=page.frameLocator('.original-kit-frame');
   await frame.locator('input[name="email_address"]').waitFor();
   assert.equal(await frame.locator('.newsletter-categories').evaluate(x=>x.inert),true);
+  const collapsedHeight=await kit.evaluate(x=>x.clientHeight);
   await frame.locator('input[name="email_address"]').focus();
+  await page.waitForFunction(h=>document.querySelector('.original-kit-frame').clientHeight>h,collapsedHeight);
+  const expandedHeight=await kit.evaluate(x=>x.clientHeight);
+  const contentHeight=await frame.locator('body').evaluate(x=>Math.ceil(x.getBoundingClientRect().height));
+  assert.ok(expandedHeight>=contentHeight,'Kit frame grows to fit expanded options');
   assert.equal(await frame.locator('.newsletter-categories').evaluate(x=>x.inert),false);
   await frame.locator('html[data-theme=dark]').waitFor({state:'attached'});
   for(const line of await frame.locator('.newsletter-categories :is(legend,label)').all()){

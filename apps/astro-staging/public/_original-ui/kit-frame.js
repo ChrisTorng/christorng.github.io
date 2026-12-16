@@ -1,6 +1,6 @@
 (() => {
   const host=document.querySelector('.newsletter-form');
-  const allowed=['https://blog-staging.christorng.idv.tw','http://127.0.0.1:4328','http://localhost:4328'];
+  const allowed=['https://christorng.idv.tw','https://blog-staging.christorng.idv.tw','http://127.0.0.1:4328','http://localhost:4328'];
   let parentOrigin='';
   try {const o=new URL(document.referrer).origin;if(allowed.includes(o))parentOrigin=o;} catch {}
   const size=()=>{
