@@ -1,7 +1,7 @@
 import { restoredEmailLinks } from './original-links.mjs';
 export const pageSize = 20;
 export const infoPages = new Map([['about','關於'],['about/public-piano','公共鋼琴彈奏']]);
-const aliases = new Map([['音樂','music'],['未來趨勢','future'],['個人','personal'],['AI','ai'],['English','english']]);
+import { topicAliases as aliases, articleTopicIds, publicTopicNames, topicNames } from './article-topics.mjs';
 const tagSyntax = /^[a-z0-9-]{1,80}$/;
 export const tagId = value => {
   const result = aliases.get(value) ?? value;
@@ -55,11 +55,16 @@ export function rss(items, origin, feedPath, label) {
   return '<?xml version="1.0" encoding="utf-8"?>'
     + '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>' + esc(label)
     + esc(' | '+siteName) + '</title><link>' + esc(origin+sectionPath) + '</link><description>' + esc(siteName+'：'+label) + '</description><atom:link href="' + esc(origin+feedPath) + '" rel="self" type="application/rss+xml"/>'
-    + items.map(i=>{
+    + items.filter(i=>i.kind!=='blogs'||i.draft!==true).map(i=>{
       // RSS clients do not all have the item URL as their HTML base.
-      const body=esc(restoredEmailLinks(String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const categories=i.kind==='bookmarks'?i.tags:publicTopicNames(i.tags);
+      const ids=i.kind==='blogs'?articleTopicIds(i.tags):[];
+      // The content body carries readable linked hashtags for clients (e.g. Outlook)
+      // that do not map RSS category metadata into their own Categories column.
+      const visibleTags=ids.length?'<p>'+ids.map(id=>'<a href="'+esc(origin+'/blogs/tags/'+id+'/')+'">#'+esc(topicNames[id])+'</a>').join(' ')+'</p>':'';
+      const body=esc(restoredEmailLinks(visibleTags+String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(origin+'/'+i.kind+'/'+i.slug+'/')+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
-      +i.tags.map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
+      +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
     }).join('')+'</channel></rss>';
 }

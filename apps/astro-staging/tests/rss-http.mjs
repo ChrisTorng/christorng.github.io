@@ -50,7 +50,8 @@ for(const [kind,label] of Object.entries(labels)){
       assert.equal(got.guid['#text'],row.guid,p);
       assert.equal(got.guid['@_isPermaLink'],String(Boolean(row.permalink)),p);
       assert.equal(Date.parse(got.pubDate),Math.floor(Date.parse(row.date)/1000)*1000,p);
-      assert.deepEqual(array(got.category),row.tags,p);
+      assert.deepEqual(array(got.category),row.kind==='bookmarks'?row.tags:[...new Set(row.tags.map(t=>names[t]||Object.values(names).find(n=>n===t)).filter(Boolean))],p);
+      if(row.kind==='blogs')for(const tag of array(got.category))assert.ok(got['content:encoded']?.includes('#'+tag),p+' visible tag');
       const body=row.body||archivedBodies[row.kind+'/'+row.slug];
       if(body)assert.ok(got['content:encoded']?.trim().length,p+' body');
     }

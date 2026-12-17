@@ -202,7 +202,7 @@ try {
     if(u.origin===origin)return r.continue();
     requests.push([req.method(),u.origin,u.pathname]);
     if(u.href==='https://christorng.kit.com/de7a9c6339/index.js'){
-      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><legend style="color:black">依分類訂閱</legend><span data-group="checkbox"><input id="cat-all" type="checkbox"><label for="cat-all" style="color:black">全部文章</label></span><span data-group="checkbox"><input id="cat-ai" type="checkbox"><label for="cat-ai" style="color:black">人工智慧</label></span></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
+      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><legend style="color:black">依分類訂閱</legend><span data-group="checkbox"><input id="cat-all" type="checkbox"><label for="cat-all" style="color:black">全部文章</label></span><span data-group="checkbox"><input id="cat-ai" type="checkbox"><label for="cat-ai" style="color:black">AI</label></span></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
       return r.fulfill({contentType:'application/javascript',body:'document.currentScript.insertAdjacentHTML("afterend",'+JSON.stringify(form)+');'});
     }
     if(u.origin==='https://giscus.app')return r.fulfill({contentType:'text/html',body:'<p>Giscus fixture</p><script>window.parent.postMessage({giscus:{resizeHeight:320}}, "*")</script>'});

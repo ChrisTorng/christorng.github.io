@@ -24,12 +24,26 @@
       categories.inert=true;
       categories.setAttribute('aria-hidden','true');
       const options=[...categories.querySelectorAll('input[type="checkbox"]')];
-      if(options[0])options[0].checked=true;
-      categories.addEventListener('change',e=>{
-        if(!options.includes(e.target)||!e.target.checked)return;
-        if(e.target===options[0])options.slice(1).forEach(input=>input.checked=false);
-        else if(options[0])options[0].checked=false;
-      });
+      // Use Kit's own labels, not checkbox order or opaque numeric tag IDs.
+      // Keep the provider's defaults if the expected aggregate option disappears.
+      const label=input=>[...(input.labels||[])].map(el=>el.textContent.trim()).join(' ')||input.closest('label')?.textContent.trim()||'';
+      const normalized=value=>{const name=value.trim().toLowerCase();return name==='全部'?'全部文章':name;};
+      const names=options.map(input=>normalized(label(input)));
+      const expected=(window.blogNewsletterTopics||[]).map(normalized);
+      const missing=expected.filter(name=>!names.includes(name));
+      const unexpected=names.filter(name=>!expected.includes(name));
+      const duplicate=names.filter((name,index)=>names.indexOf(name)!==index);
+      if(missing.length||unexpected.length||duplicate.length)console.warn('Kit category choices differ from blog taxonomy',{missing,unexpected,duplicate});
+      const allOptions=options.filter(input=>normalized(label(input))==='全部文章');
+      if(allOptions.length===1){
+        const all=allOptions[0];
+        options.forEach(input=>input.checked=input===all);
+        categories.addEventListener('change',e=>{
+          if(!options.includes(e.target)||!e.target.checked)return;
+          if(e.target===all)options.filter(input=>input!==all).forEach(input=>input.checked=false);
+          else all.checked=false;
+        });
+      }else console.warn('Kit aggregate choice missing or ambiguous; keeping provider defaults');
       email.type='email';email.inputMode='email';email.autocapitalize='none';
       email.addEventListener('focus',()=>{categories.inert=false;categories.setAttribute('aria-hidden','false');categories.classList.add('is-revealed');size();},{once:true});
       const update=()=>{email.setCustomValidity('');if(!email.value.trim())email.setCustomValidity('請輸入電子郵件地址。');else if(email.validity.typeMismatch)email.setCustomValidity('請輸入有效的電子郵件地址。');};

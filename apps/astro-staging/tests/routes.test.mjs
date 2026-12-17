@@ -29,3 +29,14 @@ test('RSS keeps stable identifiers and publish dates while moving links', () => 
   assert.match(xml,/Sun, 31 May 2026 00:00:00 GMT/);
   assert.match(xml,/&lt;p&gt;full body&lt;\/p&gt;/);
 });
+
+test('article and note categories have human names, never preferences; bookmark vocabulary is independent',()=>{
+  const base={slug:'test',title:'Test',date:'2026-12-07T00:00:00Z',guid:'stable',body:'<p>Body</p>'};
+  const item=(kind,tags,extra={})=>({...base,kind,tags,...extra});
+  const xml=rss([item('blogs',['ai','AI','future','personal','pref:all','topic:ai','全部']),item('notes',['AI','future']),item('bookmarks',['人工智慧']),item('blogs',['music'],{draft:true,guid:'private'}),item('blogs',[],{guid:'untagged'})],origin,'/feed.xml','All');
+  assert.deepEqual([...xml.matchAll(/<category>(.*?)<\/category>/g)].map(m=>m[1]),['AI','未來趨勢','個人','AI','未來趨勢','人工智慧']);
+  assert.match(xml,/\/blogs\/tags\/ai\/&quot;&gt;#AI/);
+  assert.match(xml,/\/blogs\/tags\/personal\/&quot;&gt;#個人/);
+  assert.doesNotMatch(xml,/private|pref:|topic:|全部/);
+  assert.match(xml,/<guid isPermaLink="false">untagged<\/guid>/);
+});

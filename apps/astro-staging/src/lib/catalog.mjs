@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 const publicKinds = ['blogs', 'notes', 'bookmarks'];
 export const labels = { blogs: '文章', notes: '隨筆', bookmarks: '書籤' };
 export const entryUrl = e => '/' + e.kind + '/' + e.slug + '/';
-export const topicNames = {ai:'AI',future:'未來趨勢',music:'音樂',english:'English',personal:'個人'};
+export { topicNames } from './article-topics.mjs';
 const part = /^[a-z0-9-]{1,150}$/;
 export async function asset(path) {
   const res = await env.ASSETS.fetch(new Request('https://stage-catalog.invalid/catalog/'+path));

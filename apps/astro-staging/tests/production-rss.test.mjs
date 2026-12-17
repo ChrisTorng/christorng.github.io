@@ -23,3 +23,15 @@ test('wrong origins, drafts and unavailable dependencies fail closed',async()=>{
  assert.throws(()=>parsePublicFeed('<!DOCTYPE rss SYSTEM "https://example.net/test"><rss></rss>','notes'));
  await assert.rejects(productionRss({},{kind:'notes',label:'隨筆'}),/not configured/);
 });
+
+test('all includes unclassified articles; topic feed matches multiple labels and excludes drafts and archive-only items',async()=>{
+ const env={NOTES_LIVE:{fetch:async()=>new Response(rss([],origin,'/notes/feed.xml','Notes'),{headers:{'content-type':'application/rss+xml'}})}};
+ const articles=[{...article,tags:[],guid:'untagged'},{...article,tags:['AI','future'],guid:'multi'},{...article,tags:['personal'],guid:'personal'},{...article,tags:['ai'],draft:true,guid:'private'},{...article,tags:['ai'],archiveOnly:true,guid:'archived'}];
+ const all=await productionRss(env,{kind:'',label:'All',articles});
+ for(const guid of ['untagged','multi','personal'])assert.ok(all.includes('>'+guid+'</guid>'));
+ assert.doesNotMatch(all,/>private<|>archived<|pref:|topic:/);
+ const ai=await productionRss(env,{kind:'blogs',topic:'ai',label:'AI',articles});
+ assert.match(ai,/>multi<\/guid>/);
+ assert.doesNotMatch(ai,/>untagged<|>personal<|>private<|>archived</);
+ assert.match(ai,/<category>AI<\/category><category>未來趨勢<\/category>/);
+});

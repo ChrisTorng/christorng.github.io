@@ -4,6 +4,7 @@ on:
     branches: [integration]
     paths:
       - 'apps/astro-staging/**'
+      - 'data/tagDefinitions.ts'
       - '.github/workflows/astro-staging.yml'
 permissions:
   contents: read

@@ -1,6 +1,7 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { publishedUpstream } from './production-upstream.mjs';
 import { rss } from './routes.mjs';
+import { articleTopicIds } from './article-topics.mjs';
 import { releaseTarget } from './release-target.mjs';
 
 const origin=releaseTarget('production').origin;
@@ -39,7 +40,7 @@ export async function productionRss(env,{kind,topic,label,articles=[]}){
  const src=upstreamKind?await publishedUpstream(env,upstreamKind,'/'+upstreamKind+'/feed.xml',topic?{tag:topic}:{}):null;
  const rows=src?parsePublicFeed(await src.text(),upstreamKind):[];
  if(kind===''||kind==='blogs')
-   rows.push(...articles.filter(a=>a.kind==='blogs'&&(!topic||a.tags.includes(topic))));
+   rows.push(...articles.filter(a=>a.kind==='blogs'&&a.draft!==true&&!a.archiveOnly&&(!topic||articleTopicIds(a.tags).includes(topic))));
  rows.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.slug.localeCompare(b.slug));
  const path='/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
  return rss(rows.slice(0,kind==='blogs'?20:100),origin,path,label);
