@@ -202,7 +202,7 @@ try {
     if(u.origin===origin)return r.continue();
     requests.push([req.method(),u.origin,u.pathname]);
     if(u.href==='https://christorng.kit.com/de7a9c6339/index.js'){
-      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><legend style="color:black">依分類訂閱</legend><span data-group="checkbox"><input id="cat-all" type="checkbox"><label for="cat-all" style="color:black">全部文章</label></span><span data-group="checkbox"><input id="cat-ai" type="checkbox"><label for="cat-ai" style="color:black">AI</label></span></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
+      const form='<form class="formkit-form" data-uid="de7a9c6339"><div class="formkit-fields"><div class="formkit-field"><input name="email_address"></div><div class="formkit-field"><fieldset data-group="checkboxes"><legend style="color:black">依分類訂閱</legend><span data-group="checkbox"><input id="cat-ai" type="checkbox"><label for="cat-ai" style="color:black">AI</label></span><span data-group="checkbox"><input id="cat-all" type="checkbox"><label for="cat-all" style="color:black">全部文章</label></span><span data-group="checkbox"><input id="cat-future" type="checkbox"><label for="cat-future" style="color:black">未來趨勢</label></span><span data-group="checkbox"><input id="cat-music" type="checkbox"><label for="cat-music" style="color:black">音樂</label></span><span data-group="checkbox"><input id="cat-personal" type="checkbox"><label for="cat-personal" style="color:black">個人</label></span></fieldset></div><button class="formkit-submit" type="submit">訂閱</button></div></form>';
       return r.fulfill({contentType:'application/javascript',body:'document.currentScript.insertAdjacentHTML("afterend",'+JSON.stringify(form)+');'});
     }
     if(u.origin==='https://giscus.app')return r.fulfill({contentType:'text/html',body:'<p>Giscus fixture</p><script>window.parent.postMessage({giscus:{resizeHeight:320}}, "*")</script>'});
@@ -240,10 +240,15 @@ try {
   for(const line of await frame.locator('.newsletter-categories :is(legend,label)').all()){
     assert.equal(await line.evaluate(x=>getComputedStyle(x).color),'rgb(229, 231, 235)','Kit option text remains readable in dark mode');
   }
-  const cats=frame.locator('.newsletter-categories input');
-  assert.equal(await cats.first().isChecked(),true);
-  await cats.nth(1).check();
-  assert.equal(await cats.first().isChecked(),false);
+  const all=frame.locator('#cat-all'), ai=frame.locator('#cat-ai'), personal=frame.locator('#cat-personal');
+  assert.equal(await all.isChecked(),true);
+  assert.equal(await ai.isChecked(),false);
+  await ai.check(); await personal.check();
+  assert.equal(await all.isChecked(),false);
+  assert.equal(await ai.isChecked(),true);
+  await all.check();
+  assert.equal(await ai.isChecked(),false);
+  assert.equal(await personal.isChecked(),false);
   const comments=page.locator('#comments-container');
   const config=new URL(await comments.getAttribute('src'));
   assert.equal(config.searchParams.get('term'),'about/public-piano/');
