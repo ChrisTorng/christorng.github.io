@@ -8,6 +8,7 @@ const tokenKey = 'blog-bookmarks-admin-token';
 const choices = [3,6,10];
 const initialSize = Number(new URLSearchParams(location.search).get('size'));
 let requestedBookmark=new URLSearchParams(location.search).get('id');
+let recaptureOnLoad=new URLSearchParams(location.search).get('recapture')==='1';
 if(!/^[0-9a-f-]{36}$/i.test(requestedBookmark||''))requestedBookmark=null;
 const state = {
  size:choices.includes(initialSize)?initialSize:3,
@@ -109,6 +110,8 @@ function orderedTags(b) {
 }
 function decisionDisabled(b,level){
  return state.busy.has(b.id) ||
+  ([3,4].includes(b.status)&&![3,4].includes(level)) ||
+  ([2,3,4].includes(b.status)&&level===5) ||
   ([3,4].includes(level)&&!String(b.summary||'').trim()) ||
   ([3,4].includes(level)&&!b.tags.some(tag=>tag.toLowerCase()!=='default'));
 }
@@ -148,8 +151,15 @@ async function clearSummary(b){
  finally{
   state.busy.delete(id);state.inflight--;
   updateCard(b);
-  if(cleared&&!(await repairFromReading(b,true)))captureNow(b);
+  if(cleared)await recaptureSummary(b);
  }
+}
+async function recaptureSummary(b){
+ if([3,4].includes(b.status))return;
+ state.captureAttempts.delete(b.id);
+ state.failedCaptures.delete(b.id);
+ readingRepairAttempted.add(b.id);
+ if(!(await repairFromReading(b,true)))captureNow(b);
 }
 function summaryMarkup(b){
  if(String(b.summary||'').trim()){
@@ -160,6 +170,7 @@ function summaryMarkup(b){
    '<div class="quick-summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div></section>'
    :'<div class="quick-summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div>')+clear;
  }
+ if([3,4].includes(b.status))return '<p class="quick-summary missing-summary">尚無摘要；請至完整管理退回未公開後重抓</p>';
  const activity=state.summaryActivity.get(b.id);
  return '<div class="quick-summary-repair">'+
   '<p class="quick-summary missing-summary'+(activity?.startsWith('摘要失敗')?' error':'')+'" role="status">'+esc(activity||'尚無摘要')+'</p>'+
@@ -182,7 +193,7 @@ function card(b,kind,first=false){
   const selected=tags.has(t.name.toLowerCase());
   return '<button type="button" class="category" data-tag-name="'+esc(t.name)+'" title="'+esc(tagLabel(t))+'" aria-pressed="'+selected+'">'+esc(tagLabel(t))+'</button>';
  }).join('');
- const actions=[3,4,2,5].map(level=>{
+ const actions=[3,4,2,5].filter(level=>!([3,4].includes(b.status)&&![3,4].includes(level))&&!([2,3,4].includes(b.status)&&level===5)).map(level=>{
   const disabled=decisionDisabled(b,level);
   const selected=b.status===level;
   return '<button type="button" data-decision="'+level+'" aria-pressed="'+selected+'"'+(disabled?' disabled':'')+'>'+levels[level]+'</button>';
@@ -194,6 +205,7 @@ function card(b,kind,first=false){
   summaryMarkup(b)+
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
+  ([3,4].includes(b.status)?'<a href="/bookmarks/admin/?edit='+encodeURIComponent(b.id)+'">完整管理</a>':'')+
   '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'</div></div>'+
   '<aside class="quick-categories" aria-label="分類">'+categoryButtons+
   '<div class="quick-add-category"><button type="button" data-show-add-category>＋新增分類</button></div></aside></article>';
@@ -278,7 +290,14 @@ async function load(size=state.size,{focus=true}={}){
   state.tagOrders.clear();
   state.loading=false;
   $('size').value=String(size);
+  if(recaptureOnLoad&&requestedBookmark)state.expanded.add(requestedBookmark);
   render({focus});
+  if(recaptureOnLoad&&requestedBookmark){
+   recaptureOnLoad=false;
+   const url=new URL(location.href);url.searchParams.delete('recapture');history.replaceState(history.state,'',url.href);
+   const target=capturedBookmark(requestedBookmark);
+   if(target&&!String(target.summary||'').trim())void recaptureSummary(target);
+  }
   window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-deliver'));
   void repairVisibleReading();
   message('');
@@ -493,7 +512,7 @@ function takeDecision(b,level){
  if(wasDeferred)state.deferredRemaining--;
  render({focus:wasPending,preserveId:wasPending?null:b.id});
  message('已選擇「'+levels[level]+'」，正在儲存…');
- queueWrite(b.id,()=>request('/'+b.id,'PATCH',{status:level,tags:[...b.tags]}))
+ queueWrite(b.id,()=>request('/'+b.id,'PATCH',{status:level,tags:[...b.tags],quick:true}))
  .then(item=>{
   next.status=item.status;
   message('已儲存：'+levels[item.status]);
@@ -531,7 +550,7 @@ function changeTag(b,name){
  const old=[...b.tags];
  const selected=old.some(t=>t.toLowerCase()===name.toLowerCase());
  if(selected&&[3,4].includes(b.status)&&old.length===1){
-  message('公開或推薦的書籤必須保留至少一個分類；可先改成不公開',true);
+  message('公開或推薦的書籤必須保留至少一個分類；請先至完整書籤管理退回未公開',true);
   return;
  }
  const next=selected?old.filter(t=>t.toLowerCase()!==name.toLowerCase()):[...old,name];
@@ -638,6 +657,8 @@ function edit(b){
  $('editImageUrl').value=b.image_url||'';
  imagePreview();
  $('editSummary').value=b.summary||'';
+ $('editError').textContent='';
+ $('clearEditSummary').hidden=[3,4].includes(b.status);
  $('editArticleText').value='';
  $('editFullTextPanel').open=false;
  summaryEditor.reset();
@@ -706,7 +727,7 @@ $('app').innerHTML=
  '<label>文章全文（僅用於此次 AI 處理，不儲存於資料庫）<textarea id="editArticleText" placeholder="貼入文章全文，最多 15 萬字元" spellcheck="false"></textarea></label>'+
  '<button type="button" id="regenerateSummary">重新摘要並填入上方欄位</button><span id="summaryProgress" role="status"></span></details>'+
  referenceEditorMarkup+'</div>'+
- '<div class="dialog-actions"><button id="saveEdit" type="submit">儲存</button><button id="cancelEdit" type="button">取消</button></div>'+
+ '<div id="editError" role="alert" class="error"></div><div class="dialog-actions"><button id="saveEdit" type="submit">儲存</button><button id="clearEditSummary" type="submit">清空摘要並重抓</button><button id="cancelEdit" type="button">取消</button></div>'+
  '</form></dialog>'+
  '<dialog id="categoryDialog" aria-labelledby="categoryHeading"><form id="categoryForm">'+
  '<h2 id="categoryHeading" tabindex="-1">新增分類</h2>'+
@@ -754,16 +775,22 @@ $('editForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const id=$('editId').value;
  const b=[...state.recent,...state.deferred,...state.pending].find(x=>x.id===id);
- if(!b||state.busy.has(id))return;
+ if(!b||state.busy.has(id)||$('saveEdit').disabled)return;
+ const recapture=event.submitter?.id==='clearEditSummary';
+ if([3,4].includes(b.status)&&(recapture||!$('editSummary').value.trim())){
+  $('editError').textContent='公開或推薦的摘要不可清空，請先至完整書籤管理退回未公開';return;
+ }
+ if(recapture&&!confirm('儲存其他編輯、清空摘要並重新擷取？'))return;
+ $('editError').textContent='';
  const references=await referenceEditor.collect();
- if(!await summaryEditor.prepareSave()||!$('editDialog').open||$('editId').value!==id||state.busy.has(id))return;
+ if((!recapture&&!await summaryEditor.prepareSave())||!$('editDialog').open||$('editId').value!==id||state.busy.has(id))return;
  const raw={
   title_zh:$('editTitle').value.trim(),
   title_original:$('editOriginalTitle').value.trim(),
   url:$('editUrl').value.trim(),
   redirect_url:$('editRedirectUrl').value.trim(),
   image_url:$('editImageUrl').value.trim(),
-  summary:$('editSummary').value.trim(),
+  summary:recapture?'':$('editSummary').value.trim(),
   references
  };
  if(!raw.title_zh||!raw.url)return;
@@ -772,21 +799,26 @@ $('editForm').addEventListener('submit',async event=>{
  state.changeVersion++;
  $('saveEdit').disabled=true;
  $('cancelEdit').disabled=true;
+ $('clearEditSummary').disabled=true;
+ let saved=false;
  try{
   const updated=await queueWrite(id,()=>request('/'+id,'PATCH',raw));
   Object.assign(b,updated);
+  saved=true;
   state.summaryActivity.delete(id);
   noteSummaryOrigin(id,null);
   updateCard(b);
   closeEdit();
   message('已儲存');
- }catch(error){message('編輯失敗：'+error.message,true);}
+ }catch(error){$('editError').textContent='編輯失敗：'+error.message;message('編輯失敗：'+error.message,true);}
  finally{
   state.busy.delete(id);
   state.inflight--;
   $('saveEdit').disabled=false;
   $('cancelEdit').disabled=false;
-  if(!state.inflight)void reconcile();
+  $('clearEditSummary').disabled=false;
+  if(saved&&recapture)void recaptureSummary(b);
+  else if(!state.inflight)void reconcile();
  }
 });
 $('size').addEventListener('change',()=>{

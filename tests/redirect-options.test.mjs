@@ -34,8 +34,8 @@ test('admin submits publisher defaults on create and preserves explicit redirect
     return fields.get(id)
   }
   const requests = []
-  const attach = new Function('$', 'referenceEditor', 'summaryEditor', 'request', 'refresh', 'status', handler)
-  attach(field, { collect: async () => [] }, { prepareSave: async () => true }, async (path, method, body) => requests.push({ path, method, body }), async () => {}, () => {})
+  const attach = new Function('$', 'referenceEditor', 'summaryEditor', 'request', 'refresh', 'status', 'editingStatus', handler)
+  attach(field, { collect: async () => [] }, { prepareSave: async () => true }, async (path, method, body) => requests.push({ path, method, body }), async () => {}, () => {}, 2)
   field('editUrl').value = 'https://nymag.com/intelligencer/article/substack-hamish-mckenzie-emily-sundberg-max-stein.html'
   const submit = () => field('editForm').onsubmit({ preventDefault() {} })
 
