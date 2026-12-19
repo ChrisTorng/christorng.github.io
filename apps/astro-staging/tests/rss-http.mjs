@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {XMLParser, XMLValidator} from 'fast-xml-parser';
+import {topicNames as names} from '../src/lib/article-topics.mjs';
 
 const base=new URL(process.env.BLOG_STAGE_TEST_URL||'http://127.0.0.1:4328');
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(base.hostname),'Only the isolated Worker may be tested');
@@ -9,7 +10,6 @@ const read=async path=>JSON.parse(await readFile(new URL(path,catalog),'utf8'));
 const rows=await read('index.json');
 const archivedBodies=await read('feed-bodies.json');
 const tags=new Map((await read('api-bookmark-tags.json')).map(x=>[x.id,x.name_zh||x.name]));
-const names={ai:'AI',future:'未來趨勢',music:'音樂',english:'English',personal:'個人'};
 const labels={'':'文章與隨筆',blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
 const parser=new XMLParser({ignoreAttributes:false,parseTagValue:false,trimValues:false});
 const array=x=>x==null?[]:Array.isArray(x)?x:[x];
@@ -69,3 +69,29 @@ for(const [old,to] of [
   await r.body?.cancel();
 }
 console.log('RSS HTTP verified:',feeds,'scopes;',entries,'entries; 5 legacy redirects');
+
+{
+  const feedPath='/bookmarks/recommended/feed.xml';
+  const recommended=await get(feedPath);
+  assert.equal(recommended.status,200);
+  assert.match(recommended.headers.get('content-type'),/^application\/rss\+xml;.*utf-8/i);
+  const xml=await recommended.text();
+  assert.equal(XMLValidator.validate(xml),true);
+  const doc=parser.parse(xml).rss.channel;
+  assert.equal(doc.title,'推薦書籤 RSS | ChrisTorng 學習天地');
+  assert.equal(doc.link,base.origin+'/bookmarks/');
+  assert.equal(doc['atom:link']['@_href'],base.origin+feedPath);
+  const selected=rows.filter(x=>x.kind==='bookmarks'&&x.recommended===true&&!x.archiveOnly)
+    .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.slug.localeCompare(b.slug)).slice(0,100);
+  assert.deepEqual(array(doc.item).map(x=>x.link),selected.map(x=>base.origin+'/bookmarks/'+x.slug+'/'));
+  assert.ok(array(doc.item).every(x=>x.category===undefined));
+  const page=await (await get('/bookmarks/')).text();
+  assert.match(page,/<link rel="alternate" type="application\/rss\+xml" href="\/bookmarks\/feed\.xml" title="所有書籤 RSS"/);
+  assert.match(page,/<link rel="alternate" type="application\/rss\+xml" href="\/bookmarks\/recommended\/feed\.xml" title="推薦書籤 RSS"/);
+  assert.match(page,/<a class="rss-link" href="\/bookmarks\/recommended\/feed\.xml"[^>]*aria-label="推薦書籤 RSS"/);
+  const filtered=await get(feedPath+'?tag=ai');
+  assert.equal(filtered.status,301);
+  assert.equal(filtered.headers.get('location'),feedPath);
+  assert.equal((await get('/bookmarks/recommended/tags/ai/feed.xml')).status,404);
+  console.log('Recommended RSS HTTP verified:',selected.length,'items; links and single canonical scope');
+}

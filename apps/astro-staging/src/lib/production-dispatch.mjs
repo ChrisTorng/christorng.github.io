@@ -44,7 +44,7 @@ export async function productionDispatch(request,env,catalog,next,{setData=()=>{
     articles=(await index()).filter(a=>a.kind==='blogs').map(a=>({...a,body:a.body||bodies?.['blogs/'+a.slug]}));
    }
    const label=topic?topicName+' · '+scopeNames[kind]:'所有'+scopeNames[kind];
-   const xml=await productionRss(env,{kind,topic,label,articles});
+   const xml=await productionRss(env,{kind,topic,label,articles,recommended:state.recommended});
    return new Response(request.method==='HEAD'?null:xml,{headers:{'Content-Type':'application/rss+xml; charset=utf-8','Cache-Control':'no-cache'}});
   }catch{return error(503);}
  }

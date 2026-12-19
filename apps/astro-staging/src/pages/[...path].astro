@@ -8,7 +8,7 @@ import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
 import { bookmarkCard, noteCard, relatedNote, pianoPlayback } from '../lib/public-presentation.mjs';
-import { esc, headers, infoPages, pageSize, route, rss } from '../lib/routes.mjs';
+import { esc, headers, infoPages, pageSize, recommendedBookmarkFeedLabel, recommendedBookmarkFeedPath, route, rss } from '../lib/routes.mjs';
 
 const production=import.meta.env.BLOG_RELEASE_TARGET==='production';
 const live=production?Astro.locals.productionData:undefined;
@@ -74,12 +74,13 @@ const feedScope=topic?categoryName(topic)+' · '+label:'所有'+label;
 if(!status && state.feed){
   const sameCategory=kind==='bookmarks'&&topic ? await asset('bookmark-feeds/'+topic+'.json') : null;
   const sourceRows=sameCategory ? [...edited,...sameCategory] : rows;
-  const base=select(sourceRows,kind,topic,'').filter(r=>!r.archiveOnly).slice(0,kind==='blogs'?20:100);
+  const base=select(sourceRows,kind,topic,'').filter(r=>!r.archiveOnly&&(!state.recommended||r.recommended===true)).slice(0,kind==='blogs'?20:100);
   const bodies=await asset('feed-bodies.json');
   const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true,'rss'):[]).map(r=>[r.id,r.body]));
-  const withBodies=base.map(r=>({...r,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
-  const feedPath='/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
-  return new Response(rss(withBodies,Astro.url.origin,feedPath,feedScope),{headers:{...responseHeaders,'content-type':'application/rss+xml; charset=utf-8'}});
+  const withBodies=base.map(r=>({...r,tags:state.recommended?[]:r.tags,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
+  const feedPath=state.recommended?recommendedBookmarkFeedPath:'/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
+  const feedTitle=state.recommended?recommendedBookmarkFeedLabel:feedScope;
+  return new Response(rss(withBodies,Astro.url.origin,feedPath,feedTitle),{headers:{...responseHeaders,'content-type':'application/rss+xml; charset=utf-8'}});
 }
 const liveItem=live?.liveDetail;
 const row = liveItem?null:state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
@@ -150,6 +151,7 @@ function publicEntryMarker(r){
 ---
 <StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
   hideTitle={Boolean(liveItem)||item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
+  secondaryFeed={!status&&bookmarks&&!state.slug&&!topic?{href:recommendedBookmarkFeedPath,label:recommendedBookmarkFeedLabel}:undefined}
   subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :

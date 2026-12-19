@@ -4,10 +4,11 @@ import OriginalFooter from '../components/OriginalFooter.astro';
 import stylesheet from '../styles/site.css?raw';
 import logo from '../styles/brand-logo.mjs';
 import { releaseTarget, siteMetadata } from '../lib/release-target.mjs';
-const { title, path, feed, feedLabel = title+' RSS', hideTitle = false, subtitle, description, pageType } = Astro.props;
+const { title, path, feed, feedLabel = title+' RSS', secondaryFeed, hideTitle = false, subtitle, description, pageType } = Astro.props;
 const target=releaseTarget(import.meta.env.BLOG_RELEASE_TARGET);
 const {canonical:src,socialImage,robots}=siteMetadata(target,path);
 const current=path?.split('/')[1];
+const feeds=[...(feed?[{href:feed,label:feedLabel}]:[]),...(secondaryFeed?[secondaryFeed]:[])];
 const nav=[
   ['blogs','文章'],['notes','隨筆'],['bookmarks','書籤'],['projects','專案'],['about','關於我'],
 ];
@@ -32,7 +33,7 @@ const nav=[
   <meta property="og:image" content={socialImage} />
   <title>{title} | ChrisTorng 學習天地</title>
   {src && <link rel="canonical" href={src} />}
-  {feed && <link rel="alternate" type="application/rss+xml" href={feed} title={feedLabel} />}
+  {feeds.map(({href,label})=><link rel="alternate" type="application/rss+xml" href={href} title={label} />)}
   <style is:inline id="site-shell-css" set:html={stylesheet}></style>
 </head>
 <body id="頁首">
@@ -50,9 +51,7 @@ const nav=[
     </header>
     <main id="main" class:list={[pageType==="about"&&"about-main"]} data-blog-admin-area={path&&(/^\/(notes|bookmarks)(?:\/|$)/.test(path)||path==='/'||path.startsWith('/tags/'))?'public':undefined}>
       {!hideTitle && <div class="page-heading">
-        {feed && <a class="rss-link" href={feed} type="application/rss+xml" aria-label={feedLabel}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2" fill="currentColor"/></svg> <span>{feedLabel}</span>
-        </a>}
+        {feeds.length>0 && <div class={secondaryFeed?'rss-links':'rss-link-single'} role={secondaryFeed?'group':undefined} aria-label={secondaryFeed?'書籤 RSS':undefined}>{feeds.map(({href,label})=><a class="rss-link" href={href} type="application/rss+xml" aria-label={label}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2" fill="currentColor"/></svg> <span>{label}</span></a>)}</div>}
         <h1 class="page-title">{title}</h1>
         {subtitle && <span class="page-subtitle">{subtitle}</span>}
         {description && <p class="page-description">{description}</p>}

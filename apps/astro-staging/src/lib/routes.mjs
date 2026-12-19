@@ -1,5 +1,7 @@
 import { restoredEmailLinks } from './original-links.mjs';
 export const pageSize = 20;
+export const recommendedBookmarkFeedPath = '/bookmarks/recommended/feed.xml';
+export const recommendedBookmarkFeedLabel = '推薦書籤 RSS';
 export const infoPages = new Map([['about','關於'],['about/public-piano','公共鋼琴彈奏']]);
 import { topicAliases as aliases, articleTopicIds, publicTopicNames, topicNames } from './article-topics.mjs';
 const tagSyntax = /^[a-z0-9-]{1,80}$/;
@@ -21,6 +23,10 @@ export function route(url) {
   if (/^\/(?:(?:notes|bookmarks)\/)?sitemap\.xml$/.test(path)) return {sitemap:true,kind:path.split('/')[1].replace('sitemap.xml','')};
   const view = /^\/(notes|bookmarks)\/view$/.exec(path);
   if (view) return {oldId:url.searchParams.get('id') || '',kind:view[1]};
+  if (path===recommendedBookmarkFeedPath) {
+    if (url.pathname!==path || url.search) return {redirect:recommendedBookmarkFeedPath};
+    return {feed:true,kind:'bookmarks',recommended:true};
+  }
   const oldFeed = /^\/(notes(?:\/all)?|bookmarks)\/feed\.xml$/.exec(path);
   if (oldFeed) {
     const tag = url.searchParams.get('tag');
@@ -50,7 +56,7 @@ export function route(url) {
 }
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function rss(items, origin, feedPath, label) {
-  const sectionPath=feedPath.slice(0,-'feed.xml'.length);
+  const sectionPath=feedPath===recommendedBookmarkFeedPath?'/bookmarks/':feedPath.slice(0,-'feed.xml'.length);
   const siteName='ChrisTorng 學習天地';
   return '<?xml version="1.0" encoding="utf-8"?>'
     + '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>' + esc(label)
