@@ -7,5 +7,7 @@ const identifiers=new Map(tagDefinitions.flatMap(({id,displayName})=>[[id.toLowe
 export const articleTopicId=value=>typeof value==='string'?identifiers.get(value.trim().toLowerCase())??null:null;
 export const articleTopicIds=values=>[...new Set((Array.isArray(values)?values:[]).map(articleTopicId).filter(Boolean))];
 export const publicTopicNames=values=>articleTopicIds(values).map(id=>topicNames[id]);
-// English is a public classification, not currently a dedicated Kit choice.
-export const newsletterTopicNames=['全部文章',...tagDefinitions.filter(t=>t.id!=='english').map(t=>t.displayName)];
+// The native signup uses all article preferences except English. The isolated
+// legacy embed does not expose Belief and its provider roster must stay exact.
+export const newsletterTopics=Object.freeze(Object.entries(topicNames).filter(([id])=>id!=='english'));
+export const legacyKitTopicNames=['全部文章',...tagDefinitions.filter(t=>!['english','belief'].includes(t.id)).map(t=>t.displayName)];
