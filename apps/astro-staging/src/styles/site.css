@@ -260,3 +260,27 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 .rss-links .rss-link{float:none;margin:0}
 @media(max-width:42rem){.rss-links{float:none;margin:0 0 .45rem;gap:.28rem .4rem}}
 .rss-link-single{display:contents}
+
+/* Keep semantic mobile source order; desktop places the source above the summary
+   and reserves a separate image track without inserting space above tags. */
+.bookmark-layout{min-width:0;overflow-wrap:anywhere}
+.bookmark-layout>.bookmark-heading{grid-area:heading}
+.bookmark-layout>.bookmark-origin{grid-area:origin}
+.bookmark-layout>.bookmark-summary{grid-area:summary;min-width:0}
+.bookmark-layout>.bookmark-tags{grid-area:tags;min-width:0;margin-block:.2rem .35rem}
+.bookmark-layout>.bookmark-image{grid-area:image;min-width:0;display:block;margin:.4rem 0 .55rem}
+.bookmark-layout>.bookmark-image img{display:block;width:100%;height:auto;max-height:none!important;border-radius:.35rem}
+.bookmark-reading-link{display:inline;color:var(--link);text-decoration:underline;text-underline-offset:.15em}
+.bookmark-recommended-star{line-height:1}
+#reading-summary{scroll-margin-top:1rem}
+@media (min-width:48rem){
+  .bookmark-layout{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"heading" "origin" "summary" "tags"}
+  .bookmark-layout-with-image{column-gap:1rem;grid-template-columns:minmax(0,1fr) min(43%,20rem);
+    grid-template-rows:auto auto auto auto 1fr;
+    grid-template-areas:"heading image" "origin image" "summary image" "tags image" ". image"}
+  .bookmark-layout-detail.bookmark-layout-with-image{
+    grid-template-areas:"heading heading" "origin image" "summary image" "tags image" ". image"}
+  .bookmark-layout>.bookmark-image{margin:0 0 .35rem}
+  .bookmark-layout-detail .bookmark-origin>p:first-child{margin-top:0}
+}

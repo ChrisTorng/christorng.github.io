@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {bookmarkArticleHtml} from '../src/vendor/bookmarks/src/public-content.js';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import path from 'node:path';
@@ -89,8 +90,8 @@ try {
         const image=page.locator('.legacy-list a[aria-label="開啟原始文章"] img').first();
         const dimensions=await image.evaluate(img=>{
           const link=img.parentElement, card=link.parentElement;
-          return {image:img.getBoundingClientRect().width,card:card.getBoundingClientRect().width,
-            float:getComputedStyle(link).cssFloat,maxHeight:getComputedStyle(img).maxHeight};
+          return {image:img.getBoundingClientRect().width,card:card.getBoundingClientRect().width,grid:card.classList.contains('bookmark-layout'),
+            area:getComputedStyle(link).gridArea,float:getComputedStyle(link).cssFloat,maxHeight:getComputedStyle(img).maxHeight};
         });
         assert.equal(dimensions.maxHeight,'none');
         if(spec.width<=690) {
@@ -98,7 +99,8 @@ try {
           assert.equal(dimensions.float,'none');
         } else {
           assert.ok(dimensions.image>176);
-          assert.equal(dimensions.float,'right');
+          if(dimensions.grid)assert.match(dimensions.area,/^image/);
+          else assert.equal(dimensions.float,'right');
         }
       }
       const feedScope={'/':['所有文章與隨筆 RSS','/feed.xml'],'/blogs/':['所有文章 RSS','/blogs/feed.xml'],'/notes/':['所有隨筆 RSS','/notes/feed.xml'],'/bookmarks/':['所有書籤 RSS','/bookmarks/feed.xml'],'/tags/ai/':['AI · 文章與隨筆 RSS','/tags/ai/feed.xml']}[route];
@@ -201,6 +203,47 @@ try {
     await context.close();
   }
   // Test the shell interactions separately without submitting to Kit or Giscus.
+  // A sealed reading fixture exercises actual shipped CSS independently of the
+  // public snapshot, which need not contain long reading text.
+  const bookmarkCss=await readFile(new URL('../src/styles/site.css',import.meta.url),'utf8');
+  const bm={id:'example',slug:'reading-layout-fixture',title:'標題',title_original:'Original title',
+    status:4,url:'https://example.invalid/post/stable',image_url:'https://example.invalid/thumb.svg',
+    tags:['AI'],summary:'短摘要。',reading_summary:{summary:'只在內容頁看見的完整精讀。',
+      original:{chars:9230},summary_metrics:{chars:724},reduction_percent:92}};
+  const categories=[{id:'ai',name:'AI',name_zh:'人工智慧'}];
+  for(const width of [1366,390,320]){
+    const context=await browser.newContext({viewport:{width,height:900}});
+    const page=await context.newPage();
+    await page.route('**/*',r=>r.request().url()===bm.image_url
+      ? r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="400"><rect width="512" height="400" fill="#6b7280"/></svg>'})
+      : r.abort());
+    const card=bookmarkArticleHtml(bm,categories,'','',false,{layout:'list'}).replace(/<h1(.*?)>([\s\S]*?)<\/h1>/,'<h2$1>$2</h2>');
+    const detail=bookmarkArticleHtml(bm,categories);
+    await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>'+bookmarkCss+'</style><main class="shell"><div class="legacy-card">'+card+'</div><div class="legacy-reading">'+detail+'</div></main>');
+    const list=page.locator('.bookmark-layout-list');
+    assert.equal(await list.getByRole('link',{name:'原文縮減至 8% 精讀摘要'}).getAttribute('href'),'/bookmarks/reading-layout-fixture/#reading-summary');
+    assert.equal(await list.getByText('只在內容頁看見的完整精讀。').count(),0);
+    const full=page.locator('#reading-summary');
+    assert.match(await full.textContent(),/原文 9230 字.*剩餘 8%.*摘要 724 字/s);
+    assert.equal(await full.locator('td[bgcolor="#22a06b"]').getAttribute('width'),'8%');
+    assert.equal(await full.locator('td[bgcolor="#64748b"]').getAttribute('width'),'92%');
+    assert.equal(await list.locator('.bookmark-recommended-star').getAttribute('aria-hidden'),'true');
+    for(const layout of ['list','detail']){
+      const pos=await page.locator('.bookmark-layout-'+layout).evaluate(el=>Object.fromEntries(['heading','origin','summary','tags','image'].map(name=>{
+        const x=el.querySelector('.bookmark-'+name).getBoundingClientRect();
+        return [name,{top:x.top,bottom:x.bottom,left:x.left,right:x.right}];
+      })));
+      if(width>=768){
+        assert.ok(Math.abs(pos.image.top-pos[layout==='list'?'heading':'origin'].top)<8,JSON.stringify(pos));
+        assert.ok(pos.image.left>pos.tags.right&&pos.tags.top<pos.image.bottom);
+        assert.ok(pos.tags.top-pos.summary.bottom<12);
+      }else {
+        assert.ok(pos.summary.bottom<=pos.tags.top&&pos.tags.bottom<=pos.image.top&&pos.image.bottom<=pos.origin.top);
+      }
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await context.close();
+  }
   const ui=await browser.newContext({javaScriptEnabled:true,colorScheme:'light',viewport:{width:1366,height:900}});
   const requests=[];
   await ui.route('**/*',r=>{
