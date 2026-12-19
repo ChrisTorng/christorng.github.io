@@ -158,9 +158,9 @@ function publicEntryMarker(r){
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
     liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(liveItem.html),pageLabel)} /></article> :
     item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(item.body,kind==='notes'?row.date:undefined),pageLabel)} />
-      <nav aria-label="上一篇或下一篇" class="reading-nav">
-        {pos>0 && <a href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
-        {pos>=0 && items[pos+1] && <a href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
+      <nav aria-label="上一篇或下一篇" class:list={["reading-nav",bookmarks&&"bookmark-adjacent"]}>
+        {pos>0 && <a rel="prev" href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
+        {pos>=0 && items[pos+1] && <a rel="next" href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
       </nav>
     </article> :
     <section data-render="ssr" class="story-grid">

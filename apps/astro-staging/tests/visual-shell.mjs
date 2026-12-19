@@ -234,12 +234,27 @@ try {
         return [name,{top:x.top,bottom:x.bottom,left:x.left,right:x.right}];
       })));
       if(width>=768){
-        assert.ok(Math.abs(pos.image.top-pos[layout==='list'?'heading':'origin'].top)<8,JSON.stringify(pos));
+        assert.ok(Math.abs(pos.image.top-pos.origin.top)<8,JSON.stringify(pos));
+        assert.ok(pos.heading.right>=pos.image.right&&pos.heading.bottom<=pos.image.top);
         assert.ok(pos.image.left>pos.tags.right&&pos.tags.top<pos.image.bottom);
         assert.ok(pos.tags.top-pos.summary.bottom<12);
       }else {
-        assert.ok(pos.summary.bottom<=pos.tags.top&&pos.tags.bottom<=pos.image.top&&pos.image.bottom<=pos.origin.top);
+        assert.ok(pos.heading.bottom<=pos.origin.top&&pos.origin.bottom<=pos.image.top&&pos.image.bottom<=pos.summary.top&&pos.summary.bottom<=pos.tags.top);
       }
+    }
+    await page.locator('.legacy-reading').evaluate(el=>{
+      const nav=(id,prev,next)=>'<nav id="'+id+'" class="bookmark-adjacent">'+(prev?'<a rel="prev">← '+prev+'</a>':'')+'<a rel="next">'+next+' →</a></nav>';
+      el.insertAdjacentHTML('beforeend',nav('short-pair','上一篇','下一篇')+nav('long-pair','很長的上一篇書籤標題'.repeat(20),'很長的下一篇書籤標題'.repeat(20))+nav('only-next','', '下一篇'));
+    });
+    for(const name of ['short-pair','long-pair','only-next']){
+      const metrics=await page.locator('#'+name).evaluate(el=>{
+        const p=el.querySelector('[rel=prev]')?.getBoundingClientRect();
+        const n=el.querySelector('[rel=next]').getBoundingClientRect();
+        return {right:el.getBoundingClientRect().right,nextRight:n.right,prevTop:p?.top,prevBottom:p?.bottom,nextTop:n.top};
+      });
+      assert.ok(Math.abs(metrics.right-metrics.nextRight)<2,name);
+      if(name==='short-pair'&&width>=768)assert.ok(Math.abs(metrics.prevTop-metrics.nextTop)<2,name);
+      if(name==='long-pair'||name==='short-pair'&&width<768)assert.ok(metrics.prevBottom<=metrics.nextTop,name);
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     await context.close();
