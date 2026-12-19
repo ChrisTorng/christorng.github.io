@@ -104,10 +104,16 @@ try {
       const feedScope={'/':['所有文章與隨筆 RSS','/feed.xml'],'/blogs/':['所有文章 RSS','/blogs/feed.xml'],'/notes/':['所有隨筆 RSS','/notes/feed.xml'],'/bookmarks/':['所有書籤 RSS','/bookmarks/feed.xml'],'/tags/ai/':['AI · 文章與隨筆 RSS','/tags/ai/feed.xml']}[route];
       if(feedScope){
         assert.equal(await page.locator('.list-summary').count(),0);
-        const feed=page.locator('.rss-link');
-        assert.equal((await feed.textContent()).trim(),feedScope[0]);
-        assert.equal(await feed.getAttribute('href'),feedScope[1]);
-        assert.equal(await page.locator('head link[rel="alternate"]').getAttribute('title'),feedScope[0]);
+        const expected=[feedScope,...(route==='/bookmarks/'?[['推薦書籤 RSS','/bookmarks/recommended/feed.xml']]:[])];
+        assert.equal(await page.locator('.rss-link').count(),expected.length);
+        assert.equal(await page.locator('head link[rel="alternate"]').count(),expected.length);
+        for(const [label,href] of expected){
+          const feed=page.getByRole('link',{name:label,exact:true});
+          assert.ok(await feed.isVisible());
+          assert.equal((await feed.textContent()).trim(),label);
+          assert.equal(await feed.getAttribute('href'),href);
+          assert.equal(await page.locator('head link[rel="alternate"][href="'+href+'"]').getAttribute('title'),label);
+        }
       }
       if(route==='/'){
         const counts=await page.locator('.topics a small').allTextContents();
