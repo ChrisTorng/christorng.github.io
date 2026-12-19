@@ -217,7 +217,7 @@ try {
     await page.route('**/*',r=>r.request().url()===bm.image_url
       ? r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="400"><rect width="512" height="400" fill="#6b7280"/></svg>'})
       : r.abort());
-    const card=bookmarkArticleHtml(bm,categories,'','',false,{layout:'list'});
+    const card=bookmarkArticleHtml(bm,categories,'','',false,{layout:'list'}).replace(/<h1(.*?)>([\s\S]*?)<\/h1>/,'<h2$1>$2</h2>');
     const detail=bookmarkArticleHtml(bm,categories);
     await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>'+bookmarkCss+'</style><main class="shell"><div class="legacy-card">'+card+'</div><div class="legacy-reading">'+detail+'</div></main>');
     const list=page.locator('.bookmark-layout-list');
