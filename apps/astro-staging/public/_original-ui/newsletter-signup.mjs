@@ -1,7 +1,7 @@
 export const subscribeEndpoint='/api/newsletter/subscribe';
 export const messages=Object.freeze({
   sending:'正在送出訂閱…',
-  success:'訂閱成功！請前往信箱確認訂閱。',
+  success:'若是首次訂閱，請前往信箱確認。若已訂閱，請用電子報底部的管理連結變更分類。',
   email:'請輸入有效的電子郵件地址。',
   choices:'請至少選擇一種訂閱項目。',
   retry:'訂閱時發生錯誤，請稍後再按「訂閱」重試。',
