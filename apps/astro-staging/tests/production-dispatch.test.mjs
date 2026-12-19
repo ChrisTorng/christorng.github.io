@@ -62,3 +62,30 @@ test('legacy id resolution preserves existing canonical URL and drafts remain pr
  assert.equal((await get('/_astro-production-cache/v1/bookmarks/api/')).status,404);
  assert.match(await (await get('/sitemap.xml')).text(),/articles-sitemap\.xml/);
 });
+
+test('recommended RSS has its own bounded upstream and canonical self-link, never category-specific',async()=>{
+ const calls=[];
+ const f='/bookmarks/recommended/feed.xml';
+ const item='<item><title>Test</title><link>'+origin+'/bookmarks/starred/</link><guid isPermaLink="true">stable</guid><pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate><description>Body</description></item>';
+ const feed=(title)=>'<rss version="2.0"><channel><title>'+title+'</title>'+item+'</channel></rss>';
+ const env={BOOKMARKS_LIVE:{fetch:async request=>{
+  calls.push(request.url);
+  return new Response(feed('推薦書籤 RSS | ChrisTorng 學習天地'),{headers:{'content-type':'application/rss+xml'}});
+ }}};
+ const canonical=await get(f+'?tag=ai',env);
+ assert.equal(canonical.status,301);
+ assert.equal(canonical.headers.get('Location'),f);
+ assert.equal(calls.length,0);
+ assert.equal((await get('/bookmarks/recommended/tags/ai/feed.xml',env)).status,404);
+ const response=await get(f,env);
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[origin+f]);
+ const xml=await response.text();
+ assert.match(xml,/<title>推薦書籤 RSS \| ChrisTorng 學習天地<\/title>/);
+ assert.ok(xml.includes('<link>'+origin+'/bookmarks/</link>'));
+ assert.ok(xml.includes('<atom:link href="'+origin+f+'" rel="self"'));
+ assert.ok(xml.includes('<guid isPermaLink="true">stable</guid>'));
+ assert.doesNotMatch(xml,/<category>/);
+ const oldWorker={BOOKMARKS_LIVE:{fetch:async()=>new Response(feed('所有書籤 RSS | ChrisTorng 學習天地'),{headers:{'content-type':'application/rss+xml'}})}};
+ assert.equal((await get(f,oldWorker)).status,503);
+});

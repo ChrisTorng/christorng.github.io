@@ -42,7 +42,7 @@ function publicFetch(request,service){
 
 const allowedTypes={
  notes:/^\/notes\/(?:api(?:\/|\/categories)|feed\.xml)$/,
- bookmarks:/^\/bookmarks\/(?:api(?:\/|\/tags)|feed\.xml)$/,
+ bookmarks:/^\/bookmarks\/(?:api(?:\/|\/tags)|(?:recommended\/)?feed\.xml)$/,
 };
 const allowedQuery=new Set(['tag','page','q','sort','from','to']);
 

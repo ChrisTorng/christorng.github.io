@@ -255,3 +255,8 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 
 /* Live public detail uses the same content rules as the list, not the legacy shell. */
 .live-detail > section > nav{display:flex;justify-content:space-between;gap:1rem;margin:1rem 0;flex-wrap:wrap}.live-detail > section > div[data-blog-entry]{margin-block:1.2rem}.live-detail .legacy-reading h1 a{color:var(--link)}
+
+.rss-links{float:right;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem .5rem;margin:0 0 .65rem .95rem}
+.rss-links .rss-link{float:none;margin:0}
+@media(max-width:42rem){.rss-links{float:none;margin:0 0 .45rem;gap:.28rem .4rem}}
+.rss-link-single{display:contents}
