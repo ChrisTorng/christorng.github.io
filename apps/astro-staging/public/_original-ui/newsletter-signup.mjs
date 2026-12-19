@@ -6,7 +6,6 @@ export const messages=Object.freeze({
   choices:'請至少選擇一種訂閱項目。',
   retry:'訂閱時發生錯誤，請稍後再按「訂閱」重試。',
   limited:'訂閱請求太頻繁，請稍候再試。',
-  existing:'若已訂閱，請使用電子報底部的連結管理訂閱。',
 });
 
 export function applyArticleChoice(inputs,changed){
@@ -33,13 +32,14 @@ export function mountNewsletterSignup(form,{fetcher=globalThis.fetch}={}){
   const submit=form.querySelector('[type=submit]');
   const result=form.querySelector('.newsletter-result');
   const choices=Array.from(form.querySelectorAll('[name=articleTopics]'));
-  let pending=false;
+  let pending=false,retry=null,revision=0;
+  const clearRetry=()=>{retry=null;revision++;};
   const reveal=()=>{options.hidden=false;};
   const show=(state,message)=>{result.dataset.state=state;result.textContent=message;};
   email.addEventListener('focus',reveal);
   if(email.ownerDocument?.activeElement===email)reveal();
-  email.addEventListener('input',()=>email.removeAttribute('aria-invalid'));
-  options.addEventListener('change',e=>applyArticleChoice(choices,e.target));
+  email.addEventListener('input',()=>{email.removeAttribute('aria-invalid');clearRetry();});
+  options.addEventListener('change',e=>{applyArticleChoice(choices,e.target);clearRetry();});
 
   form.addEventListener('submit',async e=>{
     e.preventDefault();
@@ -57,6 +57,8 @@ export function mountNewsletterSignup(form,{fetcher=globalThis.fetch}={}){
       choices[0]?.focus();
       return;
     }
+    const key=JSON.stringify(data), submittedRevision=revision;
+    const payload=retry?.key===key?{...data,retry:retry.token}:data;
     pending=true;
     submit.disabled=true;
     form.setAttribute('aria-busy','true');
@@ -65,15 +67,17 @@ export function mountNewsletterSignup(form,{fetcher=globalThis.fetch}={}){
     try{
       const response=await fetcher(subscribeEndpoint,{
         method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(data),signal:AbortSignal.timeout(15000),
+        body:JSON.stringify(payload),signal:AbortSignal.timeout(15000),
       });
       const body=await response.json().catch(()=>null);
+      if(revision===submittedRevision){
+        if(body?.code==='retry_expired'||(response.ok&&body?.ok===true))retry=null;
+        else if(typeof body?.retry==='string'&&body.retry.length>0&&body.retry.length<=4096)retry={key,token:body.retry};
+      }
       if(response.ok&&body?.ok===true){
         state='success';message=messages.success;
       }else if(response.status===429){
         message=messages.limited;
-      }else if(response.status===409&&body?.code==='existing'){
-        message=messages.existing;
       }
     }catch{
       // Keep the address and options for an intentional retry.

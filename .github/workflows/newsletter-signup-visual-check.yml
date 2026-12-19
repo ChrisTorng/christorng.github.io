@@ -62,8 +62,8 @@ jobs:
                 if(p==='/api/newsletter/subscribe'){
                   calls++;
                   const req=route.request().postDataJSON();
-                  assert.deepEqual(req,{email:'test@example.invalid',articleTopics:['belief'],bookmarks:'recommended'});
-                  return route.fulfill({status:calls===1?503:202,json:calls===1?{ok:false}:{ok:true}});
+                  assert.deepEqual(req,{email:'test@example.invalid',articleTopics:['belief'],bookmarks:'recommended',...(calls===2?{retry:'opaque-ci-token'}:{})});
+                  return route.fulfill({status:calls===1?503:202,json:calls===1?{ok:false,retry:'opaque-ci-token'}:{ok:true}});
                 }return route.abort();
               });
               await page.goto('https://newsletter-fixture.invalid/about/');

@@ -49,7 +49,7 @@ test('form opens on focus, sends only selected preferences, prevents duplicates 
     mountNewsletterSignup(form,{fetcher(url,init){
       assert.equal(url,subscribeEndpoint);
       assert.equal(init.method,'POST');
-      assert.deepEqual(JSON.parse(init.body),{email:'draft@example.invalid',articleTopics:['belief'],bookmarks:'recommended'});
+      assert.deepEqual(JSON.parse(init.body),{email:'draft@example.invalid',articleTopics:['belief'],bookmarks:'recommended',...(requests===1?{retry:'opaque-token'}:{})});
       requests++;
       return requests===1?new Promise(resolve=>{resolveFirst=resolve;}):Promise.resolve(new Response(JSON.stringify({ok:true}),{status:202}));
     }});
@@ -63,7 +63,7 @@ test('form opens on focus, sends only selected preferences, prevents duplicates 
     await form.emit('submit',{preventDefault(){}});
     assert.equal(requests,1);
     assert.equal(button.disabled,true);
-    resolveFirst(new Response('',{status:503}));
+    resolveFirst(new Response(JSON.stringify({ok:false,retry:'opaque-token'}),{status:503}));
     await pending;
     assert.equal(button.disabled,false);
     assert.equal(result.textContent,messages.retry);
