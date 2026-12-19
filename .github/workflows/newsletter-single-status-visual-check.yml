@@ -1,0 +1,122 @@
+name: Newsletter single status browser fixture
+on:
+  push:
+    branches: [newsletter-single-status-visual-check]
+    paths: ['.github/workflows/newsletter-single-status-visual-check.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: apps/astro-staging
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/newsletter-signup.test.mjs
+      - name: Build a fixture with the actual component and canonical taxonomy
+        run: |
+          mkdir -p .newsletter-test/src/pages
+          cat > .newsletter-test/src/pages/index.astro <<'ASTRO'
+          ---
+          import NewsletterSignup from '../../../src/components/NewsletterSignup.astro';
+          import css from '../../../src/styles/site.css?raw';
+          ---
+          <!doctype html>
+          <html lang="zh-Hant" data-theme="dark">
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width" />
+          <style is:inline set:html={css}></style>
+          <div class="shell"><section class="original-newsletter"><NewsletterSignup /></section></div>
+          </html>
+          ASTRO
+          ./node_modules/.bin/astro build --root .newsletter-test
+      - name: Render six desktop/mobile widths in Chromium and intercept all remote requests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/newsletter-browser" --no-save --no-audit --no-fund playwright-core@1.56.1 @sparticuz/chromium@141.0.0
+          export NODE_PATH="$RUNNER_TEMP/newsletter-browser/node_modules"
+          node <<'BROWSER'
+          const assert=require('node:assert/strict');
+          const {readFileSync}=require('node:fs');
+          const {chromium}=require('playwright-core'), browserPackage=require('@sparticuz/chromium');
+          const html=readFileSync('.newsletter-test/dist/index.html','utf8');
+          const js=readFileSync('public/_original-ui/newsletter-signup.mjs','utf8');
+          (async()=>{
+          const browser=await chromium.launch({executablePath:await browserPackage.executablePath(),headless:true,args:['--no-sandbox']});
+          try{
+            for(const width of [280,320,360,390,430,1024]){
+              const page=await browser.newPage({viewport:{width,height:700}});
+              let calls=0;
+              await page.route('**/*',async route=>{
+                const p=new URL(route.request().url()).pathname;
+                if(p==='/about/')return route.fulfill({contentType:'text/html',body:html});
+                if(p==='/_original-ui/newsletter-signup.mjs')return route.fulfill({contentType:'application/javascript',body:js});
+                if(p.startsWith('/_astro/')&&/^\/_astro\/[\w.-]+$/.test(p))return route.fulfill({contentType:'text/css',body:readFileSync('.newsletter-test/dist'+p)});
+                if(p==='/api/newsletter/subscribe'){
+                  calls++;
+                  const req=route.request().postDataJSON();
+                  assert.deepEqual(req,{email:'test@example.invalid',articleTopics:['belief'],bookmarks:'recommended',...(calls===2?{retry:'opaque-ci-token'}:{})});
+                  return route.fulfill({status:calls===1?503:202,json:calls===1?{ok:false,retry:'opaque-ci-token'}:{ok:true}});
+                }return route.abort();
+              });
+              await page.goto('https://newsletter-fixture.invalid/about/');
+              assert.equal(await page.locator('#newsletter-options').isVisible(),false);
+              const status=page.locator('form[data-newsletter-signup] [role=status]');
+              const initial='若已訂閱，請用電子報底部的管理連結變更分類。';
+              assert.equal(await status.count(),1);
+              assert.equal(await status.innerText(),initial);
+              const node=await status.elementHandle();
+              assert.equal(await page.locator('.newsletter-manage').count(),0);
+              await page.locator('#newsletter-email').fill('test@example.invalid');
+              assert.equal(await page.locator('#newsletter-options').isVisible(),true);
+              assert.equal(await status.innerText(),initial);
+              assert.equal(await page.locator('input[name=articleTopics][value=all]').isChecked(),true);
+              assert.equal(await page.locator('input[name=bookmarks][value=all]').isChecked(),true);
+              const layout=await page.locator('#newsletter-options').evaluate(panel=>{
+                const groups=[...panel.querySelectorAll('fieldset')];
+                return groups.map(group=>{
+                  const hint=group.querySelector('small');
+                  const range=document.createRange();
+                  range.selectNodeContents(hint);
+                  const hintBox=hint.getBoundingClientRect(),groupBox=group.getBoundingClientRect();
+                  const text=hint.textContent;
+                  // Preserve room for full-width Han glyphs even if CI substitutes a fallback font.
+                  const expectedWidth=(text.match(/\p{Script=Han}/gu)?.length+1)*parseFloat(getComputedStyle(hint).fontSize);
+                  return {height:groupBox.height,rowHeight:group.querySelector('label').getBoundingClientRect().height,text,
+                    hintOnOneLine:range.getClientRects().length===1,
+                    hintFits:hintBox.right<=groupBox.right+.5&&groupBox.width>=expectedWidth+12};
+                });
+              });
+              assert.equal(layout[0].text,'(每週約數封以內)');
+              assert.equal(layout[1].text,'(每天整合為一封)');
+              assert.ok(layout.every(x=>x.hintOnOneLine&&x.hintFits),JSON.stringify(layout));
+              assert.ok(layout.every(x=>x.rowHeight>=24&&x.rowHeight<=31),JSON.stringify(layout));
+              assert.ok(layout[1].height<layout[0].height*.72,JSON.stringify(layout));
+              await page.getByLabel('信仰').check();
+              await page.getByLabel('僅推薦').check();
+              assert.equal(await page.locator('input[name=articleTopics][value=all]').isChecked(),false);
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+              await page.getByRole('button',{name:'訂閱'}).click();
+              await status.filter({hasText:'訂閱時發生錯誤'}).waitFor();
+              assert.equal(await node.innerText(),'訂閱時發生錯誤，請稍後再按「訂閱」重試。');
+              assert.equal(await status.count(),1);
+              await page.getByRole('button',{name:'訂閱'}).click();
+              await page.getByRole('status').filter({hasText:'若是首次訂閱，請前往信箱確認。若已訂閱，請用電子報底部的管理連結變更分類。'}).waitFor();
+              assert.equal(calls,2);
+              assert.equal(await status.count(),1);
+              assert.equal(await node.innerText(),'若是首次訂閱，請前往信箱確認。'+initial);
+              await page.evaluate(()=>{document.documentElement.dataset.theme='light'});
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+              await page.close();
+              console.log(width+'px dark/light mock signup/retry passed');
+            }
+          }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          BROWSER
