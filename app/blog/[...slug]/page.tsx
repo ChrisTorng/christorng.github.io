@@ -18,7 +18,8 @@ import { resolveImageUrl } from '@/utils/responsiveImages'
 import Link from '@/components/Link'
 
 // Never render copied draft routes or metadata on a production server/export.
-const availableBlogs = process.env.NODE_ENV === 'production' ? getPublishedBlogs(allBlogs) : allBlogs
+const availableBlogs =
+  process.env.NODE_ENV === 'production' ? getPublishedBlogs(allBlogs) : allBlogs
 
 const defaultLayout = 'PostLayout'
 const layouts = {

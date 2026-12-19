@@ -18,7 +18,9 @@ export default function DraftPage() {
       <main className="mx-auto max-w-3xl px-6 py-16">
         <meta httpEquiv="refresh" content={`0;url=${destination}`} />
         <h1>草稿</h1>
-        <p><a href={destination}>前往受保護的草稿頁面</a></p>
+        <p>
+          <a href={destination}>前往受保護的草稿頁面</a>
+        </p>
       </main>
     )
   }
