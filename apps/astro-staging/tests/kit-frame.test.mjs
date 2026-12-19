@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {newsletterTopicNames} from '../src/lib/article-topics.mjs';
+import {legacyKitTopicNames,newsletterTopics} from '../src/lib/article-topics.mjs';
 const configuration=readFileSync(new URL('../public/_original-ui/kit-topics.js',import.meta.url),'utf8');
 
 const source=readFileSync(new URL('../public/_original-ui/kit-frame.js',import.meta.url),'utf8');
@@ -29,9 +29,11 @@ test('Kit preserves local and staging behavior, rejects other parent origins',()
   assert.deepEqual(simulate('https://example.org/'),[]);
 });
 
-test('Kit public option roster agrees with canonical topics (English intentionally excluded)',()=>{
+test('the isolated legacy Kit roster agrees with the provider’s original options',()=>{
  const window={};runInNewContext(configuration,{window});
- assert.deepEqual(Array.from(window.blogNewsletterTopics),newsletterTopicNames);
+ assert.deepEqual(Array.from(window.blogNewsletterTopics),legacyKitTopicNames);
+ assert.ok(!window.blogNewsletterTopics.includes('信仰'));
+ assert.deepEqual(newsletterTopics.map(([id])=>id),['ai','future','music','personal','belief']);
 });
 function withForm(labels,initial=[]){
  const warnings=[],handlers={};
