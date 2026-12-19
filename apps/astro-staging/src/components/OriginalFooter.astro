@@ -1,4 +1,5 @@
 ---
+import NewsletterSignup from './NewsletterSignup.astro';
 import { contactLink } from '../lib/original-links.mjs';
 import socials from '../lib/original-social.mjs';
 import { siteMetadata } from '../lib/release-target.mjs';
@@ -19,10 +20,11 @@ const mail=contactLink(title,path||'/');
 {publicPage&&<>
   <section aria-label="訂閱網站更新" class="original-newsletter">
     <h2 class="a11y-only">訂閱網站更新</h2>
-    <iframe class="original-kit-frame" src="/_original-ui/kit.html" title="訂閱網站更新（Kit）" loading="lazy"
-      sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
-    {target.preview && <p class="integration-note">測試站沿用原 Kit 表單，請勿為測試送出正式訂閱。</p>}
-    <noscript><a href="https://christorng.kit.com/de7a9c6339">開啟 Kit 訂閱表單</a></noscript>
+    {target.preview ? <>
+      <iframe class="original-kit-frame" src="/_original-ui/kit.html" title="訂閱網站更新（Kit）" loading="lazy"
+        sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p class="integration-note">測試站沿用原 Kit 表單，請勿為測試送出正式訂閱。</p>
+    </> : <NewsletterSignup />}
   </section>
   <span id="留言" class="comment-anchor" aria-hidden="true"></span>
   <section id="comment" aria-label="留言" class="original-comments">

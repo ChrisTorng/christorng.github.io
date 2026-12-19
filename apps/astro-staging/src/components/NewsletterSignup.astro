@@ -1,0 +1,57 @@
+---
+import { topicNames } from '../lib/article-topics.mjs';
+const topics=Object.entries(topicNames).filter(([id])=>id!=='english');
+---
+<form class="newsletter-signup" data-newsletter-signup novalidate>
+  <div class="newsletter-signup-main">
+    <label class="a11y-only" for="newsletter-email">輸入接收通知訂閱 Email</label>
+    <input id="newsletter-email" name="email" type="email" inputmode="email"
+      autocomplete="email" autocapitalize="none" spellcheck="false" required maxlength="254"
+      placeholder="輸入接收通知訂閱 Email" aria-describedby="newsletter-result" aria-controls="newsletter-options" />
+    <button type="submit" disabled>訂閱</button>
+  </div>
+  <div id="newsletter-options" class="newsletter-options" hidden>
+    <fieldset>
+      <legend>文章與隨筆 <small>（每週約數封以內）</small></legend>
+      <label><input type="checkbox" name="articleTopics" value="all" checked />全部</label>
+      {topics.map(([id,label])=><label><input type="checkbox" name="articleTopics" value={id} />{label}</label>)}
+    </fieldset>
+    <fieldset>
+      <legend>書籤 <small>（每天整合為一封）</small></legend>
+      <label><input type="radio" name="bookmarks" value="all" checked />全部</label>
+      <label><input type="radio" name="bookmarks" value="recommended" />僅推薦</label>
+      <label><input type="radio" name="bookmarks" value="none" />不訂閱</label>
+    </fieldset>
+    <p class="newsletter-manage">已訂閱？可使用電子報底部的連結管理訂閱。</p>
+  </div>
+  <p id="newsletter-result" class="newsletter-result" role="status" aria-live="polite" aria-atomic="true"></p>
+</form>
+<noscript><p class="newsletter-manage">請啟用 JavaScript。已訂閱者可使用電子報底部的連結管理訂閱。</p></noscript>
+<script is:inline type="module" src="/_original-ui/newsletter-signup.mjs"></script>
+<style>
+  .newsletter-signup{max-width:700px;margin:auto}
+  .newsletter-signup-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem}
+  .newsletter-signup-main input{width:100%;min-width:0;min-height:2.75rem;font:inherit}
+  .newsletter-signup-main input::placeholder{color:var(--muted);opacity:1}
+  .newsletter-signup-main button{min-width:3.6rem;min-height:2.75rem;border:1px solid var(--focus);border-radius:.45rem;
+    padding:.3rem .85rem;background:var(--tint);color:var(--ink);white-space:nowrap;font:inherit;font-weight:700;cursor:pointer}
+  .newsletter-signup-main button:disabled{opacity:.72;cursor:default}
+  .newsletter-signup :is(input,button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .newsletter-options:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1rem;margin-top:.75rem}
+  .newsletter-options fieldset{min-width:0;border:1px solid var(--line);border-radius:.45rem;padding:.3rem .55rem .45rem;margin:0}
+  .newsletter-options legend{font-weight:680;color:var(--ink);padding-inline:.25rem}
+  .newsletter-options legend small{display:inline-block;color:var(--muted);font-weight:400}
+  .newsletter-options label{display:flex;align-items:center;gap:.45rem;min-height:2.75rem;padding-inline:.25rem;cursor:pointer}
+  .newsletter-options label input{display:inline-block;inline-size:1.05rem;block-size:1.05rem;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
+  .newsletter-manage{grid-column:1/-1;margin:.1rem 0 0;font-size:.83rem;color:var(--muted)}
+  .newsletter-result{margin:.45rem 0 0;font-size:.9rem;font-weight:630;color:var(--ink)}
+  .newsletter-result:empty{margin:0}
+  .newsletter-result[data-state="success"]{color:var(--accent)}
+  .newsletter-result[data-state="error"]{border-inline-start:3px solid var(--accent);padding-inline-start:.55rem}
+  @media(max-width:26rem){
+    .newsletter-options:not([hidden]){gap:.4rem}
+    .newsletter-options fieldset{padding-inline:.34rem}
+    .newsletter-options legend small{display:block}
+    .newsletter-signup-main button{padding-inline:.55rem}
+  }
+</style>
