@@ -21,11 +21,9 @@ import { newsletterTopics as topics } from '../lib/article-topics.mjs';
       <label><input type="radio" name="bookmarks" value="recommended" />僅推薦</label>
       <label><input type="radio" name="bookmarks" value="none" />不訂閱</label>
     </fieldset>
-    <p class="newsletter-manage">已訂閱？可使用電子報底部的連結管理訂閱。</p>
   </div>
-  <p id="newsletter-result" class="newsletter-result" role="status" aria-live="polite" aria-atomic="true"></p>
+  <p id="newsletter-result" class="newsletter-result" role="status" aria-live="polite" aria-atomic="true">若已訂閱，請用電子報底部的管理連結變更分類。<noscript>啟用 JavaScript 後即可在此訂閱。</noscript></p>
 </form>
-<noscript><p class="newsletter-manage">請啟用 JavaScript。已訂閱者可使用電子報底部的連結管理訂閱。</p></noscript>
 <script is:inline type="module" src="/_original-ui/newsletter-signup.mjs"></script>
 <style>
   .newsletter-signup{max-width:700px;margin:auto}
@@ -42,9 +40,8 @@ import { newsletterTopics as topics } from '../lib/article-topics.mjs';
   .newsletter-options legend small{display:inline-block;color:var(--muted);font-weight:400;white-space:nowrap}
   .newsletter-options label{display:flex;align-items:center;gap:.45rem;min-height:1.75rem;padding-inline:.25rem;cursor:pointer}
   .newsletter-options label input{display:inline-block;inline-size:1.05rem;block-size:1.05rem;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
-  .newsletter-manage{grid-column:1/-1;margin:.1rem 0 0;font-size:.83rem;color:var(--muted)}
   .newsletter-result{margin:.45rem 0 0;font-size:.9rem;font-weight:630;color:var(--ink)}
-  .newsletter-result:empty{margin:0}
+  .newsletter-result:not([data-state]){font-size:.83rem;font-weight:400;color:var(--muted)}
   .newsletter-result[data-state="success"]{color:var(--accent)}
   .newsletter-result[data-state="error"]{border-inline-start:3px solid var(--accent);padding-inline-start:.55rem}
   @media(max-width:26rem){

@@ -90,5 +90,7 @@ test('default markup stays compact and contains independent all choices',()=>{
   assert.match(source,/type="radio" name="bookmarks" value="all" checked/);
   assert.match(source,/name="bookmarks" value="recommended"/);
   assert.match(source,/name="bookmarks" value="none"/);
-  assert.match(source,/role="status"/);
+  assert.equal([...source.matchAll(/role="status"/g)].length,1);
+  assert.match(source,/id="newsletter-result"[^>]*aria-live="polite"[^>]*>若已訂閱，請用電子報底部的管理連結變更分類。/);
+  assert.doesNotMatch(source,/newsletter-manage|已訂閱？可使用電子報底部/);
 });
