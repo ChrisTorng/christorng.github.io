@@ -1,0 +1,26 @@
+---
+const {all, categories, current} = Astro.props;
+const selected = categories.find(category=>category.id===current);
+const others = categories.filter(category=>category.id!==current);
+---
+<aside class="category-panel">
+  <p class="category-caption">依類別瀏覽</p>
+  <nav aria-label="分類" class="topics">
+    <div class="desktop-topics">
+      <a href={all.href} aria-current={!current?'page':undefined}>{all.label}{all.count!==undefined&&<small>{all.count}</small>}</a>
+      {categories.map(category=><a href={category.href} aria-current={category.id===current?'page':undefined}>#{category.label}<small>{category.count}</small></a>)}
+    </div>
+    <div class="mobile-topics">
+      <div class="mobile-topic-links">
+        {selected && <a href={selected.href} aria-current="page">#{selected.label}</a>}
+        <a href={all.href} aria-current={!current?'page':undefined}>{all.label}</a>
+      </div>
+      {!!others.length && <details>
+        <summary>{selected?'其他分類':'分類'}</summary>
+        <div class="mobile-topic-options">
+          {others.map(category=><a href={category.href}>#{category.label}<small>{category.count}</small></a>)}
+        </div>
+      </details>}
+    </div>
+  </nav>
+</aside>

@@ -1,0 +1,204 @@
+---
+import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
+import { categoryCountsFor } from '../lib/category-counts.mjs';
+import CategoryNavigation from '../components/CategoryNavigation.astro';
+import DateFilter from '../components/DateFilter.astro';
+import { dateMarkup, formatContentDates } from '../lib/display-date.mjs';
+import StageLayout from '../layouts/StageLayout.astro';
+import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
+import { restoredFragment } from '../lib/original-links.mjs';
+import { bookmarkCard, noteCard, relatedNote, pianoPlayback } from '../lib/public-presentation.mjs';
+import { esc, headers, infoPages, pageSize, recommendedBookmarkFeedLabel, recommendedBookmarkFeedPath, route, rss } from '../lib/routes.mjs';
+
+const production=import.meta.env.BLOG_RELEASE_TARGET==='production';
+const live=production?Astro.locals.productionData:undefined;
+const state = live?.articleSitemap?{sitemap:true}:route(Astro.url);
+const responseHeaders=production?{'cache-control':'no-cache'}:headers;
+for (const [key,value] of Object.entries(responseHeaders)) Astro.response.headers.set(key,value);
+if (!['GET','HEAD'].includes(Astro.request.method)) return new Response(null,{status:405,headers:{...responseHeaders,allow:'GET, HEAD'}});
+const go = (location:string,status=301)=>new Response(null,{status,headers:{...responseHeaders,location}});
+if (state.redirect) return go(state.redirect);
+let {status} = state;
+const wantsCards=!state.feed&&!state.info&&!state.sitemap&&!state.index&&!state.slug&&state.oldId===undefined&&!state.oldArticle&&state.kind!=='blogs';
+const edited=production||status||state.info?[]:await (await import('../lib/admin.mjs')).editedContent(Astro.url,false,'web',wantsCards);
+const rows = status||state.info ? [] : live?.rows??(production?(await index()).filter(x=>x.kind==='blogs'):[...edited,...await index()]);
+const kind = state.kind || undefined;
+const label = kind ? labels[kind] : '文章與隨筆';
+const topic = state.tag;
+const info = state.info ? await asset(state.info+'.json') : null;
+if(state.info&&!info)status=404;
+if (state.oldArticle){
+  const target=legacyArticle(state.oldArticle,rows);
+  if(target) return go(target+Astro.url.search);
+  status=404;
+}
+if (state.oldId !== undefined){
+  const found=rows.find(x=>x.kind===kind && (x.id===state.oldId || x.slug===state.oldId));
+  if(found) return go(entryUrl(found),308);
+  status=404;
+}
+if (state.slug) {
+  const alias=rows.find(x=>x.kind===kind && x.id===state.slug);
+  if(alias)return go(entryUrl(alias),308);
+  if(kind==='bookmarks' && !rows.some(x=>x.kind===kind&&x.slug===state.slug)){
+    const redirects=await asset('bookmark-aliases.json');
+    const slug=redirects?.[state.slug];
+    const target=rows.find(x=>x.kind===kind&&x.slug===slug);
+    if(target)return go(entryUrl(target),308);
+  }
+}
+const itemsKind = rows.filter(x=>kind?x.kind===kind:x.kind!=='bookmarks');
+const topics = live?.categoryDefs?.map(t=>t.id)??[...new Set([...(!kind || kind!=='bookmarks' ? Object.keys(topicNames):[]),...itemsKind.flatMap(x=>x.tags)])];
+if(topic && !topics.includes(topic)) status=404;
+const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
+const filters=bookmarkFilters(Astro.url.searchParams);
+const bookmarks=kind==='bookmarks';
+const selected=select(rows,kind,topic,q);
+const items=live?.categoryDefs?itemsKind:bookmarks?orderBookmarks(selected,filters):selected;
+const itemTotal=live?.categoryDefs?live.total:items.length;
+const page=state.page??1, size=pageSize;
+if(!Number.isSafeInteger(page)||page<1||(page>1&&(page-1)*size>=itemTotal)) status??=404;
+const path = Astro.url.pathname;
+if(!status && state.index) return Response.json({version:1,items:items.map(r=>({...r,kind:'blog',url:Astro.url.origin+entryUrl(r)}))},{headers});
+if(!status && state.sitemap){
+  const all=kind?itemsKind:rows;
+  const staticPaths=kind?['/'+kind+'/']:['/','/blogs/','/notes/','/bookmarks/','/projects/',...Array.from(infoPages.keys(),p=>'/'+p+'/')];
+  const loc=(path:string,date?:string)=>'<url><loc>'+esc(Astro.url.origin+path)+'</loc>'+(date?'<lastmod>'+esc(date.slice(0,10))+'</lastmod>':'')+'</url>';
+  const list=staticPaths.map(p=>loc(p)).join('')+all.map(r=>loc(entryUrl(r),r.date)).join('');
+  return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+list+'</urlset>',{headers:{...responseHeaders,'content-type':'application/xml; charset=utf-8'}});
+}
+const categoryDefs=live?.categoryDefs??(bookmarks&&!status&&!state.slug&&(!state.feed||topic)?(await asset('api-bookmark-tags.json')||[]):[]);
+const categoryNames=new Map(categoryDefs.map(t=>[t.id,t.name_zh||t.name]));
+function categoryName(tag:string){return categoryNames.get(tag)||topicNames[tag]||tag;}
+const feedScope=topic?categoryName(topic)+' · '+label:'所有'+label;
+if(!status && state.feed){
+  const sameCategory=kind==='bookmarks'&&topic ? await asset('bookmark-feeds/'+topic+'.json') : null;
+  const sourceRows=sameCategory ? [...edited,...sameCategory] : rows;
+  const base=select(sourceRows,kind,topic,'').filter(r=>!r.archiveOnly&&(!state.recommended||r.recommended===true)).slice(0,kind==='blogs'?20:100);
+  const bodies=await asset('feed-bodies.json');
+  const draftRenders=new Map((edited.length?await (await import('../lib/admin.mjs')).editedContent(Astro.url,true,'rss'):[]).map(r=>[r.id,r.body]));
+  const withBodies=base.map(r=>({...r,tags:state.recommended?[]:r.tags,body:r.edited?draftRenders.get(r.id):r.body||bodies?.[r.kind+'/'+r.slug]}));
+  const feedPath=state.recommended?recommendedBookmarkFeedPath:'/'+[kind,topic?'tags/'+topic:null,'feed.xml'].filter(Boolean).join('/');
+  const feedTitle=state.recommended?recommendedBookmarkFeedLabel:feedScope;
+  return new Response(rss(withBodies,Astro.url.origin,feedPath,feedTitle),{headers:{...responseHeaders,'content-type':'application/rss+xml; charset=utf-8'}});
+}
+const liveItem=live?.liveDetail;
+const row = liveItem?null:state.slug && !status ? itemsKind.find(x=>x.slug===state.slug):null;
+const item = row ? (row.edited?(await (await import('../lib/admin.mjs')).editedContent(Astro.url,true)).find(e=>e.id===row.id)||null:await detail(row.kind,row.slug)):null;
+if (state.slug && !item && !liveItem) status??=404;
+if(status)Astro.response.status=status;
+const section=[kind,topic?'tags/'+topic:null].filter(Boolean).join('/');
+const parameters = new URLSearchParams();
+if(q)parameters.set('q',q);
+if(bookmarks&&filters.sort!=='new')parameters.set('sort',filters.sort);
+if(bookmarks&&filters.from)parameters.set('from',filters.from);
+if(bookmarks&&filters.to)parameters.set('to',filters.to);
+const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
+const feed=(section?'/'+section:'')+'/feed.xml';
+const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
+const itemTitle=liveItem?.title||item?.title;
+const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
+const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
+const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
+const archiveRoot=kind?'/'+kind+'/':'/';
+const topicBase=(kind?'/'+kind:'')+'/tags/';
+const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
+const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
+const categoryCounts=!status&&!state.info&&!state.slug
+  ? live?.categoryDefs?new Map(live.categoryDefs.map(t=>[t.id,t.count]))
+    : production?new Map(topics.map(t=>[t,itemsKind.filter(r=>r.tags.includes(t)).length]))
+    : categoryCountsFor(await asset('category-counts.json'),edited,kind)
+  : new Map();
+const categories=topics.map(id=>({id,label:categoryName(id),href:topicHref(id),count:categoryCounts.get(id)||0}))
+  .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'zh-Hant')||a.id.localeCompare(b.id));
+const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to?itemTotal:undefined):itemsKind.length;
+const allCategories={href:archiveRoot+(parameters.size?'?'+parameters.toString():''),label:'所有'+label,count:allCount};
+const listRows=live?.categoryDefs?items:items.slice((page-1)*size,page*size);
+const defaultBookmarkPage=!production&&wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
+  &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
+const packedCards=defaultBookmarkPage?await asset('presentation/bookmark-first-page.json'):null;
+const archivedCards=!production&&wantsCards&&!status?await Promise.all(listRows.map(r=>!r.edited&&r.kind!=='blogs'
+  ?packedCards?.[r.slug]||asset('presentation/'+r.kind+'/'+r.slug+'.json'):null)):[];
+const stagedNotes=edited.filter(r=>r.kind==='notes'&&r.cardSource).map(r=>r.cardSource);
+const stageBookmarks=new Map(edited.filter(r=>r.kind==='bookmarks'&&r.cardSource).map(r=>[r.id,r.cardSource]));
+function visibleCard(r,idx){
+  if(archivedCards[idx]?.html)return archivedCards[idx].html;
+  const w=r.cardSource;
+  if(!w)return '';
+  if(r.kind==='notes'){
+    const b=stageBookmarks.get(w.bookmark_id);
+    return noteCard(w,Astro.url.origin,r.production?(live?.bookmarkEmbeds?.get(w.bookmark_id)||''):b?bookmarkCard(b,categoryDefs,'',false):'');
+  }
+  if(r.kind==='bookmarks'&&w.url){
+    if(r.production)return bookmarkCard(w,categoryDefs,typeof w.related_notes_html==='string'?w.related_notes_html:'');
+    const references=stagedNotes.filter(n=>n.bookmark_id===r.id).map(n=>relatedNote(n,Astro.url.origin)).join('');
+    return bookmarkCard(w,categoryDefs,references);
+  }
+  return '';
+}
+const pageLabel=state.slug||state.info||status?title:topic?categoryName(topic)+' · '+label:label;
+const isPiano=state.info==='about/public-piano';
+const isAbout=state.info==='about';
+const feedLabel=feedScope+' RSS';
+const detailClass=kind==='notes'?'reading legacy-reading note-detail':kind==='bookmarks'?'reading legacy-reading':'reading';
+// These are public content IDs, not permission indicators. The optional
+// owner-installed userscript can use them; the app never renders admin links.
+function publicEntryMarker(r){
+  if(!r||!['notes','bookmarks'].includes(r.kind)||!r.id)return {};
+  return {'data-blog-entry':'','data-kind':r.kind,'data-id':r.id,
+    'data-slug':r.slug,'data-staged':r.edited||r.production?'true':'false'};
+}
+---
+<StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
+  hideTitle={Boolean(liveItem)||item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
+  secondaryFeed={!status&&bookmarks&&!state.slug&&!topic?{href:recommendedBookmarkFeedPath,label:recommendedBookmarkFeedLabel}:undefined}
+  subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
+  description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
+  {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
+    info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
+    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(liveItem.html),pageLabel)} /></article> :
+    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(item.body,kind==='notes'?row.date:undefined),pageLabel)} />
+      <nav aria-label="上一篇或下一篇" class:list={["reading-nav",bookmarks&&"bookmark-adjacent"]}>
+        {pos>0 && <a rel="prev" href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
+        {pos>=0 && items[pos+1] && <a rel="next" href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
+      </nav>
+    </article> :
+    <section data-render="ssr" class="story-grid">
+      <CategoryNavigation all={allCategories} categories={categories} current={topic} />
+      <div class="story-column">
+        {!state.tags ? <>
+          <form class:list={["search-panel",bookmarks&&"legacy-bookmark-search"]} action={pageUrl(1).split('?')[0]} method="get">
+            <div class="search-fields">
+              <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder={bookmarks?"搜尋標題、摘要、網址":"輸入關鍵字"} /></label>
+              {bookmarks && <>
+                <DateFilter name="from" label="起日" value={filters.from} />
+                <DateFilter name="to" label="迄日" value={filters.to} />
+                <label for="sort">排序<select id="sort" name="sort">
+                  <option value="new" selected={filters.sort==='new'}>最新</option>
+                  <option value="old" selected={filters.sort==='old'}>最舊</option>
+                  <option value="recommended" selected={filters.sort==='recommended'}>推薦優先</option>
+                  <option value="title" selected={filters.sort==='title'}>標題</option>
+                </select></label>
+              </>}
+              <button type="submit">搜尋</button>
+            </div>
+          </form>
+          <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
+            const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
+            return rich&&(kind==='notes'||kind==='bookmarks')
+              ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
+            <div class="story-meta"><Fragment set:html={dateMarkup(i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date)} /><span class="story-kind">{groupNames[i.kind]}</span></div>
+            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
+              {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
+            </div>
+          </li>;})}</ul>
+          {!items.length&&<p>沒有符合條件的內容。</p>}
+          <nav class="pagination" aria-label="分頁">
+            {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}
+            <span>第 {page} 頁</span>
+            {page*size<itemTotal?<a href={pageUrl(page+1)}>下一頁</a>:<span></span>}
+          </nav>
+        </>:<div class="tag-row">{categories.map(category=><a class="tag" href={category.href}>#{category.label}</a>)}</div>}
+      </div>
+    </section>}
+</StageLayout>

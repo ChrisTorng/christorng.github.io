@@ -4,6 +4,7 @@ export const tagDefinitions = [
   { id: 'music', displayName: '音樂' },
   { id: 'english', displayName: 'English' },
   { id: 'personal', displayName: '個人' },
+  { id: 'belief', displayName: '信仰' },
 ] as const
 
 export type TagId = (typeof tagDefinitions)[number]['id']

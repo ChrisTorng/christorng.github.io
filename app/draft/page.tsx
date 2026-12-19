@@ -11,6 +11,19 @@ export const metadata = genPageMetadata({
 })
 
 export default function DraftPage() {
+  if (process.env.NODE_ENV === 'production') {
+    // The legacy public host cannot authenticate readers. Keep the canonical, protected flow.
+    const destination = 'https://christorng.idv.tw/drafts/'
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-16">
+        <meta httpEquiv="refresh" content={`0;url=${destination}`} />
+        <h1>草稿</h1>
+        <p>
+          <a href={destination}>前往受保護的草稿頁面</a>
+        </p>
+      </main>
+    )
+  }
   const articles = sortPosts(getDraftBlogs(allBlogs)).map((post) => ({
     id: post.path,
     kind: 'blog' as const,

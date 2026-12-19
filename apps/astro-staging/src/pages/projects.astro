@@ -1,0 +1,49 @@
+---
+import { dateMarkup } from '../lib/display-date.mjs';
+import StageLayout from '../layouts/StageLayout.astro';
+import { asset } from '../lib/catalog.mjs';
+import { findProjects, makeProjectIndex } from '../lib/project-index.mjs';
+import { headers as stagingHeaders } from '../lib/routes.mjs';
+const headers=import.meta.env.BLOG_RELEASE_TARGET==='production'?{'cache-control':'no-cache'}:stagingHeaders;
+for(const [key,value] of Object.entries(headers))Astro.response.headers.set(key,value);
+if(!['GET','HEAD'].includes(Astro.request.method))return new Response(null,{status:405,headers:{...headers,allow:'GET, HEAD'}});
+const content=await asset('projects.json');
+if(!content) throw new Error('The reviewed projects catalog is missing');
+const all=makeProjectIndex(content.categories,content.dates);
+const {input,category,sort,sortLabels,categories,total,visible,active,archived}=findProjects(all,Astro.url.searchParams);
+---
+<StageLayout title={content.title} path="/projects/">
+  <section aria-label="專案搜尋與清單">
+    <form method="get" action="/projects/" class="filters">
+      <label>搜尋專案<input name="q" type="search" value={input} placeholder="名稱、說明、分類或 Repo" maxlength="120" /></label>
+      <label>分類<select name="category"><option value="">全部分類</option>{categories.map(c=><option selected={category===c} value={c}>{c}</option>)}</select></label>
+      <label>排序<select name="sort">{Object.entries(sortLabels).map(([id,label])=><option value={id} selected={sort===id}>{label}</option>)}</select></label>
+      <button type="submit">套用</button><a href="/projects/">清除條件</a>
+    </form>
+    <p role="status">顯示 {visible.length}／{total} 個專案</p>
+    <div class="muted"><Fragment set:html={content.body} /></div>
+    {visible.length ? [{label:"維護中的專案",rows:active},{label:"已封存專案（Archived）",rows:archived}].filter(group=>group.rows.length).map(group=><section aria-label={group.label} class="project-section"><h2 class="section-title">{group.label}（{group.rows.length}）</h2><ul class="projects">{group.rows.map(p=><li data-project={p.title}>
+      <p class="muted project-meta"><span>{p.category}</span><span class="project-date">{p.updatedAt?<Fragment set:html={dateMarkup(p.updatedAt)} />:'更新日期不詳'}</span></p>
+      <h2>{p.href?<a href={p.href}>{p.title}</a>:p.title}</h2>
+      <p>{p.description}</p>
+      {p.imgSrc&&<img src={p.imgSrc} alt={p.title+' 預覽'} loading="lazy" referrerpolicy="no-referrer" />}
+      {p.demoHref&&<a href={p.demoHref}>開啟展示</a>}
+      {p.relatedHref&&p.relatedLabel&&<a href={p.relatedHref}>{p.relatedLabel}</a>}
+    </li>)}</ul></section>) : <p>沒有符合條件的專案。</p>}
+  </section>
+</StageLayout>
+<style>
+.filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .75rem}
+label{display:flex;flex-direction:column;min-width:0}
+select{font:inherit;max-width:100%;padding:.1rem .3rem}
+.projects{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
+.projects li{border:1px solid var(--line);padding:1rem;margin:0;border-radius:.6rem}
+.projects h2,.projects p{margin:.3rem 0 .65rem}
+.projects img{display:block;width:100%;max-height:18rem;height:auto;object-fit:contain;object-position:center top}
+.muted{font-size:.875rem}
+.project-section + .project-section{margin-top:2rem;border-top:1px solid var(--line);padding-top:1rem}
+.section-title{margin:.5rem 0 1rem}
+.projects .project-meta{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.project-meta > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-date{white-space:nowrap;flex-shrink:0;text-align:right}
+</style>

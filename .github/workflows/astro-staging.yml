@@ -1,0 +1,106 @@
+name: Astro offline regression checks
+on:
+  push:
+    branches: [integration]
+    paths:
+      - 'apps/astro-staging/**'
+      - 'data/tagDefinitions.ts'
+      - '.github/workflows/astro-staging.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: blog-astro-staging
+  cancel-in-progress: true
+jobs:
+  isolate-and-test:
+    if: github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/astro-staging
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/astro-staging/package-lock.json
+      - name: Rehearse BetaCats in sealed Chromium
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/beta-browser"
+          npm install --prefix "$RUNNER_TEMP/beta-browser" --no-save --no-audit --no-fund \
+            playwright-core@1.56.1 @sparticuz/chromium@141.0.0
+          curl --proto '=https' -fsS --max-time 30 \
+            https://raw.githubusercontent.com/ChrisTorng/blog-bookmarks/b3440976ffe1c180eadfd9eb5934cc54fd1fd838/tampermonkey/BlogBookmarks.user.js \
+            -o "$RUNNER_TEMP/beta-trusted.user.js"
+          BETACATS_BROWSER_DEPS="$RUNNER_TEMP/beta-browser" node tests/betacats-browser.mjs "$RUNNER_TEMP/beta-trusted.user.js"
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/prepare-admin.sh
+      - run: python -m pip install lxml
+      - run: python tests/snapshot.test.py
+      - run: python tests/article-release.test.py
+      - run: python tests/content-pages.test.py
+      - name: Restore pinned public snapshot without reading production D1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --proto '=https' --proto-redir '=https' -fLsS --max-time 90 --max-filesize 30000000 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/ChrisTorng/christorng.github.io/actions/artifacts/15982860242/zip \
+            -o "$RUNNER_TEMP/pinned-snapshot.zip"
+          python scripts/restore-staging-snapshot.py "$RUNNER_TEMP/pinned-snapshot.zip" \
+            --sha256 f083bbdda53d77a567bbba275022121d465396421f8bc74c554980ec975dc129
+          python scripts/prepare-content-pages.py
+      - run: npm test
+      - name: Check the production template without deploying
+        env:
+          BLOG_RELEASE_TARGET: production
+        run: |
+          npm run build
+          python tests/production-template.py
+          node scripts/package-production.mjs
+          node tests/production-http.mjs
+          rm -rf dist
+      - run: npm run build
+      - name: Verify staging Worker and exercise HTTP
+        shell: bash
+        run: |
+          node tests/config-guard.mjs
+          npx wrangler d1 migrations apply NOTES_STAGE --local
+          npx wrangler d1 migrations apply BOOKMARKS_STAGE --local
+          python scripts/stage-cache-schema.py notes > "$RUNNER_TEMP/notes-cache.sql"
+          python scripts/stage-cache-schema.py bookmarks > "$RUNNER_TEMP/bookmarks-cache.sql"
+          npx wrangler d1 execute NOTES_STAGE --local --file "$RUNNER_TEMP/notes-cache.sql"
+          npx wrangler d1 execute BOOKMARKS_STAGE --local --file "$RUNNER_TEMP/bookmarks-cache.sql"
+          export LOCAL_ADMIN_TOKEN="$(node -e 'process.stdout.write(crypto.randomUUID())')"
+          npx wrangler dev --config dist/server/wrangler.json --ip 127.0.0.1 --port 4328 --inspector-port 0 \
+            --persist-to "$PWD/.wrangler/state" --var "LOCAL_ADMIN_TOKEN:$LOCAL_ADMIN_TOKEN" --var "STAGE_CACHE_VERSION:$GITHUB_SHA" > /tmp/astro-staging.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/astro-staging.log' EXIT
+          for _ in {1..30}; do
+            if curl -fsS http://127.0.0.1:4328/robots.txt >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/smoke.mjs
+          node tests/admin-smoke.mjs
+          node tests/snapshot-copy-smoke.mjs
+          node tests/parity-smoke.mjs
+          node tests/public-api-smoke.mjs
+          node tests/public-url-matrix.mjs
+          node tests/rss-http.mjs
+          node tests/stage-cache-smoke.mjs
+          BETACATS_BROWSER_DEPS="$RUNNER_TEMP/beta-browser" node tests/visual-shell.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: astro-staging-public
+          path: apps/astro-staging/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # Online staging publishing is retired by owner request. Production release
+  # is assembled from the private blog-articles repository after offline checks.

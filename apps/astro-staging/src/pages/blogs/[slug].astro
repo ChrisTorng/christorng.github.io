@@ -1,0 +1,22 @@
+---
+import { dateMarkup } from '../../lib/display-date.mjs';
+import { restoredFragment } from '../../lib/original-links.mjs';
+import StageLayout from '../../layouts/StageLayout.astro';
+import articles from '../../generated/articles.json';
+export const prerender = true;
+export function getStaticPaths() {
+  return articles.map((article,i)=>({params:{slug:article.slug},props:{article, older:articles[i+1], newer:articles[i-1]}}));
+}
+const { article, older, newer } = Astro.props;
+---
+<StageLayout title={article.title} path={'/blogs/'+article.slug+'/'}>
+  <article data-render="static" class="reading">
+    <Fragment set:html={dateMarkup(article.date)} />
+    <p class="tag-row">{article.tags.map(t=><a class="tag" href={'/blogs/tags/'+t+'/'}>#{t}</a>)}</p>
+    <Fragment set:html={restoredFragment(article.body,article.title)} />
+  </article>
+  <nav class="reading-nav" aria-label="其他文章">
+    {newer && <a href={'/blogs/'+newer.slug+'/'}>← {newer.title}</a>}
+    {older && <a href={'/blogs/'+older.slug+'/'}>{older.title} →</a>}
+  </nav>
+</StageLayout>
