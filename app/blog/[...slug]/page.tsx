@@ -17,6 +17,9 @@ import { findBlogBySlug, getDraftBlogs, getLegacyPostSlug, getPublishedBlogs } f
 import { resolveImageUrl } from '@/utils/responsiveImages'
 import Link from '@/components/Link'
 
+// Never render copied draft routes or metadata on a production server/export.
+const availableBlogs = process.env.NODE_ENV === 'production' ? getPublishedBlogs(allBlogs) : allBlogs
+
 const defaultLayout = 'PostLayout'
 const layouts = {
   PostSimple,
@@ -48,7 +51,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata | undefined> {
   const params = await props.params
   const slug = decodeURI(params.slug.join('/'))
-  const match = findBlogBySlug(allBlogs, slug)
+  const match = findBlogBySlug(availableBlogs, slug)
   const post = match?.post
   const authorList = post?.authors || ['default']
   const authorDetails = authorList.map((author) => {
@@ -103,7 +106,7 @@ export async function generateMetadata(props: {
 }
 
 export const generateStaticParams = async () => {
-  return allBlogs.flatMap((post) => {
+  return availableBlogs.flatMap((post) => {
     const legacySlug = getLegacyPostSlug(post.slug)
     const slugs = legacySlug ? [post.slug, legacySlug] : [post.slug]
     return [...new Set(slugs)].map((slug) => ({
@@ -156,7 +159,7 @@ function AdjacentNavigation({
 export default async function Page(props: { params: Promise<{ slug: string[] }> }) {
   const params = await props.params
   const slug = decodeURI(params.slug.join('/'))
-  const match = findBlogBySlug(allBlogs, slug)
+  const match = findBlogBySlug(availableBlogs, slug)
   if (!match) {
     return notFound()
   }

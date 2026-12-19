@@ -1,6 +1,6 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { sourceBadge } from './source-meta.mjs';
-import {createReferenceEditor,referenceEditorMarkup} from './reference-editor.mjs';
+import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=947f5bf41f2f';
 const $ = id => document.getElementById(id);
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
@@ -59,6 +59,12 @@ async function request(path, method='GET', body) {
  return x;
 }
 function status(msg,error=false){$('message').textContent=msg;$('message').classList.toggle('error',error);}
+function showPrivateBookmark(b){
+ Object.assign(state,{filter:'private',sort:'new',tag:'',q:String(b.url||'').slice(0,100),page:1});
+ state.pending.clear();
+ syncControls();
+ updateLocation(true);
+}
 function options(){const q=new URLSearchParams();for(const k of ['filter','sort','tag','q','page'])q.set(k,state[k]);return q.toString();}
 const levelName=['未讀','已讀 · 待決定','已讀 · 確定不公開','已公開','★ 已推薦','稍後再決定'];
 function readingLabel(b){const r=b.reading;if(!r||r.minutes==null)return '長度未知';return (r.cjk>0?r.cjk+' 字'+(r.english?' / '+r.english+' words':''):r.english+' words')+' · 約 '+r.minutes+' 分鐘';}
@@ -76,7 +82,7 @@ function itemHtml(b) {
  const blocked=!b.tags.length||b.savingTags;
  const disabled=blocked?' disabled title="請先選擇至少一個分類並完成儲存"':'';
  const preview='<a class="preview-link" href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">預覽</a>';
- const actions='<div class="actions"><button type="button" data-decision="2">不公開</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+'</div>';
+ const actions='<div class="actions"><button type="button" data-decision="2">'+([3,4].includes(b.status)?'退回未公開':'不公開')+'</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+'</div>';
  return '<article class="item" data-id="'+esc(b.id)+'"><div class="item-header"><div class="item-heading"><a class="title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read="'+esc(b.id)+'">'+renderMathTitle(b.title)+' ↗</a>'+originalTitle+info+source+'</div><span class="status-name">'+label+'</span></div>'+thumb(b.image_url,'admin-thumb')+(b.summary?'<div class="summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div>':'')+picker+actions+'</article>';
 }
 function renderItem(b){
@@ -137,8 +143,9 @@ async function refresh() {
   $('message').append(retry);
  }
 }
-let summarizedArticleText='';
+let editingStatus=null;
 function edit(b) {
+ editingStatus=b?.status??null;
  $('editId').value=b?.id||'';
  $('editTitle').value=b?.title_zh||b?.title||'';
  $('editOriginalTitle').value=b?.title_original||'';
@@ -148,10 +155,12 @@ function edit(b) {
  $('editImageUrl').value=b?.image_url||'';
  imagePreview();
  $('editSummary').value=b?.summary||'';
+ $('editError').textContent='';
+ $('clearEditSummary').hidden=!b||[3,4].includes(editingStatus);
+ $('unpublishEdit').hidden=!b||![3,4].includes(editingStatus);
  $('editArticleText').value='';
  $('editFullTextPanel').open=false;
- $('summaryProgress').textContent=b?'':'新增書籤請先儲存，才能利用全文重新摘要';
- summarizedArticleText='';
+ summaryEditor.reset();
  referenceEditor.reset(b?.references||[]);
  $('editHeading').textContent=b?'編輯書籤':'新增書籤';
  $('deleteItem').disabled=!b;
@@ -184,7 +193,7 @@ $('app').innerHTML=`
  <label>文章全文（僅供此次 AI 處理，不儲存資料庫）<textarea id="editArticleText" spellcheck="false" placeholder="貼入全文，最多 15 萬字元"></textarea></label>
  <button type="button" id="regenerateSummary">重新摘要並填入上方欄位</button><span id="summaryProgress" role="status"></span></details>
  ${referenceEditorMarkup}
- <div class="dialog-actions"><button type="submit">儲存書籤</button><button type="button" id="cancelEdit">取消</button><button type="button" id="deleteItem">刪除</button></div>
+ <div id="editError" role="alert" class="error"></div><div class="dialog-actions"><button id="saveEdit" type="submit">儲存書籤</button><button type="button" id="unpublishEdit" hidden>退回未公開</button><button type="submit" id="clearEditSummary">清空摘要並重抓</button><button type="button" id="cancelEdit">取消</button><button type="button" id="deleteItem">刪除</button></div>
 </form></dialog>
 <dialog id="tagsDialog" aria-labelledby="tagsHeading"><form id="tagsForm">
  <h2 id="tagsHeading">書籤標籤中英對照</h2>
@@ -193,7 +202,8 @@ $('app').innerHTML=`
  <div id="tagRows"></div>
  <div class="dialog-actions"><button type="submit">儲存對照</button><button type="button" id="closeTags">關閉</button></div>
  </form></dialog>`;
-const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}));
+const summaryEditor=createSummaryEditor(request,refreshBookmarkMathPreview);
+const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}),summaryEditor.fromReference);
 $('editImageUrl').addEventListener('input',imagePreview);
 bindBookmarkMathPreview();
 document.addEventListener('error',event=>{if(event.target.matches?.('img.admin-thumb, #editImagePreview'))event.target.hidden=true;},true);
@@ -257,25 +267,6 @@ $('tagsForm').onsubmit=async e=>{
  }catch(error){status('標籤儲存失敗：'+error.message,true);}
  finally{save.disabled=false;}
 };
-async function regenerateSummary(id) {
- const content=$('editArticleText').value.trim();
- if(!id)throw Error('請先儲存新增書籤，再貼全文重新摘要');
- if(content.length<60||content.length>150000)throw Error('請貼入 60～150000 字元的原文');
- $('regenerateSummary').disabled=true;
- $('summaryProgress').textContent='正在根據全文重新摘要…';
- try{
-  const result=await request('/summary-repair/preview','POST',{id,content});
-  $('editSummary').value=result.summary;
-  refreshBookmarkMathPreview();
-  summarizedArticleText=content;
-  $('summaryProgress').textContent='摘要完成，請檢查上方內容並按儲存書籤';
-  return result.summary;
- }finally{$('regenerateSummary').disabled=false;}
-}
-$('regenerateSummary').onclick=async()=>{
- try{await regenerateSummary($('editId').value);}
- catch(e){$('summaryProgress').textContent='重新摘要失敗：'+e.message;}
-};
 $('new').onclick=()=>edit(null);
 $('cancelEdit').onclick=()=>$('editDialog').close();
 $('items').addEventListener('click',async e=>{
@@ -307,7 +298,8 @@ $('items').addEventListener('click',async e=>{
  if(decision){
   const level=Number(decision.dataset.decision);
   if(level===b.status)return;
-  if([2,3,4].includes(level)&&!String(b.summary||'').trim()){
+  if([3,4].includes(b.status)&&![3,4].includes(level)&&!confirm('確定取消公開？書籤內容會保留。'))return;
+  if([3,4].includes(level)&&!String(b.summary||'').trim()){
    status('摘要不可空白；請編輯補上或貼全文重新摘要後再完成決定',true);return;
   }
   if([3,4].includes(level)&&(!b.tags.length||b.savingTags)){
@@ -321,7 +313,8 @@ $('items').addEventListener('click',async e=>{
    if(!state.items.length)$('items').innerHTML='<p class="empty">正在載入下一筆…</p>';
   }
   try{
-   await request('/'+b.id,'PATCH',{status:level});
+   const updated=await request('/'+b.id,'PATCH',{status:level});
+   if([3,4].includes(previous)&&level===2&&updated?.status===2)showPrivateBookmark(updated);
    await refresh();
    status('已決定：'+levelName[level]);
   }catch(error){
@@ -351,20 +344,54 @@ $('items').addEventListener('submit',async e=>{
  finally{b.savingTags=false;renderItem(b);}
 });
 
+$('unpublishEdit').onclick=async()=>{
+ const id=$('editId').value;
+ if(!id||![3,4].includes(editingStatus)||$('saveEdit').disabled)return;
+ if(!confirm('確定退回未公開？書籤內容會保留，修改完成後可重新公開。'))return;
+ $('editError').textContent='';
+ $('saveEdit').disabled=true;
+ $('unpublishEdit').disabled=true;
+ try{
+  const updated=await request('/'+id,'PATCH',{status:2});
+  if(!updated||updated.status!==2)throw Error('未能退回未公開，請重新載入');
+  const item=state.items.find(b=>b.id===id);
+  if(item)Object.assign(item,updated);
+  if($('editDialog').open&&$('editId').value===id){
+   editingStatus=updated.status;
+   $('unpublishEdit').hidden=true;
+   $('clearEditSummary').hidden=false;
+  }
+  showPrivateBookmark(updated);
+  await refresh();
+  status('已退回未公開，可修改後重新公開');
+ }catch(error){$('editError').textContent=error.message;status(error.message,true);}
+ finally{$('saveEdit').disabled=false;$('unpublishEdit').disabled=false;}
+};
 $('editForm').onsubmit=async e=>{
  e.preventDefault();
  const id=$('editId').value;
- let summary=$('editSummary').value;
- try{
-  if($('editArticleText').value.trim()&&$('editArticleText').value.trim()!==summarizedArticleText)
-   summary=await regenerateSummary(id);
- }catch(error){$('summaryProgress').textContent='重新摘要失敗：'+error.message;return;}
- const body={title:$('editTitle').value,title_zh:$('editTitle').value,title_original:$('editOriginalTitle').value,url:$('editUrl').value,image_url:$('editImageUrl').value.trim(),summary,references:await referenceEditor.collect()};
+ if($('saveEdit').disabled)return;
+ const recapture=id&&e.submitter?.id==='clearEditSummary';
+ if([3,4].includes(editingStatus)&&(recapture||!$('editSummary').value.trim())){
+  $('editError').textContent='公開或推薦的摘要不可清空，請先退回未公開';return;
+ }
+ if(recapture&&!confirm('儲存其他編輯、清空摘要並前往快速處理重新擷取？'))return;
+ $('editError').textContent='';
+ const references=await referenceEditor.collect();
+ if((!recapture&&!await summaryEditor.prepareSave())||!$('editDialog').open||$('editId').value!==id||$('saveEdit').disabled)return;
+ const body={title:$('editTitle').value,title_zh:$('editTitle').value,title_original:$('editOriginalTitle').value,url:$('editUrl').value,image_url:$('editImageUrl').value.trim(),summary:recapture?'':$('editSummary').value,references};
  const redirectUrl=$('editRedirectUrl').value.trim();
- // Omit the empty field on creation so the Worker can apply its publisher default.
+ // Omit an empty redirect when creating so the Worker applies its publisher default.
  if(id||redirectUrl)body.redirect_url=redirectUrl;
- try{await request(id?'/'+id:'',id?'PATCH':'POST',body);$('editDialog').close();await refresh();status('已儲存');}
- catch(err){status(err.message,true);}
+ $('saveEdit').disabled=true;
+ $('clearEditSummary').disabled=true;
+ $('unpublishEdit').disabled=true;
+ try{await request(id?'/'+id:'',id?'PATCH':'POST',body);}
+ catch(err){$('editError').textContent=err.message;status(err.message,true);return;}
+ finally{$('saveEdit').disabled=false;$('clearEditSummary').disabled=false;$('unpublishEdit').disabled=false;}
+ if(recapture){location.assign('/bookmarks/admin/quick/?id='+encodeURIComponent(id)+'&recapture=1');return;}
+ if($('editDialog').open&&$('editId').value===id)$('editDialog').close();
+ await refresh();status('已儲存');
 };
 $('deleteItem').onclick=async()=>{
  const id=$('editId').value;if(!id||!confirm('確定刪除這個書籤？'))return;

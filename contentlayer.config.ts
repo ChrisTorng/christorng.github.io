@@ -26,6 +26,7 @@ import siteMetadata from './data/siteMetadata'
 import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer.js'
 import prettier from 'prettier'
 import responsiveImages from './data/responsive-images.json'
+import { findDraftSources } from './scripts/public-drafts.mjs'
 import { getTagDefinitionByDisplayName, tagDefinitions, type TagData } from './data/tagDefinitions'
 
 const root = process.cwd()
@@ -426,7 +427,10 @@ export const Authors = defineDocumentType(() => ({
 export default makeSource({
   contentDirPath: 'data',
   contentDirInclude: ['blog', 'authors'],
-  contentDirExclude: ['authors/ai-usage-disclosure.md'],
+  contentDirExclude: [
+    'authors/ai-usage-disclosure.md',
+    ...(isProduction ? findDraftSources(path.join(root, 'data')) : []),
+  ],
   documentTypes: [Blog, Authors],
   mdx: {
     cwd: process.cwd(),

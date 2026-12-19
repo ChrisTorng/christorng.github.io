@@ -4,6 +4,10 @@ on:
     paths:
       - 'app/**'
       - 'data/projectsData.ts'
+      - 'data/tagDefinitions.ts'
+      - 'contentlayer.config.ts'
+      - 'scripts/public-drafts.mjs'
+      - 'scripts/check-public-draft-export.mjs'
       - 'data/projectUpdatedDates.json'
       - 'scripts/refresh-project-dates.mjs'
       - 'tests/projects-listing.test.mjs'
@@ -41,6 +45,8 @@ jobs:
           EXPORT: '1'
           UNOPTIMIZED: '1'
           BASE_PATH: ''
+      - name: Guard against public draft output
+        run: node scripts/check-public-draft-export.mjs
       - name: Check generated static UI
         run: |
           test -f out/bookmarks/index.html
