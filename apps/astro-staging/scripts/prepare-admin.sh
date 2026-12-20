@@ -14,7 +14,7 @@ sync_source() {
 }
 mkdir -p "$vendor/notes" "$vendor/bookmarks"
 sync_source blog-notes 4e1489d00fa4d416871461caf8bed6e675365115 "$vendor/notes"
-sync_source blog-bookmarks fff85ba69d0aa1964555fd42f114f1c233007c6d "$vendor/bookmarks"
+sync_source blog-bookmarks 1b7251d077849aebc111520ebb035f908473a04c "$vendor/bookmarks"
 # Stage-only copies, not links or edits to the production files.
 mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
 cp -R ../../public/notes/. public/_staging-admin/notes/
