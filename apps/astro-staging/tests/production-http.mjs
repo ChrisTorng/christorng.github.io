@@ -16,6 +16,7 @@ let visible=true;
 const privateId='00000000-0000-4000-8000-000000000001';
 let privateRedirectOverride=null;
 const counts={notes:0,bookmarks:0};
+let bookmarkQuery;
 const make=(kind)=>async req=>{
  const u=new URL(req.url),p=u.pathname, row=kind==='notes'?note:bookmark;
  if(p.includes('/admin/')||p.includes('/editor/'))
@@ -26,6 +27,7 @@ const make=(kind)=>async req=>{
   return MockResponse.json([{id:'ai',name:'AI',name_zh:'人工智慧',count:1}]);
  if(p==='/' + kind + '/api/'){
   counts[kind]++;
+  if(kind==='bookmarks')bookmarkQuery=Object.fromEntries(u.searchParams);
   return MockResponse.json({items:visible?[row]:[],page:Number(u.searchParams.get('page')||1),total:visible?1:0,pages:1});
  }
  if(kind==='bookmarks'&&p==='/bookmarks/api/embed/'+bookmark.id)return new MockResponse('<div>Embedded live bookmark fixture</div>',{headers:{'Content-Type':'text/html'}});
@@ -66,6 +68,13 @@ try{
  const projects=await get('/projects/');assert.equal(projects.status,200);assert.equal(projects.headers.get('x-robots-tag'),null);assert.match(await projects.text(),/https:\/\/christorng\.idv\.tw\/projects\//);
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
  assert.equal(counts.bookmarks,1);
+ const timed=await get('/bookmarks/?from=2026-12-19T08%3A00&to=2026-12-20T08%3A00&recommended=1');
+ assert.equal(timed.status,200); assert.match(await timed.text(),/取消僅推薦篩選/);
+ assert.equal(bookmarkQuery.from,'2026-12-19T08:00'); assert.equal(bookmarkQuery.to,'2026-12-20T08:00'); assert.equal(bookmarkQuery.recommended,'1');
+ const previous=counts.bookmarks;
+ const malformed=await get('/bookmarks/?from=2026-12-19T99%3A00&to=2026-12-20T08%3A00');
+ assert.match(await malformed.text(),/起迄時間無效/); assert.equal(counts.bookmarks,previous);
+
  const notes=await get('/notes/');assert.equal(notes.status,200);assert.match(await notes.text(),/Live note fixture/);
  for(const [kind,row] of [['notes',note],['bookmarks',bookmark]]){
   const page=await get('/'+kind+'/'+row.slug+'/');assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);const html=await page.text();assert.match(html,/site-shell-css/);assert.match(html,/live-detail/);assert.ok(html.includes(row.title));assert.doesNotMatch(html,/id="notes-content"/);

@@ -1,4 +1,4 @@
-import { bookmarkFilters } from './bookmark-filters.mjs';
+import { bookmarkFilters, bookmarkWindow } from './bookmark-filters.mjs';
 import { publishedUpstream } from './production-upstream.mjs';
 import { releaseTarget } from './release-target.mjs';
 const origin=releaseTarget('production').origin;
@@ -64,6 +64,8 @@ export async function productionList(env,request,state,{index},cache){
     throw Error('Invalid bookmark tag catalog');
   if(state.tag&&!defs.some(t=>t.id===state.tag))return {status:404};
   const filter=bookmarkFilters(u.searchParams),q=(u.searchParams.get('q')||'').trim().slice(0,100);
+  if(bookmarkWindow(u.searchParams.get('from'),u.searchParams.get('to')).invalid)
+   return {rows:[],total:0,categoryDefs:defs,page:requested};
   const params={page:String(requested)};
   for(const [k,v] of Object.entries({tag:state.tag,q,...filter}))if(v&&!(k==='sort'&&v==='new'))params[k]=v;
   const p=pageRecords(await publicJson(env,'bookmarks','/bookmarks/api/',params,cache),requested);

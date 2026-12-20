@@ -44,7 +44,7 @@ const allowedTypes={
  notes:/^\/notes\/(?:api(?:\/|\/categories)|feed\.xml)$/,
  bookmarks:/^\/bookmarks\/(?:api(?:\/|\/tags)|(?:recommended\/)?feed\.xml)$/,
 };
-const allowedQuery=new Set(['tag','page','q','sort','from','to']);
+const allowedQuery=new Set(['tag','page','q','sort','from','to','recommended']);
 
 // For Astro SSR only: select a narrowly scoped anonymous production endpoint.
 // Does not accept user headers, credentials, arbitrary URLs, or private routes.
@@ -55,6 +55,7 @@ export async function publishedUpstream(env,section,path,params={}){
  const url=new URL(path,origin);
  for(const [key,value] of Object.entries(params)){
   if(!allowedQuery.has(key)||typeof value!=='string'||value.length>100)throw Error('Unsupported public query');
+  if(key==='recommended'&&(section!=='bookmarks'||value!=='1'))throw Error('Unsupported recommendation filter');
   if(key==='page'&&(!/^[1-9][0-9]{0,3}$/.test(value)||Number(value)>200))throw Error('Page outside upstream budget');
   url.searchParams.append(key,value);
  }
