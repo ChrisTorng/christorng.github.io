@@ -60,7 +60,7 @@ const m=new Miniflare(convertV4MiniflareOptions({
     const json=JSON.parse(await readFile(path.join(dist,'client',pathname.slice(1)),'utf8'));
     if(pathname==='/catalog/index.json') {
      const row=json.find(row=>row.kind==='blogs'&&row.tags.includes('ai'));
-     Object.assign(row,{excerpt:'渲染後的第一段 接續下一段',summary:'legacy summary fixture'});
+     Object.assign(row,{excerpt:'渲染後的第一段 接續下一段',summary:'legacy summary fixture',subtitle:'副標題 fixture <safe> & text'});
     }
     return MockResponse.json(json);
    }
@@ -73,10 +73,11 @@ try{
  const root=await get('/');assert.equal(root.status,200);const rendered=await root.text();
  assert.match(rendered,/Live note fixture/);assert.match(rendered,/Embedded live bookmark fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
- for(const route of ['/blogs/?q=legacy+summary+fixture','/tags/ai/?q=legacy+summary+fixture']){
+ for(const route of ['/blogs/?q=legacy+summary+fixture','/tags/ai/?q=legacy+summary+fixture','/blogs/?q=副標題+fixture']){
   const listing=await get(route);
   assert.equal(listing.status,200,route);
   const html=await listing.text();
+  assert.match(html,/<p class="article-subtitle">副標題 fixture &lt;safe&gt; &amp; text<\/p>/,route);
   assert.match(html,/<p class="article-excerpt">渲染後的第一段 接續下一段 <a href="\/blogs\/[a-z0-9-]+\/">繼續閱讀\.\.\.<\/a><\/p>/,route);
  }
  assert.doesNotMatch(await (await get('/notes/')).text(),/class="article-excerpt"/);
@@ -121,6 +122,8 @@ try{
  assert.equal(allBook.status,200); assert.equal(recBook.status,200);
  assert.match(await allBook.text(),/<item><title>★ Live bookmark fixture<\/title>/);
  assert.match(await recBook.text(),/<item><title>Live bookmark fixture<\/title>/);
+ const articleFeed=await get('/blogs/tags/ai/feed.xml'); assert.equal(articleFeed.status,200);
+ assert.match(await articleFeed.text(),/副標題 fixture &amp;lt;safe&amp;gt; &amp;amp; text/);
  const feed=await get('/tags/ai/feed.xml');assert.equal(feed.status,200);assert.match(await feed.text(),/fixture-notes/);
  // The cache is 30 seconds at the edge; demonstrate publish/withdraw at a
  // fresh cache key without waiting or making any external writes.
