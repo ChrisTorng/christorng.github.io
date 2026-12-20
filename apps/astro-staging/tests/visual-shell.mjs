@@ -16,14 +16,17 @@ try {
     const context=await browser.newContext({javaScriptEnabled:false,colorScheme:spec.dark?'dark':'light',viewport:{width:spec.width,height:900}});
     await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     const page=await context.newPage();
-    const routes=['/','/blogs/','/notes/','/bookmarks/','/tags/ai/','/projects/','/about/','/blogs/20260516-tokenmaxxing/','/about/public-piano/'];
+    const articleDetail='/blogs/20260516-tokenmaxxing/';
+    const noteDetail='/notes/imagining-a-completely-different-self/';
+    let articleHeadingStyle;
+    const routes=['/','/blogs/','/notes/','/bookmarks/','/tags/ai/','/projects/','/about/',articleDetail,noteDetail,'/about/public-piano/'];
     for(const route of routes){
       const response=await page.goto(origin+route,{waitUntil:'load'});
       assert.equal(response.status(),200,route);
       assert.equal(await page.locator('#site-shell-css').count(),1,route);
       const style=await page.evaluate(()=>{
         const css=s=>getComputedStyle(document.querySelector(s));
-        const h=document.querySelector('.page-title')||document.querySelector('h1.entry-title')||document.querySelector('.piano-page h1');
+        const h=document.querySelector('.page-title')||document.querySelector('h1.entry-title')||document.querySelector('main .note-detail > article > h1')||document.querySelector('.piano-page h1');
         const nav=document.querySelector('.primary-nav');
         const logo=document.querySelector('.site img');
         return {
@@ -37,11 +40,23 @@ try {
       assert.equal(style.header,'flex',route);
       assert.equal(style.nav,'flex',route);
       assert.equal(style.navChildren,5,route);
-      if(route.startsWith('/blogs/')&&route!=='/blogs/'){
-        assert.equal(await page.locator('main h1.entry-title').count(),1,route);
+      if(route===articleDetail||route===noteDetail){
+        const selector=route===articleDetail?'main h1.entry-title':'main .note-detail > article > h1, main .note-detail h1.entry-title';
+        const h=page.locator(selector);
+        assert.equal(await h.count(),1,route);
         assert.equal(await page.locator('main h1.page-title').count(),0,route);
         const expected=Math.min(39.2,Math.max(26.4,spec.width*.042));
         assert.ok(Math.abs(style.title-expected)<.05,route+' must use the shared reading title scale');
+        const headingStyle=await h.evaluate(node=>{
+          const box=node.closest('.reading').getBoundingClientRect();
+          const c=getComputedStyle(node.querySelector('a')||node);
+          return [c.fontSize,c.fontWeight,c.fontFamily,c.lineHeight,c.color,box.width];
+        });
+        if(route===articleDetail)articleHeadingStyle=headingStyle;
+        else {
+          assert.deepEqual(headingStyle,articleHeadingStyle,'Article and note detail titles share typography and reading width');
+          assert.ok((await page.locator('main time').allTextContents()).includes('2026/11/27'));
+        }
       }else assert.ok(style.title>=28,route+' title not styled');
       assert.equal(style.logo,96,route);
       const titleParts=await page.locator('.site-title').evaluate(node=>{

@@ -13,7 +13,7 @@ sync_source() {
   rm -rf "$tmp"
 }
 mkdir -p "$vendor/notes" "$vendor/bookmarks"
-sync_source blog-notes ec63ae230bf2945a24235a56d8f6f5e6944eeaff "$vendor/notes"
+sync_source blog-notes bcdfae4ab10e0d4f498ab78b35fd5be17e7738c6 "$vendor/notes"
 sync_source blog-bookmarks eb4a16d7ab05e073ffd3a2da483835b340dcc224 "$vendor/bookmarks"
 # Stage-only copies, not links or edits to the production files.
 mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
