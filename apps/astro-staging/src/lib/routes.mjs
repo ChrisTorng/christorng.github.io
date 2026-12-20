@@ -1,3 +1,4 @@
+import {articleRssCompatibility} from './article-compat-outputs.mjs';
 import { restoredEmailLinks } from './original-links.mjs';
 export const pageSize = 20;
 export const recommendedBookmarkFeedPath = '/bookmarks/recommended/feed.xml';
@@ -55,7 +56,7 @@ export function route(url) {
   return {status:404};
 }
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-export function rss(items, origin, feedPath, label) {
+export function rss(items, origin, feedPath, label, articleImageRegistry) {
   const sectionPath=feedPath===recommendedBookmarkFeedPath?'/bookmarks/':feedPath.slice(0,-'feed.xml'.length);
   const siteName='ChrisTorng 學習天地';
   return '<?xml version="1.0" encoding="utf-8"?>'
@@ -74,7 +75,9 @@ export function rss(items, origin, feedPath, label) {
       const heading=i.kind==='blogs'
         ? '<h1>'+esc(i.title)+'</h1>'+(subtitle?'<p class="article-subtitle">'+esc(subtitle)+'</p>':'')+'<p><a href="'+esc(itemUrl)+'">完整媒體及互動線上網頁</a></p>'
         : '';
-      const body=esc(restoredEmailLinks(heading+visibleTags+String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const source=String(i.body||i.summary||'');
+      const compatible=i.kind==='blogs'?articleRssCompatibility(source,articleImageRegistry):source;
+      const body=esc(restoredEmailLinks(heading+visibleTags+compatible).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(itemUrl)+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(description)+'</description><content:encoded>'+body+'</content:encoded>'
       +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
