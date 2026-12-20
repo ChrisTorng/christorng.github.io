@@ -39,7 +39,7 @@ export default function BookmarkSource({ url }: { url: string }) {
         className="h-4 w-4 shrink-0 rounded-sm"
       />
       {'\u00a0'}
-      <span className="min-w-0 truncate">{source.label}</span>
+      <span className="min-w-0 truncate">{source.label.replace(/[./]/g, '{source.label}</span>\u200b')}</span>
     </span>
   )
 }

@@ -135,6 +135,9 @@ export default function BookmarkPublicItem({
   const permalink = item.slug
     ? '/bookmarks/' + encodeURIComponent(item.slug) + '/'
     : '/bookmarks/view/?id=' + encodeURIComponent(item.id)
+  const remaining = Number.isFinite(item.reading_summary?.reduction_percent)
+    ? Math.max(0, 100 - (item.reading_summary?.reduction_percent ?? 0))
+    : null
   const image = safeImageUrl(item.image_url)
   const [imageFailed, setImageFailed] = useState(false)
   const titleLink = (
@@ -191,7 +194,7 @@ export default function BookmarkPublicItem({
                 text={
                   item.title_original && item.title_original !== item.title
                     ? item.title_original
-                    : '原始網頁'
+                    : '開啟原文'
                 }
               />
             </a>
@@ -235,14 +238,23 @@ export default function BookmarkPublicItem({
             />
           </a>
         )}
-        {item.summary && (
+        {(item.summary || (!detail && item.reading_summary?.summary)) && (
           <div className="my-2 min-w-0 text-gray-700 dark:text-gray-200">
-            <SafeMarkdown text={item.summary} baseUrl={item.url} />
+            {item.summary && <SafeMarkdown text={item.summary} baseUrl={item.url} />}
+            {!detail && item.reading_summary?.summary && (
+              <p className="mt-1">
+                <a className="text-primary-500 underline" href={permalink + '#reading-summary'}>
+                  {remaining !== null && remaining <= 100
+                    ? '原文縮減至 ' + remaining + '% 精讀摘要'
+                    : '精讀摘要'}
+                </a>
+              </p>
+            )}
           </div>
         )}
       </div>
       {detail && item.reading_summary?.summary && (
-        <section className="my-3 min-w-0" aria-label="精讀摘要">
+        <section id="reading-summary" className="my-3 min-w-0" aria-label="精讀摘要">
           <p className="font-bold">精讀摘要</p>
           <ReadingStats reading={item.reading_summary} />
           <SafeMarkdown text={item.reading_summary.summary} baseUrl={item.url} />
