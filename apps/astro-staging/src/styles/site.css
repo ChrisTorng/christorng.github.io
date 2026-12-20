@@ -295,7 +295,7 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 :is(.story-list,.legacy-card) h2.entry-list-title{font-size:clamp(1.25rem,2.8vw,1.72rem);line-height:1.3;font-weight:800;margin:.3rem 0 .38rem;overflow-wrap:anywhere}
 :is(.story-list,.legacy-card) h2.entry-list-title a{color:var(--link);text-decoration:none}
 :is(.story-list,.legacy-card) h2.entry-list-title a:hover{text-decoration:underline}
-.reading h1.entry-title{color:var(--link);font-size:clamp(1.65rem,4.2vw,2.45rem);line-height:1.3;font-weight:800;margin:.35rem 0 .6rem;overflow-wrap:anywhere}
+.reading h1.entry-title{color:var(--link);font-size:clamp(1.65rem,4.2vw,2.45rem);line-height:1.3;font-weight:700;margin:.65rem 0;overflow-wrap:anywhere}
 .reading h1.entry-title a{color:inherit;text-decoration:none}
 .reading h1.entry-title a:hover{text-decoration:underline}
 .reading .entry-subtitle{font-size:clamp(1rem,1.8vw,1.2rem);color:var(--muted);font-weight:600;margin:-.25rem 0 .75rem}

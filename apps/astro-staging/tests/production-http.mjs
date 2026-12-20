@@ -83,7 +83,7 @@ try{
   assert.equal(listing.status,200,route);
   const html=await listing.text();
   assert.match(html,/class="entry-list-title"/,route);
-  assert.match(html,/class="entry-meta"><time[^>]*>\d{4}\/\d{1,2}\/\d{1,2}<\/time><span class="entry-tags">/,route);
+  assert.match(html,/class="entry-meta"><time[^>]*>\d{4}\/\d{1,2}\/\d{1,2}<\/time>\s+<span class="entry-tags">/,route);
   assert.match(html,/<p class="article-subtitle">副標題 fixture &lt;safe&gt; &amp; text<\/p>/,route);
   assert.match(html,/<p class="article-excerpt">渲染後的第一段 接續下一段 <a href="\/blogs\/[a-z0-9-]+\/">繼續閱讀\.\.\.<\/a><\/p>/,route);
  }
