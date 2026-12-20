@@ -1,6 +1,7 @@
 """Verify only the offline, unrouted production HTML template; not a release."""
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 
 class Links(HTMLParser):
     def __init__(self):
@@ -16,7 +17,7 @@ class Links(HTMLParser):
             self.canonical.append(attrs.get('href'))
 
 root=Path('dist/client/blogs')
-count=0
+slugs=set()
 for p in root.glob('*/index.html'):
     data=p.read_text(encoding='utf-8')
     metadata=Links()
@@ -27,7 +28,10 @@ for p in root.glob('*/index.html'):
     assert metadata.meta.get('og:image')=='https://christorng.idv.tw/static/images/logo.png', p
     assert 'noindex' not in (metadata.meta.get('robots') or ''), p
     assert '測試站沿用原 Kit 表單' not in data, p
-    count+=1
-assert count>=81, count
+    slugs.add(p.parent.name)
+# Verify every reviewed catalog entry, without assuming articles cannot be retired.
+rows=json.loads(Path('dist/client/catalog/index.json').read_text(encoding='utf-8'))
+expected={r['slug'] for r in rows if r.get('kind')=='blogs' and not r.get('draft') and not r.get('archiveOnly')}
+assert expected and slugs==expected, (sorted(expected-slugs), sorted(slugs-expected))
 assert not Path('dist/client/draft').exists() and not Path('dist/client/drafts').exists()
-print('Production template validated for',count,'static articles; no static drafts')
+print('Production template validated for',len(slugs),'static articles; no static drafts')
