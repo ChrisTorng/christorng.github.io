@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/**'
+      - 'data/blog/**'
       - 'data/projectsData.ts'
       - 'data/projectUpdatedDates.json'
       - 'scripts/refresh-project-dates.mjs'
