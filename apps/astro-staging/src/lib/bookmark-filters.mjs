@@ -11,14 +11,16 @@ export function bookmarkBound(value) {
  const time=m[5].padStart(2,'0')+':'+m[6];
  return {day,time,value:day+'T'+time};
 }
-function bookmarkWindow(from,to) {
+export function bookmarkWindow(from,to) {
  const a=bookmarkBound(from), b=bookmarkBound(to);
  const utc=(part,upper=false)=>{
   if(!part)return '';
   const base=Date.parse(part.day+'T'+(part.time||'00:00')+':00+08:00');
   return new Date(base+(upper&&!part.time?86400000:0)).toISOString();
  };
- return {start:utc(a),end:utc(b,true),timed:Boolean(a?.time||b?.time)};
+ const start=utc(a),end=utc(b,true);
+ const explicit=[from,to].some(x=>/[T:]/.test(String(x??'')));
+ return {start,end,timed:Boolean(a?.time||b?.time),invalid:explicit&&(Boolean(from&&!a||to&&!b)||Boolean(start&&end&&start>=end))};
 }
 
 const sorts = ['new','old','recommended','title'];
@@ -28,7 +30,8 @@ export function bookmarkFilters(query){
 }
 export function orderBookmarks(items,options){
   const day=x=>x.publicDay||x.date?.slice(0,10)||'';
-  const {start,end,timed}=bookmarkWindow(options.from,options.to);
+  const {start,end,timed,invalid}=bookmarkWindow(options.from,options.to);
+  if(invalid)return [];
   // Sealed/offline snapshots expose dates only; never infer exact timestamps from them.
   const actual=x=>typeof x.published_at==='string'&&x.published_at.includes('T')?Date.parse(x.published_at):NaN;
   const timestamp=x=>timed?actual(x):Date.parse(x.publicDay||x.date);

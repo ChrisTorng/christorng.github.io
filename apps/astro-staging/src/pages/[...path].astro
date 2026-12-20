@@ -1,5 +1,5 @@
 ---
-import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
+import { bookmarkFilters, bookmarkWindow, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import { categoryCountsFor } from '../lib/category-counts.mjs';
 import CategoryNavigation from '../components/CategoryNavigation.astro';
 import DateFilter from '../components/DateFilter.astro';
@@ -53,6 +53,7 @@ if(topic && !topics.includes(topic)) status=404;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const filters=bookmarkFilters(Astro.url.searchParams);
 const bookmarks=kind==='bookmarks';
+const invalidWindow=bookmarks&&bookmarkWindow(Astro.url.searchParams.get('from'),Astro.url.searchParams.get('to')).invalid;
 const selected=select(rows,kind,topic,q);
 const items=live?.categoryDefs?itemsKind:bookmarks?orderBookmarks(selected,filters):selected;
 const itemTotal=live?.categoryDefs?live.total:items.length;
@@ -197,7 +198,7 @@ function publicEntryMarker(r){
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>
-          {!items.length&&<p>沒有符合條件的內容。</p>}
+          {!items.length&&<p>{invalidWindow?'起迄時間無效。請確認格式為 YYYY/M/D HH:mm，且結束時間在開始之後。':'沒有符合條件的內容。'}</p>}
           <nav class="pagination" aria-label="分頁">
             {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}
             <span>第 {page} 頁</span>
