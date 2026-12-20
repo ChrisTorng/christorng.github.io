@@ -53,7 +53,10 @@ for(let page=1;page<=Math.ceil(blogs.length/20);page++){
   tasks.push(['/blog/page/'+page+'/',301,page===1?'/blogs/':'/blogs/page/'+page+'/']);
   const body=await check(page===1?'/blogs/':'/blogs/page/'+page+'/');
   const list=body.match(/<ul class="story-list">([\s\S]*?)<\/ul>/)?.[1]||'';
-  assert.equal((list.match(/<h2>/g)||[]).length,Math.min(20,blogs.length-(page-1)*20),'Article page '+page);
+  const headings=[...list.matchAll(/<h2 class="entry-list-title"><a href="([^"]+)"/g)].map((m)=>m[1]);
+  assert.equal(headings.length,Math.min(20,blogs.length-(page-1)*20),'Article page '+page);
+  assert.equal(new Set(headings).size,headings.length,'Article-page target duplication '+page);
+  assert.ok(headings.every(path=>path.startsWith('/blogs/')&&unique.has(path)),'Article-page canonical targets '+page);
 }
 for(const path of ['/blog/page/999/','/blog/not-a-published-post/','/notes/view/?id=20200101-0000000000',
                    '/bookmarks/00000000-0000-4000-b000-000000000000/','/notes/does-not-exist/',
