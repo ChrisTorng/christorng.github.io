@@ -2,15 +2,18 @@ for (const picker of document.querySelectorAll('[data-date-picker]')) {
   if (picker.type!=='date') continue;
   const field = picker.previousElementSibling;
   picker.hidden = false;
+  const pattern=/^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?$/;
   picker.addEventListener('change',()=>{
+    const clock=pattern.exec(field.value.trim());
+    const tail=clock?.[5]!==undefined?' '+clock[5]+':'+clock[6]:'';
     const [year,month,day] = picker.value.split('-');
-    field.value = year ? year+'/'+Number(month)+'/'+Number(day) : '';
+    field.value = year ? year+'/'+Number(month)+'/'+Number(day)+tail : '';
     field.setCustomValidity('');
   });
   field.addEventListener('input',()=>{
-    const parts = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})$/.exec(field.value.trim());
+    const parts = pattern.exec(field.value.trim());
     picker.value = parts ? [parts[1],parts[3].padStart(2,'0'),parts[4].padStart(2,'0')].join('-') : '';
-    field.setCustomValidity(field.value.trim()&&!picker.value?'請輸入有效日期，例如 2026/12/7。':'');
+    field.setCustomValidity(field.value.trim()&&(!picker.value||(parts?.[5]!==undefined&&(+parts[5]>23||+parts[6]>59)))?'請輸入有效日期及選用的台灣時間，例如 2026/12/7 08:00。':'');
   });
   picker.addEventListener('click',()=>{
     // Browser-native calendar stays connected to the consistently formatted text field.

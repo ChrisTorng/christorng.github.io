@@ -93,6 +93,7 @@ if(q)parameters.set('q',q);
 if(bookmarks&&filters.sort!=='new')parameters.set('sort',filters.sort);
 if(bookmarks&&filters.from)parameters.set('from',filters.from);
 if(bookmarks&&filters.to)parameters.set('to',filters.to);
+if(bookmarks&&filters.recommended)parameters.set('recommended','1');
 const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
@@ -115,7 +116,7 @@ const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to?itemTo
 const allCategories={href:archiveRoot+(parameters.size?'?'+parameters.toString():''),label:'所有'+label,count:allCount};
 const listRows=live?.categoryDefs?items:items.slice((page-1)*size,page*size);
 const defaultBookmarkPage=!production&&wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
-  &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
+  &&filters.sort==='new'&&!filters.from&&!filters.to&&!filters.recommended&&!edited.some(x=>x.kind==='bookmarks');
 const packedCards=defaultBookmarkPage?await asset('presentation/bookmark-first-page.json'):null;
 const archivedCards=!production&&wantsCards&&!status?await Promise.all(listRows.map(r=>!r.edited&&r.kind!=='blogs'
   ?packedCards?.[r.slug]||asset('presentation/'+r.kind+'/'+r.slug+'.json'):null)):[];
@@ -168,6 +169,7 @@ function publicEntryMarker(r){
       <div class="story-column">
         {!state.tags ? <>
           <form class:list={["search-panel",bookmarks&&"legacy-bookmark-search"]} action={pageUrl(1).split('?')[0]} method="get">
+            {bookmarks&&filters.recommended&&<input type="hidden" name="recommended" value="1"/>}
             <div class="search-fields">
               <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder={bookmarks?"搜尋標題、摘要、網址":"輸入關鍵字"} /></label>
               {bookmarks && <>
@@ -183,7 +185,7 @@ function publicEntryMarker(r){
               <button type="submit">搜尋</button>
             </div>
           </form>
-          <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
+          <ul class:list={["story-list",bookmarks&&"legacy-bookmark-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
