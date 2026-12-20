@@ -1,26 +1,29 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import path from 'node:path'
 
 const snapshot = JSON.parse(readFileSync('data/legacy-article-snapshot.json', 'utf8'))
 const tracked = execFileSync('git', ['ls-files', '--', 'data/blog'], { encoding: 'utf8' })
 assert.equal(tracked.length, 0, 'Legacy article sources are still tracked')
-const generated = '.contentlayer/generated/Blog'
-const docs = readdirSync(generated).filter(name => name.endsWith('.json'))
-  .map(name => JSON.parse(readFileSync(path.join(generated, name), 'utf8')))
-const emit = new Set()
-for (const doc of docs) {
-  assert.notEqual(doc.draft, true, 'Draft reached Contentlayer')
-  assert.match(doc.slug, /^\d{8}-[a-z0-9-]+$/, 'Unexpected legacy article URL')
-  assert.match(doc.filePath, /^blog\/20\d{2}\/[a-z0-9-]+\.mdx?$/, 'Unexpected legacy article source')
-  emit.add(doc.filePath.slice('blog/'.length))
-  assert.ok(statSync('out/blog/' + doc.slug + '/index.html').size > 0, 'Canonical legacy article HTML missing')
-  const alias = doc.slug.replace(/^(\d{4})\d{4}-/, '$1/')
-  assert.ok(readFileSync('out/blog/' + alias + '/index.html', 'utf8').includes('/blog/' + doc.slug + '/'), 'Legacy alias no longer reaches its article')
+const index = JSON.parse(readFileSync('out/articles-index.json', 'utf8'))
+assert.equal(index.version, 1, 'Unexpected legacy public article index version')
+assert.equal(index.items.length, 81, 'Frozen fallback corpus unexpectedly changed')
+const actual = new Set(index.items.map(item => {
+  const url = new URL(item.url)
+  assert.ok(item.kind === 'blog' && url.origin === 'https://christorng.idv.tw', 'Invalid fallback index item')
+  return url.pathname
+}))
+assert.equal(actual.size, 81, 'Duplicate URL in legacy article index')
+for (const source of snapshot.articles) {
+  const match = /^20\d{2}\/(\d{4})(\d{4})--([a-z0-9-]+)\.mdx?$/.exec(source.path)
+  assert.ok(match, 'Unexpected dated article filename in the snapshot')
+  const slug = match[1] + match[2] + '-' + match[3]
+  const canonical = '/blog/' + slug + '/'
+  assert.ok(actual.has(canonical), 'Published legacy article URL changed')
+  assert.ok(statSync('out' + canonical + 'index.html').size > 0, 'Canonical legacy article HTML missing')
+  const alias = match[1] + '/' + match[3]
+  assert.ok(readFileSync('out/blog/' + alias + '/index.html', 'utf8').includes(canonical), 'Legacy alias no longer reaches its article')
 }
-assert.equal(docs.length, 81, 'Frozen fallback corpus unexpectedly changed')
-assert.deepEqual([...emit].sort(), snapshot.articles.map(row => row.path).sort(), 'Exported fallback source set changed')
 for (const page of [
   'index.html', 'blog/index.html', 'feed.xml', 'articles-index.json',
   'notes-shell/index.html', 'draft/index.html', 'projects/index.html', 'about/index.html',
