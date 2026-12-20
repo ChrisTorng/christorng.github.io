@@ -1,5 +1,8 @@
 name: Astro offline regression checks
 on:
+  pull_request:
+    branches: [integration]
+    paths: ['apps/astro-staging/**', '.github/workflows/astro-staging.yml']
   push:
     branches: [integration]
     paths:
@@ -14,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   isolate-and-test:
-    if: github.ref == 'refs/heads/integration'
+    if: github.ref == 'refs/heads/integration' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     defaults:
       run:
