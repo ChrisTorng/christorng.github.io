@@ -1,5 +1,7 @@
 ---
 import { dateMarkup } from '../../lib/display-date.mjs';
+import manifest from '../../../../../data/responsive-images.json';
+import { responsiveArticleHtml } from '../../lib/article-images.mjs';
 import { restoredFragment } from '../../lib/original-links.mjs';
 import StageLayout from '../../layouts/StageLayout.astro';
 import articles from '../../generated/articles.json';
@@ -13,7 +15,7 @@ const { article, older, newer } = Astro.props;
   <article data-render="static" class="reading">
     <Fragment set:html={dateMarkup(article.date)} />
     <p class="tag-row">{article.tags.map(t=><a class="tag" href={'/blogs/tags/'+t+'/'}>#{t}</a>)}</p>
-    <Fragment set:html={restoredFragment(article.body,article.title)} />
+    <Fragment set:html={responsiveArticleHtml(restoredFragment(article.body,article.title),manifest)} />
   </article>
   <nav class="reading-nav" aria-label="其他文章">
     {newer && <a href={'/blogs/'+newer.slug+'/'}>← {newer.title}</a>}
