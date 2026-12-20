@@ -9,7 +9,7 @@ const choices = [3,6,10];
 const initialSize = Number(new URLSearchParams(location.search).get('size'));
 let requestedBookmark=new URLSearchParams(location.search).get('id');
 let recaptureOnLoad=new URLSearchParams(location.search).get('recapture')==='1';
-if(!/^[0-9a-f-]{36}$/i.test(requestedBookmark||''))requestedBookmark=null;
+if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestedBookmark||''))requestedBookmark=null;
 const state = {
  size:choices.includes(initialSize)?initialSize:3,
  recent:[], pending:[], deferred:[], tags:[], remaining:0, deferredRemaining:0,
@@ -206,7 +206,7 @@ function card(b,kind,first=false){
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
   ([3,4].includes(b.status)?'<a href="/bookmarks/admin/?edit='+encodeURIComponent(b.id)+'">完整管理</a>':'')+
-  '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'</div></div>'+
+  '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'<a href="/bookmarks/admin/repair/?id='+encodeURIComponent(b.id)+'">摘要修復</a></div></div>'+
   '<aside class="quick-categories" aria-label="分類">'+categoryButtons+
   '<div class="quick-add-category"><button type="button" data-show-add-category>＋新增分類</button></div></aside></article>';
 }
@@ -290,7 +290,7 @@ async function load(size=state.size,{focus=true}={}){
   state.tagOrders.clear();
   state.loading=false;
   $('size').value=String(size);
-  if(recaptureOnLoad&&requestedBookmark)state.expanded.add(requestedBookmark);
+  if(requestedBookmark)state.expanded.add(requestedBookmark);
   render({focus});
   if(recaptureOnLoad&&requestedBookmark){
    recaptureOnLoad=false;
@@ -647,6 +647,7 @@ window.addEventListener('popstate',()=>{
 function edit(b){
  if(state.busy.has(b.id)||editClosing||$('editDialog').open)return;
  $('editId').value=b.id;
+ $('editRepair').href='/bookmarks/admin/repair/?id='+encodeURIComponent(b.id);
  $('editTitle').value=b.title_zh||b.title||'';
  $('editOriginalTitle').value=b.title_original||'';
  $('editUrl').value=b.url||'';
@@ -708,7 +709,7 @@ function deleteBookmark(b){
  });
 }
 $('app').innerHTML=
- '<header class="quick-header"><h1>書籤快速處理</h1><nav><a href="/bookmarks/admin/">完整管理</a> · <a href="/bookmarks/admin/triage/">閱讀預篩</a> · <a href="/bookmarks/" target="_blank" rel="noopener">公開列表 ↗</a></nav></header>'+
+ '<header class="quick-header"><h1>書籤快速處理</h1><nav><a href="/bookmarks/admin/">完整管理</a> · <a href="/bookmarks/admin/triage/">閱讀預篩</a> · <a href="/bookmarks/admin/repair/">摘要修復</a> · <a href="/bookmarks/" target="_blank" rel="noopener">公開列表 ↗</a></nav></header>'+
  '<div class="quick-toolbar"><select id="size" aria-label="顯示數量">'+
  '<option value="3">3＋3＋3</option><option value="6">6＋6＋6</option>'+
  '<option value="10">10＋10＋10</option></select></div>'+
@@ -716,7 +717,7 @@ $('app').innerHTML=
  '<div id="message" role="status" aria-live="polite"></div>'+
  '<main id="items" aria-label="快速處理清單"></main>'+
  '<dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">'+
- '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields">'+
+ '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields"><a id="editRepair" href="/bookmarks/admin/repair/" target="_blank" rel="noopener">摘要修復 ↗</a>'+
  '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>'+
  '<label>原文標題<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>'+
  '<label>原始網址<input id="editUrl" type="url" required></label>'+
