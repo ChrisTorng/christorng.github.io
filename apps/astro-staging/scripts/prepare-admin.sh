@@ -13,8 +13,8 @@ sync_source() {
   rm -rf "$tmp"
 }
 mkdir -p "$vendor/notes" "$vendor/bookmarks"
-sync_source blog-notes bcdfae4ab10e0d4f498ab78b35fd5be17e7738c6 "$vendor/notes"
-sync_source blog-bookmarks eb4a16d7ab05e073ffd3a2da483835b340dcc224 "$vendor/bookmarks"
+sync_source blog-notes 633793e3427d9275d6b3f4a7c82c1561135b075d "$vendor/notes"
+sync_source blog-bookmarks b6156b8bdfa5347ac59680a54dbeec13358bebbb "$vendor/bookmarks"
 # Stage-only copies, not links or edits to the production files.
 mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
 cp -R ../../public/notes/. public/_staging-admin/notes/

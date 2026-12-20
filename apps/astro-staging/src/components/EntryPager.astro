@@ -1,9 +1,9 @@
 ---
 interface Neighbor { href:string; title:string; }
-interface Props { prev?:Neighbor; next?:Neighbor; }
-const { prev, next }=Astro.props;
+interface Props { prev?:Neighbor; next?:Neighbor; label?:string; }
+const { prev, next, label='上下一篇' }=Astro.props;
 ---
-{(prev||next)&&<nav class="entry-pager" aria-label="上下一篇">
+{(prev||next)&&<nav class="entry-pager" aria-label={label}>
   {prev&&<a rel="prev" href={prev.href} aria-label={'上一篇：'+prev.title}>← {prev.title}</a>}
   {next&&<a rel="next" href={next.href} aria-label={'下一篇：'+next.title}>{next.title} →</a>}
 </nav>}
