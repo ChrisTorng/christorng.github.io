@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import {articleDetailsCompatibility} from '../src/lib/article-compat-outputs.mjs';
 import { route, rss } from '../src/lib/routes.mjs';
 const origin = 'https://blog-staging.christorng.idv.tw';
 const at = p => route(new URL(p, origin));
@@ -61,4 +62,28 @@ test('article RSS displays only a nonblank subtitle and escapes it for both read
   assert.match(xml,/&lt;h1&gt;Test&lt;\/h1&gt;&lt;p class=&quot;article-subtitle&quot;&gt;第二行 &amp;lt;em&amp;gt; &amp;amp; text&lt;\/p&gt;/);
   assert.match(xml,/<description>第二行 &amp;lt;em&amp;gt; &amp;amp; text\n\nSummary<\/description>/);
   assert.equal(xml.match(/<description>Summary<\/description>/g)?.length,2);
+});
+
+test('article RSS and Kit detail use the audited JPEG without rewriting links, transparent PNG or bookmarks',()=>{
+  const jpegPath='/blog-assets/responsive/example/cover%20photo-768w.jpg';
+  const jpeg='https://assets.christorng.idv.tw/responsive/example/cover%20photo-768w.jpg';
+  const original='https://assets.christorng.idv.tw/images/example/cover%20photo.png';
+  const transparent='https://assets.christorng.idv.tw/images/example/fine-diagram.png';
+  const registry={
+    '/blog-assets/images/example/cover%20photo.png':{width:1024,height:768,bytes:500000,hasAlpha:false,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}},
+    '/blog-assets/images/example/fine-diagram.png':{width:1024,height:768,bytes:500000,hasAlpha:true,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}}
+  };
+  const markup='<a href="'+original+'"><picture><source srcset="https://assets.christorng.idv.tw/responsive/example/cover.avif"><img src="'+original+'" alt="cover image"></picture></a><img src="'+transparent+'" alt="transparent">'+'<img src="https://example.org/external.webp" alt="original external">';
+  const detail=articleDetailsCompatibility(markup,registry);
+  assert.ok(detail.includes('data-compat-src="'+jpeg+'"'));
+  assert.ok(detail.includes('src="'+original+'"'));
+  assert.equal(articleDetailsCompatibility(detail,registry),detail);
+  const rows=[{kind:'blogs',slug:'fixture',title:'Article fixture',date:'2026-12-20',guid:'article-guid',permalink:false,tags:[],body:markup}];
+  const feed=rss(rows,'https://christorng.idv.tw','/blogs/feed.xml','文章',registry);
+  assert.ok(feed.includes('src=&quot;'+jpeg+'&quot;'));
+  assert.ok(feed.includes('href=&quot;'+original+'&quot;'));
+  assert.ok(feed.includes('src=&quot;'+transparent+'&quot;'));
+  assert.ok(feed.includes('src=&quot;https://example.org/external.webp&quot;'));
+  assert.doesNotMatch(feed,/srcset=|data-compat-src|cover\.avif/);
+  assert.ok(rss([{...rows[0],kind:'bookmarks'}],'https://christorng.idv.tw','/bookmarks/feed.xml','書籤',registry).includes('cover.avif'));
 });

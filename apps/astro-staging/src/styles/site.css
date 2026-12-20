@@ -60,6 +60,8 @@ button:hover{background:#164690}
 .reading h2,.reading h3{margin-top:1.4em;margin-bottom:.6em}
 .reading p,.reading ul,.reading ol{margin:.65em 0 1em}
 .reading img{display:block;max-height:42rem}
+.reading .article-responsive-picture,.reading .article-original-image{display:block;max-width:100%;width:fit-content}
+.reading .article-original-image:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .reading audio{display:block;width:min(100%,26rem);margin:.6rem 0}
 .reading aside,.reading section[aria-label="精讀摘要"]{border:1px solid var(--line);border-left:4px solid var(--accent);padding:.75rem .9rem;margin:1rem 0;background:var(--tint);border-radius:.45rem}
 .reading figure{margin:1.3rem 0}.reading figcaption{font-size:.9rem;color:var(--muted)}
