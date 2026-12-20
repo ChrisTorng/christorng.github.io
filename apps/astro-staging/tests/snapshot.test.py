@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from lxml import html
-from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video, api_note, api_bookmark, note_excerpt
+from scripts.snapshot import sanitized, public_bookmark_aliases, restore_public_article_video, api_note, api_bookmark, note_excerpt, article_excerpt
 
 def test_escaped_root_text_stays_text():
     out=sanitized('&lt;script&gt;alert(1)&lt;/script&gt;<p>test</p>')
@@ -79,7 +79,19 @@ def test_public_api_projection_discards_unlisted_fields():
     assert bm['reading_summary']['original']=={'chars':10} and 'raw_body' not in bm['reading_summary']
     assert bm['references']==[{'url':'https://example.invalid/ref','title':'','kind':'link'}]
 
+def test_article_excerpt_uses_the_rendered_body():
+    body = ('<h2> 開頭 &amp; 引言</h2><p>中文<strong>重點</strong>。'
+            '<a href="https://example.org/never-visible">英文連結</a><br>下一行</p>'
+            '<!-- hidden comment --><script>hidden script</script>'
+            '<p><span aria-hidden="true">hidden duplicate</span>再一段</p>')
+    assert article_excerpt(body) == '開頭 & 引言 中文重點。英文連結 下一行 再一段'
+    assert article_excerpt('') == ''
+    assert article_excerpt('<p>短文</p>') == '短文'
+    assert article_excerpt('<p>'+'文'*205+'</p>') == '文'*200
+    assert article_excerpt('<p>'+'文'*199+'e\u0301更多</p>') == '文'*199
+
 if __name__=='__main__':
+    test_article_excerpt_uses_the_rendered_body()
     assert note_excerpt('<article><time>Jan 1</time><h1>repeat title</h1><aside><article><div class="prose">linked article</div></article></aside><div class="mt-3 prose"><p>Note text</p><p>Second paragraph</p></div></article>')=='Note text Second paragraph'
     test_public_api_projection_discards_unlisted_fields()
     test_escaped_root_text_stays_text()
