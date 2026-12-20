@@ -3,6 +3,7 @@
 Requires Python + lxml. Does not access draft/admin endpoints or production credentials.
 """
 import argparse, os, concurrent.futures, html as html_escape, json, re, shutil, subprocess
+import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -11,6 +12,45 @@ from lxml import etree, html
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://christorng.idv.tw'
 TAGS = {'ai':'AI','future':'未來趨勢','music':'音樂','english':'English','personal':'個人'}
+
+# Preserve inline punctuation and text; separate blocks, not every text node.
+ARTICLE_BLOCKS = set('address article aside blockquote br dd details div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li main ol p pre section summary table td th tr ul'.split())
+ARTICLE_NON_TEXT = set('audio embed iframe img math object script style svg template video'.split())
+ARTICLE_LIMIT = 200
+
+def article_excerpt(body):
+    if not body.strip():
+        return ''
+    root = html.fragment_fromstring(body, create_parent='div')
+    parts = []
+    def visit(node):
+        if not isinstance(node.tag, str):
+            return
+        tag = node.tag.lower()
+        if tag in ARTICLE_NON_TEXT or 'hidden' in node.attrib or node.get('aria-hidden') == 'true':
+            return
+        block = tag in ARTICLE_BLOCKS
+        if block:
+            parts.append(' ')
+        if node.text:
+            parts.append(node.text)
+        for child in node:
+            visit(child)
+            if child.tail:
+                parts.append(child.tail)
+        if block:
+            parts.append(' ')
+    visit(root)
+    text = ' '.join(''.join(parts).split())
+    if len(text) <= ARTICLE_LIMIT:
+        return text
+    # Do not cut immediately before a combining mark or in a joined glyph.
+    stop = ARTICLE_LIMIT
+    while stop < len(text) and (unicodedata.category(text[stop]).startswith('M') or '\u200d' in text[stop-1:stop+1]):
+        stop -= 1
+        if not stop:
+            break
+    return text[:stop].rstrip()
 
 def get(path):
     if not path.startswith('/') or path.startswith('//') or any(c in path for c in '\r\n'):
