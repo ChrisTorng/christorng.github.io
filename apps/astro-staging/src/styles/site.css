@@ -121,7 +121,7 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
 .legacy-card section table[role="presentation"],.legacy-reading section table[role="presentation"]{display:table}
 .embedded-note>.legacy-card{padding:0;border:0}.embedded-note>.legacy-card>time{display:none}
 .story-list .embedded-note h2{margin:.1rem 0 .6rem}
-.legacy-bookmark-search{padding:.55rem 0 .8rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.legacy-bookmark-search{container-type:inline-size;padding:.55rem 0 .8rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
 @media (min-width:48rem){
   :is(.legacy-card,.legacy-reading) .grid>[aria-label="開啟原始文章"]{
     float:right;width:min(43%,20rem);margin-inline-start:1rem
@@ -129,7 +129,7 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
 }
 .bookmark-date-hint{color:var(--muted);display:inline-block;margin:.3rem .55rem 0 0}.bookmark-filter-chip{display:inline-block;margin:.3rem 0 0}
 .date-filter{min-width:0;flex:0 0 12rem}
-@media(min-width:48rem){
+@container (min-width:38rem){
  .legacy-bookmark-search .search-fields{display:grid;grid-template-columns:minmax(5.25rem,1fr) repeat(2,minmax(10.75rem,12rem)) minmax(5.25rem,auto) auto;gap:.45rem}
  .legacy-bookmark-search input,.legacy-bookmark-search select{font-size:.875rem}
 }
@@ -140,7 +140,7 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
 .date-filter-control>[data-date-picker]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
 .date-filter-control>svg{position:absolute;inset-inline-end:.55rem;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
 .date-filter-control>[data-date-picker]:focus-visible+svg{outline:2px solid var(--focus);outline-offset:2px;border-radius:.15rem}
-@media (max-width:47.999rem){
+@container (width < 38rem){
   .legacy-bookmark-search .search-fields .date-filter,.legacy-bookmark-search .search-fields .search-query{flex:1 1 100%}
   .legacy-bookmark-search .search-fields>label:not(.search-query){flex:1 1 7.2rem}
 }

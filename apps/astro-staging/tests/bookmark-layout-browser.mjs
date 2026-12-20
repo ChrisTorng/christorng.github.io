@@ -12,8 +12,8 @@ const card=(image)=>`<article class="bookmark-layout bookmark-layout-list ${imag
 ${image?'<div class="bookmark-image"><svg width="320" height="160"></svg></div>':''}
 <div class="bookmark-summary">摘要</div><div class="bookmark-tags">分類</div></article>`;
 const date=n=>`<div class="date-filter"><label>${n}</label><input value="2026/12/20 08:00"></div>`;
-const markup=`<style>${css}</style><main style="max-width:950px;margin:0 auto"><form class="search-panel legacy-bookmark-search"><div class="search-fields"><label class="search-query">搜尋<input></label>${date('起日')}${date('迄日')}<label>排序<select><option>最新</option></select></label><button>搜尋</button></div></form>
-<ul class="legacy-bookmark-list" style="padding:0">${card(true)}${card(false)}</ul></main>`;
+const markup=`<style>${css}</style><main class="shell"><div class="story-grid"><aside></aside><div class="story-column"><form class="search-panel legacy-bookmark-search"><div class="search-fields"><label class="search-query">搜尋<input></label>${date('起日')}${date('迄日')}<label>排序<select><option>最新</option></select></label><button>搜尋</button></div></form>
+<ul class="legacy-bookmark-list" style="padding:0">${card(true)}${card(false)}</ul></div></div></main>`;
 try{
  for(const width of [320,390,780,1440]){
   const page=await browser.newPage({viewport:{width,height:850}});
@@ -26,16 +26,16 @@ try{
   assert.equal(sizes.summary[0].width,sizes.summary[1].width);
   assert.equal(sizes.heading[0].width,sizes.heading[1].width);
   if(width>=768){
-   assert.equal(sizes.dates[0].top,sizes.dates[1].top);
    assert.ok(sizes.summary[0].right<sizes.image[0].left);
    assert.ok(sizes.summary[0].width<sizes.heading[0].width);
    assert.ok(sizes.image[0].width<=320);
   }else{
-   assert.ok(sizes.dates[1].top>sizes.dates[0].top);
    assert.equal(sizes.summary[0].width,sizes.heading[0].width);
    assert.equal(sizes.image[0].width,sizes.heading[0].width);
    assert.ok(sizes.image[0].top<sizes.summary[0].top);
   }
+  if(width===1440)assert.equal(sizes.dates[0].top,sizes.dates[1].top);
+  else assert.ok(sizes.dates[1].top>sizes.dates[0].top);
   await page.close();
  }
  console.log('Bookshelf grid, image slot and date form matched 320/390/780/1440px');
