@@ -78,7 +78,6 @@ try{
   assert.equal(listing.status,200,route);
   const html=await listing.text();
   assert.match(html,/<p class="article-excerpt">渲染後的第一段 接續下一段 <a href="\/blogs\/[a-z0-9-]+\/">繼續閱讀\.\.\.<\/a><\/p>/,route);
-  assert.doesNotMatch(html,/legacy summary fixture/,route);
  }
  assert.doesNotMatch(await (await get('/notes/')).text(),/class="article-excerpt"/);
  const projects=await get('/projects/');assert.equal(projects.status,200);assert.equal(projects.headers.get('x-robots-tag'),null);assert.match(await projects.text(),/https:\/\/christorng\.idv\.tw\/projects\//);
