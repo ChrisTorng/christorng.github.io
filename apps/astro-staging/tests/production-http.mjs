@@ -67,6 +67,7 @@ try{
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
  const projects=await get('/projects/');assert.equal(projects.status,200);assert.equal(projects.headers.get('x-robots-tag'),null);assert.match(await projects.text(),/https:\/\/christorng\.idv\.tw\/projects\//);
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
+ assert.equal(counts.bookmarks,1);
  const timed=await get('/bookmarks/?from=2026-12-19T08%3A00&to=2026-12-20T08%3A00&recommended=1');
  assert.equal(timed.status,200); assert.match(await timed.text(),/取消僅推薦篩選/);
  assert.equal(bookmarkQuery.from,'2026-12-19T08:00'); assert.equal(bookmarkQuery.to,'2026-12-20T08:00'); assert.equal(bookmarkQuery.recommended,'1');
@@ -74,7 +75,6 @@ try{
  const malformed=await get('/bookmarks/?from=2026-12-19T99%3A00&to=2026-12-20T08%3A00');
  assert.match(await malformed.text(),/起迄時間無效/); assert.equal(counts.bookmarks,previous);
 
- assert.equal(counts.bookmarks,1);
  const notes=await get('/notes/');assert.equal(notes.status,200);assert.match(await notes.text(),/Live note fixture/);
  for(const [kind,row] of [['notes',note],['bookmarks',bookmark]]){
   const page=await get('/'+kind+'/'+row.slug+'/');assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);const html=await page.text();assert.match(html,/site-shell-css/);assert.match(html,/live-detail/);assert.ok(html.includes(row.title));assert.doesNotMatch(html,/id="notes-content"/);
