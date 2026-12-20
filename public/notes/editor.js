@@ -119,6 +119,7 @@ async function api(path, method = 'GET', data, signal) {
     method,
     headers: headers(),
     credentials: 'same-origin',
+    redirect: 'manual',
     signal,
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   })
@@ -132,7 +133,7 @@ async function api(path, method = 'GET', data, signal) {
   return value
 }
 async function readApiJson(response) {
-  if (response.redirected || response.status === 401 || response.status === 403) {
+  if (response.type === 'opaqueredirect' || response.redirected || response.status === 401 || response.status === 403) {
     throw new Error('管理員登入已失效或權限不足，請重新登入後再試。')
   }
   const generic = `伺服器未回傳可讀的資料（HTTP ${response.status}），請稍後再試。`
@@ -376,7 +377,7 @@ async function save(status) {
     $('title').focus()
     return
   }
-  if (!payload.markdown.trim()) {
+  if (status === 'published' && !payload.markdown.trim()) {
     notice('請填寫內文。', true)
     $('markdown').focus()
     return
@@ -465,6 +466,7 @@ $('exportNotes').addEventListener('click', async () => {
     const response = await fetch('/notes/api/admin/export', {
       headers: headers(),
       credentials: 'same-origin',
+      redirect: 'manual',
       cache: 'no-store',
     })
     if (!response.ok)

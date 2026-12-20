@@ -42,10 +42,10 @@ try {
           assert.equal(request.method(),'PUT');
           writes++;
           assert.equal(request.postDataJSON().title,'測試標題');
-          assert.equal(request.postDataJSON().markdown,'測試內文');
+          assert.equal(request.postDataJSON().markdown,writes === 2 ? '' : '測試內文');
           if (failWithHtml)
             return route.fulfill({status:502,contentType:'text/html',body:'<!DOCTYPE html><p>Upstream</p>'});
-          return json({...fixture,title:'測試標題',markdown:'測試內文'});
+          return json({...fixture,title:'測試標題',markdown:request.postDataJSON().markdown});
         default:
           return route.abort();
       }
@@ -64,7 +64,7 @@ try {
     await waitForText(page,'message','請填寫標題');
     await page.locator('#title').fill('測試標題');
     await page.locator('#markdown').fill('');
-    await page.locator('#saveDraftBtn').click();
+    await page.locator('#publishBtn').click();
     await waitForText(page,'message','請填寫內文');
     assert.equal(await page.evaluate(() => document.activeElement.id),'markdown');
     assert.equal(writes,0);
@@ -73,6 +73,7 @@ try {
     await waitForText(page,'message','伺服器未回傳可讀的資料（HTTP 502）');
     assert.equal(writes,1);
     failWithHtml = false;
+    await page.locator('#markdown').fill('');
     await page.locator('#saveDraftBtn').click();
     await waitForText(page,'message','已儲存為草稿');
     assert.equal(writes,2);
