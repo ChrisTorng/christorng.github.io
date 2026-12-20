@@ -14,6 +14,6 @@ test('public bookmark summary preserves markup, source, alternative, thumbnail a
  assert.equal(proc.status,0,proc.stderr);
  const output=JSON.parse(proc.stdout);
  assert.deepEqual(Object.keys(output),[id]);
- for(const text of ['<strong>格式</strong>','https://example.org/more','Web Archive','example.org/image.png','精讀原文','Hacker News 留言','/bookmarks/?tag=ai'])assert.ok(output[id].includes(text),text);
+ for(const text of ['<strong>格式</strong>','https://example.org/more','Web Archive','example.org/image.png','精讀原文','Hacker News 留言','/bookmarks/tags/ai/'])assert.ok(output[id].includes(text),text);
  assert.doesNotMatch(output[id],/<script>|後台管理/);
 });

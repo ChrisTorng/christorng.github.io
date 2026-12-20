@@ -1,5 +1,5 @@
 ---
-import { bookmarkFilters, orderBookmarks } from '../lib/bookmark-filters.mjs';
+import { bookmarkFilters, bookmarkWindow, orderBookmarks } from '../lib/bookmark-filters.mjs';
 import { categoryCountsFor } from '../lib/category-counts.mjs';
 import CategoryNavigation from '../components/CategoryNavigation.astro';
 import DateFilter from '../components/DateFilter.astro';
@@ -53,6 +53,7 @@ if(topic && !topics.includes(topic)) status=404;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const filters=bookmarkFilters(Astro.url.searchParams);
 const bookmarks=kind==='bookmarks';
+const invalidWindow=bookmarks&&bookmarkWindow(Astro.url.searchParams.get('from'),Astro.url.searchParams.get('to')).invalid;
 const selected=select(rows,kind,topic,q);
 const items=live?.categoryDefs?itemsKind:bookmarks?orderBookmarks(selected,filters):selected;
 const itemTotal=live?.categoryDefs?live.total:items.length;
@@ -93,7 +94,9 @@ if(q)parameters.set('q',q);
 if(bookmarks&&filters.sort!=='new')parameters.set('sort',filters.sort);
 if(bookmarks&&filters.from)parameters.set('from',filters.from);
 if(bookmarks&&filters.to)parameters.set('to',filters.to);
+if(bookmarks&&filters.recommended)parameters.set('recommended','1');
 const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
+const clearRecommendation=()=>{const next=new URLSearchParams(parameters);next.delete('recommended');return pageUrl(1).split('?')[0]+(next.size?'?'+next.toString():'');};
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=liveItem?.title||item?.title;
@@ -111,11 +114,11 @@ const categoryCounts=!status&&!state.info&&!state.slug
   : new Map();
 const categories=topics.map(id=>({id,label:categoryName(id),href:topicHref(id),count:categoryCounts.get(id)||0}))
   .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'zh-Hant')||a.id.localeCompare(b.id));
-const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to?itemTotal:undefined):itemsKind.length;
+const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to&&!filters.recommended?itemTotal:undefined):itemsKind.length;
 const allCategories={href:archiveRoot+(parameters.size?'?'+parameters.toString():''),label:'所有'+label,count:allCount};
 const listRows=live?.categoryDefs?items:items.slice((page-1)*size,page*size);
 const defaultBookmarkPage=!production&&wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
-  &&filters.sort==='new'&&!filters.from&&!filters.to&&!edited.some(x=>x.kind==='bookmarks');
+  &&filters.sort==='new'&&!filters.from&&!filters.to&&!filters.recommended&&!edited.some(x=>x.kind==='bookmarks');
 const packedCards=defaultBookmarkPage?await asset('presentation/bookmark-first-page.json'):null;
 const archivedCards=!production&&wantsCards&&!status?await Promise.all(listRows.map(r=>!r.edited&&r.kind!=='blogs'
   ?packedCards?.[r.slug]||asset('presentation/'+r.kind+'/'+r.slug+'.json'):null)):[];
@@ -168,6 +171,7 @@ function publicEntryMarker(r){
       <div class="story-column">
         {!state.tags ? <>
           <form class:list={["search-panel",bookmarks&&"legacy-bookmark-search"]} action={pageUrl(1).split('?')[0]} method="get">
+            {bookmarks&&filters.recommended&&<input type="hidden" name="recommended" value="1"/>}
             <div class="search-fields">
               <label class="search-query" for="q">搜尋{label}<input id="q" name="q" type="search" value={q} placeholder={bookmarks?"搜尋標題、摘要、網址":"輸入關鍵字"} /></label>
               {bookmarks && <>
@@ -182,8 +186,10 @@ function publicEntryMarker(r){
               </>}
               <button type="submit">搜尋</button>
             </div>
+            {bookmarks&&<small class="bookmark-date-hint">只填日期會包含整天；時間採台灣時間。</small>}
+            {bookmarks&&filters.recommended&&<a class="tag bookmark-filter-chip" href={clearRecommendation()} aria-label="取消僅推薦篩選">僅推薦 ×</a>}
           </form>
-          <ul class:list={["story-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
+          <ul class:list={["story-list",bookmarks&&"legacy-bookmark-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
@@ -192,7 +198,7 @@ function publicEntryMarker(r){
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>
-          {!items.length&&<p>沒有符合條件的內容。</p>}
+          {!items.length&&<p>{invalidWindow?'起迄時間無效。請確認格式為 YYYY/M/D HH:mm，且結束時間在開始之後。':'沒有符合條件的內容。'}</p>}
           <nav class="pagination" aria-label="分頁">
             {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}
             <span>第 {page} 頁</span>
