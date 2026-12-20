@@ -48,6 +48,7 @@ button:hover{background:#164690}
 .story-kind{border-radius:.4rem;padding:.04rem .42rem;background:var(--subtle);color:var(--muted);font-weight:650;font-size:.76rem}
 .story-list h2{margin:0 0 .35rem;font-weight:800}.story-list h2 a{color:var(--link);text-decoration:none}.story-list h2 a:hover{color:var(--link);text-decoration:underline}
 .story-list p{color:var(--muted);margin:.35rem 0 .62rem}
+.story-list .article-subtitle{font-weight:600;margin:.25rem 0 .4rem}
 .tag-row{display:flex;gap:.4rem;flex-wrap:wrap;margin:.45rem 0}
 .tag{display:inline-flex;align-items:center;min-height:1.55rem;padding:.02rem .46rem;color:var(--link);border-radius:.4rem;background:var(--tag);font-size:.81rem;font-weight:650;text-decoration:none}
 .tag:hover{text-decoration:underline}

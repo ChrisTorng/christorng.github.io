@@ -155,7 +155,7 @@ function publicEntryMarker(r){
 <StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
   hideTitle={Boolean(liveItem)||item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
   secondaryFeed={!status&&bookmarks&&!state.slug&&!topic?{href:recommendedBookmarkFeedPath,label:recommendedBookmarkFeedLabel}:undefined}
-  subtitle={home?'Articles & Notes':state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
+  subtitle={home?'Articles & Notes':state.slug&&kind==='blogs'?row?.subtitle:state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
@@ -196,7 +196,7 @@ function publicEntryMarker(r){
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
             <div class="story-meta"><Fragment set:html={dateMarkup(i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date)} /><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:article?<p class="article-excerpt">{excerpt}{excerpt&&' '}<a href={entryUrl(i)}>繼續閱讀...</a></p>:i.summary&&<p>{i.summary}</p>}
+            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{article&&i.subtitle&&<p class="article-subtitle">{i.subtitle}</p>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:article?<p class="article-excerpt">{excerpt}{excerpt&&' '}<a href={entryUrl(i)}>繼續閱讀...</a></p>:i.summary&&<p>{i.summary}</p>}
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>

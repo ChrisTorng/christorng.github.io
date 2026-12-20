@@ -9,7 +9,7 @@ export function getStaticPaths() {
 }
 const { article, older, newer } = Astro.props;
 ---
-<StageLayout title={article.title} path={'/blogs/'+article.slug+'/'}>
+<StageLayout title={article.title} subtitle={article.subtitle || undefined} path={'/blogs/'+article.slug+'/'}>
   <article data-render="static" class="reading">
     <Fragment set:html={dateMarkup(article.date)} />
     <p class="tag-row">{article.tags.map(t=><a class="tag" href={'/blogs/tags/'+t+'/'}>#{t}</a>)}</p>

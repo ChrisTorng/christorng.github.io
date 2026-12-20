@@ -51,3 +51,14 @@ test('article RSS content puts its canonical media link directly below an escape
   assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;');
   assert.match(xml,/<link>[^<]*\/blogs\/test\/<\/link><guid isPermaLink="false">stable<\/guid>/);
 });
+
+test('article RSS displays only a nonblank subtitle and escapes it for both reading modes',()=>{
+  const article={kind:'blogs',slug:'with-title',title:'Test',subtitle:' 第二行 <em> & text ',guid:'stable',date:'2026-12-07T00:00:00Z',body:'<p>Full text</p>',summary:'Summary',tags:[]};
+  const absent={...article,slug:'without-title',subtitle:'  '};
+  const note={...article,kind:'notes',slug:'note'};
+  const xml=rss([article,absent,note],origin,'/feed.xml','All');
+  assert.equal(xml.match(/class=&quot;article-subtitle&quot;/g)?.length,1);
+  assert.match(xml,/&lt;h1&gt;Test&lt;\/h1&gt;&lt;p class=&quot;article-subtitle&quot;&gt;第二行 &amp;lt;em&amp;gt; &amp;amp; text&lt;\/p&gt;/);
+  assert.match(xml,/<description>第二行 &amp;lt;em&amp;gt; &amp;amp; text\n\nSummary<\/description>/);
+  assert.equal(xml.match(/<description>Summary<\/description>/g)?.length,2);
+});

@@ -80,7 +80,7 @@ export async function productionList(env,request,state,{index},cache){
  const rows=[...articles,...notes];
  const q=(u.searchParams.get('q')||'').trim().slice(0,100).toLocaleLowerCase();
  const matched=rows.filter(x=>(!state.tag||x.tags.includes(state.tag))&&
-   (!q||[x.title,x.summary,x.searchText,x.kind==='blogs'?x.slug:'',...x.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q))))
+   (!q||[x.title,x.subtitle,x.summary,x.searchText,x.kind==='blogs'?x.slug:'',...x.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q))))
    .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.slug.localeCompare(b.slug));
  const visible=matched.slice((requested-1)*20,requested*20);
  const ids=[...new Set(visible.filter(x=>x.kind==='notes').map(x=>x.cardSource.bookmark_id))]
