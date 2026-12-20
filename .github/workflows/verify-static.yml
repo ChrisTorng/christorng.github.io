@@ -4,6 +4,9 @@ on:
     paths:
       - 'app/**'
       - 'data/blog/**'
+      - 'data/legacy-article-snapshot.json'
+      - 'scripts/hydrate-legacy-articles.mjs'
+      - 'scripts/check-frozen-legacy-export.mjs'
       - 'data/projectsData.ts'
       - 'data/projectUpdatedDates.json'
       - 'scripts/refresh-project-dates.mjs'
@@ -42,6 +45,8 @@ jobs:
           EXPORT: '1'
           UNOPTIMIZED: '1'
           BASE_PATH: ''
+      - name: Verify the frozen fallback route inventory
+        run: node scripts/check-frozen-legacy-export.mjs
       - name: Check generated static UI
         run: |
           test -f out/bookmarks/index.html

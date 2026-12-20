@@ -1,6 +1,8 @@
 # ChrisTorng's Learning Blog
 
-Personal website: <https://christorng.idv.tw/>. Built with Next.js, Contentlayer, and the [Tailwind Nextjs Starter Blog](https://github.com/timlrx/tailwind-nextjs-starter-blog).
+Personal website: <https://christorng.idv.tw/>. The current blog runs on Astro and Cloudflare. This repository also builds the historical Next.js fallback for GitHub Pages and Vercel.
+
+**Article authoring lives only in the private [blog-articles](https://github.com/ChrisTorng/blog-articles) repository.** Use its README for public articles, local drafts, preview and release. The Next.js fallback restores a frozen public archive during `npm run build`; it does not publish new articles. If you intentionally run the legacy Next.js dev server, run `npm run legacy:hydrate` once before starting it.
 
 ## Repositories and services
 
@@ -72,7 +74,7 @@ Never run `npm run build`, `next build`, or `npm run analyze` while this workspa
 
 ## Content maintenance
 
-- Articles: `data/blog/`; author pages: `data/authors/`. Save Markdown as UTF-8 with LF line endings.
+- Legacy articles: `data/blog/` is generated and ignored. Do not edit it. Its 81 public files are restored from the immutable post-draft-cleanup Git commit recorded in `data/legacy-article-snapshot.json`. The manifest pins every file's byte size and SHA-256. No private checkout or token is needed. Legacy author fallback input in `data/authors/` is separate from current site pages maintained in the private authoring repository.
 - Categories: `data/tagDefinitions.ts`; keep `../blog-notes/shared/tags.json` in sync.
 - After changing article images, run `npm run build` in `../blog-assets`. Commit its generated `responsive/` files together with this repository's `data/responsive-images.json`.
 - Article RSS is served by `app/feed.xml` and `app/tags/[tag]/feed.xml`. Do not generate conflicting XML files under `public/`.
