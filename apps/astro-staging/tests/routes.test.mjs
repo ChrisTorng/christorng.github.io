@@ -42,12 +42,13 @@ test('article and note categories have human names, never preferences; bookmark 
   assert.match(xml,/<guid isPermaLink="false">untagged<\/guid>/);
 });
 
-test('article RSS content puts its canonical media link directly below an escaped title only for articles',()=>{
+test('article RSS preserves the title and canonical item metadata without a repeated media link',()=>{
   const article={kind:'blogs',slug:'test',title:'1 < 2 & 3',guid:'stable',permalink:false,date:'2026-12-07T00:00:00Z',tags:['ai'],body:'<p>保留文章內容</p>'};
   const note={...article,kind:'notes',slug:'note',body:'<p>原本的隨筆內容</p>'};
   const xml=rss([article,note],origin,'/feed.xml','All');
   const bodies=[...xml.matchAll(/<content:encoded>(.*?)<\/content:encoded>/g)].map(x=>x[1]);
-  assert.ok(bodies[0].startsWith('&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;/h1&gt;&lt;p&gt;&lt;a href=&quot;'+origin+'/blogs/test/&quot;&gt;完整媒體及互動線上網頁&lt;/a&gt;&lt;/p&gt;'));
+  assert.ok(bodies[0].startsWith('&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;/h1&gt;'));
+  assert.doesNotMatch(xml,/完整媒體及互動線上網頁/);
   assert.match(bodies[0],/保留文章內容/);
   assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;');
   assert.match(xml,/<link>[^<]*\/blogs\/test\/<\/link><guid isPermaLink="false">stable<\/guid>/);

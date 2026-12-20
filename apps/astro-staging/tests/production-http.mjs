@@ -83,7 +83,8 @@ try{
  assert.doesNotMatch(await (await get('/notes/')).text(),/class="article-excerpt"/);
  const projects=await get('/projects/');assert.equal(projects.status,200);assert.equal(projects.headers.get('x-robots-tag'),null);assert.match(await projects.text(),/https:\/\/christorng\.idv\.tw\/projects\//);
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);const bookmarkListing=await b.text();assert.match(bookmarkListing,/Live bookmark fixture/);
- assert.match(bookmarkListing,/<p class="bookmark-online-page"><a [^>]*href="[^"]*\/bookmarks\/local-bookmark-fixture\/"[^>]*>完整媒體及互動線上網頁<\/a><\/p>/);
+ assert.doesNotMatch(bookmarkListing,/bookmark-online-page|完整媒體及互動線上網頁/);
+ assert.match(bookmarkListing,/href="(?:https:\/\/christorng\.idv\.tw)?\/bookmarks\/local-bookmark-fixture\/"/);
  assert.match(bookmarkListing,/href="https:\/\/example\.net\/valid"/);
  assert.equal(counts.bookmarks,1);
  const timed=await get('/bookmarks/?from=2026-12-19T08%3A00&to=2026-12-20T08%3A00&recommended=1');
