@@ -70,7 +70,7 @@ export function rss(items, origin, feedPath, label) {
       const visibleTags=ids.length?'<p>'+ids.map(id=>'<a href="'+esc(origin+'/blogs/tags/'+id+'/')+'">#'+esc(topicNames[id])+'</a>').join(' ')+'</p>':'';
       const itemUrl=origin+'/'+i.kind+'/'+i.slug+'/';
       const subtitle=i.kind==='blogs'&&typeof i.subtitle==='string'?i.subtitle.trim():'';
-      const description=[subtitle,i.summary||i.body||''].filter(Boolean).join('\n\n');
+      const description=[subtitle&&esc(subtitle),i.summary||i.body||''].filter(Boolean).join('\n\n');
       const heading=i.kind==='blogs'
         ? '<h1>'+esc(i.title)+'</h1>'+(subtitle?'<p class="article-subtitle">'+esc(subtitle)+'</p>':'')+'<p><a href="'+esc(itemUrl)+'">完整媒體及互動線上網頁</a></p>'
         : '';

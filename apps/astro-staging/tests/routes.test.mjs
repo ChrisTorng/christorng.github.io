@@ -59,6 +59,6 @@ test('article RSS displays only a nonblank subtitle and escapes it for both read
   const xml=rss([article,absent,note],origin,'/feed.xml','All');
   assert.equal(xml.match(/class=&quot;article-subtitle&quot;/g)?.length,1);
   assert.match(xml,/&lt;h1&gt;Test&lt;\/h1&gt;&lt;p class=&quot;article-subtitle&quot;&gt;第二行 &amp;lt;em&amp;gt; &amp;amp; text&lt;\/p&gt;/);
-  assert.match(xml,/<description>第二行 &lt;em&gt; &amp; text\n\nSummary<\/description>/);
+  assert.match(xml,/<description>第二行 &amp;lt;em&amp;gt; &amp;amp; text\n\nSummary<\/description>/);
   assert.equal(xml.match(/<description>Summary<\/description>/g)?.length,2);
 });
