@@ -80,6 +80,47 @@ try {
     await page.close();
   }
   console.log('Notes editor on 390px and 1280px: required fields, no automatic title, HTML error, and draft retry passed without live calls.');
+
+  const authorScript=await readFile(new URL('../public/blog-admin-links.user.js', import.meta.url),'utf8');
+  for(const width of [320,1280]){
+    const page=await browser.newPage({viewport:{width,height:850}});
+    let requests=0;
+    await page.route('**/*',async route=>{
+      requests++;
+      if(route.request().isNavigationRequest()){
+        await route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><main><article data-blog-entry data-kind="notes" data-id="note-1" data-slug="test" data-staged="false">Read-only layout fixture</article></main>'});
+      }else await route.abort();
+    });
+    await page.goto('https://christorng.idv.tw/');
+    assert.equal(await page.locator('[data-blog-admin-section-links]').count(),0);
+    await page.addScriptTag({content:authorScript});
+    await page.evaluate(()=>document.dispatchEvent(new Event('astro:page-load')));
+    assert.equal(await page.locator('[data-blog-admin-menu]').count(),1);
+    const direct=page.locator('[data-blog-admin-section-links] > a');
+    assert.equal(await direct.count(),3);
+    assert.equal(await page.getByRole('link',{name:'編輯隨筆'}).getAttribute('href'),'/notes/editor/?id=note-1');
+    const nav=page.locator('[data-blog-admin-menu-links]');
+    assert.equal(await nav.isVisible(),false);
+    await page.getByText('站務選單',{exact:true}).click();
+    assert.equal(await nav.isVisible(),true);
+    const actual=await page.locator('[data-blog-admin-section-links] a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+    assert.equal(new Set(actual).size,8);
+    assert.deepEqual(actual,[
+      '/notes/editor/','/bookmarks/admin/','/bookmarks/admin/quick/','/bookmarks/admin/hub/',
+      '/bookmarks/admin/repair/','/bookmarks/admin/triage/','/notes/editor/newsletter/','/drafts/'
+    ]);
+    const panel=await nav.boundingBox();
+    assert.ok(panel.x>=0 && panel.x+panel.width<=width && panel.y>=0,'Menu must remain in viewport');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await page.getByRole('button',{name:'隱藏管理'}).click();
+    assert.equal(await nav.isVisible(),false);
+    assert.equal(await page.getByText('站務選單',{exact:true}).isVisible(),false);
+    await page.getByRole('button',{name:'顯示管理'}).click();
+    assert.equal(await nav.isVisible(),false);
+    assert.equal(requests,1,'Installing or opening the menu must not probe permissions or send a request');
+    await page.close();
+  }
+  console.log('Author userscript on 320px and 1280px: all eight Access destinations, no duplicates, visible inside viewport, no probes.');
 } finally {
   await browser.close();
 }

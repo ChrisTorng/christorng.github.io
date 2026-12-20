@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChrisTorng Blog 管理連結
 // @namespace    https://christorng.idv.tw/
-// @version      1.1.1
+// @version      1.1.2
 // @description  不改變公開頁排版的浮動管理連結；登入與權限仍由網站驗證。
 // @match        https://christorng.idv.tw/*
 // @match        https://blog-staging.christorng.idv.tw/*
@@ -22,7 +22,7 @@
             }));
         });
     } catch (_) { /* Diagnostics must never prevent the script from running. */ }
-})({"name":"ChrisTorng Blog 管理連結","version":"1.1.1","namespace":"https://christorng.idv.tw/","bundledIn":null});
+})({"name":"ChrisTorng Blog 管理連結","version":"1.1.2","namespace":"https://christorng.idv.tw/","bundledIn":null});
 // END TM SCRIPT VERSION REGISTRY
 
 (() => {
@@ -37,19 +37,29 @@
   const entrySelector = '[data-blog-entry][data-kind][data-id][data-slug][data-staged]';
   const noteEditor = '/notes/editor/';
   const bookmarkAdmin = '/bookmarks/admin/';
+  const authorLinks = [
+    ['Blog 後台總覽', bookmarkAdmin + 'hub/'],
+    ['書籤管理', bookmarkAdmin],
+    ['快速處理', bookmarkAdmin + 'quick/'],
+    ['摘要修復', bookmarkAdmin + 'repair/'],
+    ['分流', bookmarkAdmin + 'triage/'],
+    ['隨筆編輯', noteEditor],
+    ['文章郵件管理', noteEditor + 'newsletter/'],
+    ['草稿預覽', '/drafts/']
+  ];
   let hidden = false;
   try { hidden = window.localStorage.getItem(storageKey) === '1'; } catch {}
 
   function scope(pathname) {
     const p = pathname.replace(/\/$/, '') || '/';
-    if (/\.(?:xml|json|txt)$/i.test(p)) return [];
+    if (/\.(?:xml|json|txt)$/i.test(p)) return null;
     if (/^\/(?:notes|bookmarks)(?:\/|$)/.test(p)) {
       const [, kind, ...segments] = p.split('/');
-      if (segments.some(segment => /^(?:admin|editor|api)$/i.test(segment))) return [];
+      if (segments.some(segment => /^(?:admin|editor|api)$/i.test(segment))) return null;
       return [kind];
     }
-    return p === '/' || /^\/(?:tags\/[^/]+(?:\/page\/[1-9]\d*)?|page\/[1-9]\d*)$/.test(p)
-      ? ['notes', 'bookmarks'] : [];
+    if (p === '/' || /^\/(?:tags\/[^/]+(?:\/page\/[1-9]\d*)?|page\/[1-9]\d*)$/.test(p)) return ['notes', 'bookmarks'];
+    return /^\/(?:blogs|about|projects)(?:\/|$)/.test(p) ? [] : null;
   }
 
   function anchor(label, path, params, host = '') {
@@ -81,12 +91,18 @@
     sheet.id = 'tm-blog-admin-style';
     sheet.textContent = [
       '[data-blog-admin-section-links]{position:fixed!important;inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) auto!important;z-index:1000;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;max-width:calc(100vw - 16px);margin:0!important;font:12px/1.3 system-ui,sans-serif;pointer-events:none}',
-      '[data-blog-admin-section-links] a,[data-blog-admin-section-links] button,[data-blog-admin-entry-link] a{pointer-events:auto;color:inherit!important;background:Canvas;color:CanvasText!important;border:1px solid currentColor;border-radius:5px;padding:3px 6px;text-decoration:none!important;white-space:nowrap;opacity:.48;font:inherit;cursor:pointer}',
-      '[data-blog-admin-section-links] a:hover,[data-blog-admin-section-links] button:hover,[data-blog-admin-entry-link] a:hover,[data-blog-admin-section-links] :focus-visible,[data-blog-admin-entry-link] :focus-visible{opacity:1}',
+      '[data-blog-admin-section-links] a,[data-blog-admin-section-links] button,[data-blog-admin-menu] summary,[data-blog-admin-entry-link] a{pointer-events:auto;color:inherit!important;background:Canvas;color:CanvasText!important;border:1px solid currentColor;border-radius:5px;padding:3px 6px;text-decoration:none!important;white-space:nowrap;opacity:.48;font:inherit;cursor:pointer}',
+      '[data-blog-admin-section-links] a:hover,[data-blog-admin-section-links] button:hover,[data-blog-admin-menu] summary:hover,[data-blog-admin-entry-link] a:hover,[data-blog-admin-section-links] :focus-visible,[data-blog-admin-entry-link] :focus-visible{opacity:1}',
       '[data-blog-admin-entry-link]{position:absolute!important;inset:auto 0 auto auto;top:0;margin:0!important;z-index:2;display:block;font:12px/1.3 system-ui,sans-serif;pointer-events:none}',
       '[data-blog-admin-position]{position:relative}',
-      'html[data-blog-admin-hidden="true"] [data-blog-admin-entry-link],html[data-blog-admin-hidden="true"] [data-blog-admin-section-links] a{display:none!important}',
+      'html[data-blog-admin-hidden="true"] [data-blog-admin-entry-link],html[data-blog-admin-hidden="true"] [data-blog-admin-section-links] a,html[data-blog-admin-hidden="true"] [data-blog-admin-menu]{display:none!important}',
       '[data-blog-admin-section-links] button{min-height:28px}',
+      '[data-blog-admin-menu]{position:relative;pointer-events:auto}',
+      '[data-blog-admin-menu] summary{display:flex;align-items:center;min-height:20px;list-style:none}',
+      '[data-blog-admin-menu] summary::-webkit-details-marker{display:none}',
+      '[data-blog-admin-menu] nav{position:absolute;right:0;bottom:calc(100% + 6px);display:grid;gap:4px;min-width:9em;max-width:calc(100vw - 20px);max-height:min(55vh,18rem);overflow:auto;padding:5px;background:Canvas;color:CanvasText;border:1px solid currentColor;border-radius:5px}',
+      '[data-blog-admin-menu]:not([open]) nav{display:none}',
+      '[data-blog-admin-menu] nav a{opacity:1;line-height:1.6}',
       '[data-blog-admin-entry-link][data-blog-admin-bottom]{top:auto;bottom:0}',
       '[data-blog-admin-entry-link][data-blog-admin-compact] a{font-size:0}',
       '[data-blog-admin-entry-link][data-blog-admin-compact] a::after{content:"✎";font-size:16px}'
@@ -136,7 +152,7 @@
   function inject() {
     const kinds = scope(window.location.pathname);
     const main = document.querySelector('main[data-blog-admin-area]') || document.querySelector('main');
-    if (!main || !kinds.length) return;
+    if (!main || !kinds) return;
     style();
     if (!main.querySelector('[data-blog-admin-section-links]')) {
       const section = document.createElement('div');
@@ -149,11 +165,26 @@
       if (kinds.includes('bookmarks')) links.push(anchor('書籤管理', bookmarkAdmin, undefined, host),
         anchor('快速處理', bookmarkAdmin + 'quick/', undefined, host));
       links.forEach(link => section.append(link));
+      const direct = new Set(links.map(link => new URL(link.href, origin).pathname));
+      const menu = document.createElement('details');
+      menu.dataset.blogAdminMenu = '';
+      const summary = document.createElement('summary');
+      summary.textContent = '站務選單';
+      const nav = document.createElement('nav');
+      nav.dataset.blogAdminMenuLinks = '';
+      nav.setAttribute('aria-label', '站務選單');
+      for (const [label, path] of authorLinks) {
+        if (!direct.has(path)) nav.append(anchor(label, path, undefined, host));
+      }
+      menu.append(summary);
+      menu.append(nav);
+      section.append(menu);
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.dataset.blogAdminToggle = '';
       toggle.addEventListener('click', () => {
         hidden = !hidden;
+        if (hidden) menu.open = false;
         try { window.localStorage.setItem(storageKey, hidden ? '1' : '0'); } catch {}
         applyHidden();
         if (!hidden) layout();
