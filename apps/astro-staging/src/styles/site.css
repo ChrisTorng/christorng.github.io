@@ -25,7 +25,7 @@ img,video,audio{max-width:100%}img,video{height:auto}img{object-fit:contain}
 .primary-nav a:hover,.primary-nav a[aria-current]{background:var(--tint);color:var(--link)}
 main{min-height:60vh;padding-block:1rem 3rem;min-width:0}
 .page-heading{position:relative;padding:clamp(1.3rem,5vw,3.4rem) 0 1.35rem;border-bottom:1px solid var(--line);margin-bottom:1.35rem}
-.page-title,.note-detail>article>h1,.note-detail>article>div>h1{margin:0;color:var(--accent);font-size:clamp(2rem,5.5vw,3.65rem);font-weight:850;line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+.page-title{margin:0;color:var(--accent);font-size:clamp(2rem,5.5vw,3.65rem);font-weight:850;line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
 .page-subtitle{display:block;margin-top:.4rem;font-size:clamp(1rem,1.8vw,1.2rem);font-weight:600;color:var(--muted)}
 .page-description{margin:.7rem 0 0;color:var(--muted);font-size:clamp(.94rem,2vw,1.1rem)}
 .rss-link{float:right;display:inline-flex;gap:.34rem;align-items:center;margin:0 0 .65rem .95rem;font-size:.83rem;font-weight:720;text-decoration:none;color:var(--link);background:var(--tag);border-radius:999px;padding:.25rem .75rem}
@@ -43,8 +43,7 @@ input,select{display:block;width:100%;padding:.42rem .6rem;min-height:2.55rem;co
 button{cursor:pointer;min-height:2.55rem;padding:.35rem .85rem;color:#fff;background:#2058b4;border:1px solid transparent;border-radius:.45rem;font-weight:680}
 button:hover{background:#164690}
 .story-list{margin:.2rem 0 0;padding:0;list-style:none}
-.story-list>li{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:1rem;padding:1.55rem 0;border-bottom:1px solid var(--line)}
-.story-meta{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.story-list>li{min-width:0;padding:1.15rem 0;border-bottom:1px solid var(--line)}
 .story-kind{border-radius:.4rem;padding:.04rem .42rem;background:var(--subtle);color:var(--muted);font-weight:650;font-size:.76rem}
 .story-list h2{margin:0 0 .35rem;font-weight:800}.story-list h2 a{color:var(--link);text-decoration:none}.story-list h2 a:hover{color:var(--link);text-decoration:underline}
 .story-list p{color:var(--muted);margin:.35rem 0 .62rem}
@@ -83,7 +82,7 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
   .mobile-topics details{min-width:0}.mobile-topics details[open]{flex-basis:100%}
   .mobile-topics summary{width:fit-content;color:var(--muted);font-weight:650;cursor:pointer}
   .mobile-topic-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.3rem;margin-top:.35rem}
-  .story-list>li{grid-template-columns:minmax(0,1fr);gap:.28rem;padding-block:1.08rem}.story-meta{flex-direction:row;align-items:center;gap:.55rem}
+  .story-list>li{padding-block:1.08rem}
   .search-panel{padding:.65rem}.search-fields{gap:.5rem}.search-fields .search-query{flex-basis:100%}.search-fields:has(>label:only-of-type) .search-query{flex-basis:9rem}
   .reading{font-size:1rem}.reading-nav a{max-width:100%}
 }
@@ -93,7 +92,7 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
    rather than creating another summary-only card design. */
 .topics a{justify-content:space-between;gap:.5rem}
 .topics small{font-size:.76em;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
-.legacy-list>li.legacy-item{display:block;padding:0;border-bottom:0}
+.story-list>li.legacy-item{display:block;padding:0;border-bottom:0}
 .legacy-card,.legacy-reading>article{display:block;min-width:0;padding:1.1rem 0;border-bottom:1px solid var(--line)}
 .legacy-card h2,.legacy-reading:not(.note-detail)>article>h1,.legacy-reading:not(.note-detail)>article>div h1{font-size:1.26rem;line-height:1.45;color:var(--ink);margin:.3rem 0 .2rem}
 .legacy-card h2 a,.legacy-reading h1 a{color:var(--link)}
@@ -122,8 +121,6 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
   display:block;width:100%;height:auto;max-height:none!important;border-radius:.35rem
 }
 .legacy-card section table[role="presentation"],.legacy-reading section table[role="presentation"]{display:table}
-.embedded-note>.legacy-card{padding:0;border:0}.embedded-note>.legacy-card>time{display:none}
-.story-list .embedded-note h2{margin:.1rem 0 .6rem}
 .legacy-bookmark-search{container-type:inline-size;padding:.55rem 0 .8rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
 @media (min-width:48rem){
   :is(.legacy-card,.legacy-reading) .grid>[aria-label="開啟原始文章"]{
@@ -254,13 +251,9 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 .external-link-icon{display:inline-block;width:1em;height:1em;margin-inline-start:.15em;vertical-align:-.12em;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4h5v5m0-5-7 7m4-3v7H5V7h7'/%3E%3C/svg%3E")}
 
 
-.story-list>li[data-kind="notes"] .legacy-card>h2{font-size:clamp(1.25rem,2.8vw,1.72rem);line-height:1.3;font-weight:800;color:var(--ink)}
-.story-list>li[data-kind="notes"] .legacy-card>h2 a{color:var(--link)}
-.story-list>li[data-kind="notes"] .legacy-card>h2 a:hover{color:var(--link)}
 .rss-link{max-width:100%}.rss-link svg{flex:none}
 @media(max-width:42rem){.rss-link{float:none;display:flex;width:fit-content;margin:0 0 .45rem auto}}
 
-.note-detail>article>h1 a,.note-detail>article>div>h1 a{color:inherit}
 
 /* Live public detail uses the same content rules as the list, not the legacy shell. */
 .live-detail > section > nav{display:flex;justify-content:space-between;gap:1rem;margin:1rem 0;flex-wrap:wrap}.live-detail > section > div[data-blog-entry]{margin-block:1.2rem}.live-detail .legacy-reading h1 a{color:var(--link)}
@@ -293,16 +286,28 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
   .bookmark-layout .bookmark-origin>p:first-child{margin-top:0}
 }
 
-/* Share a row when both intrinsic widths fit; preserve each direction on wrap. */
-:is(.live-detail>section,.legacy-reading)>.bookmark-adjacent{
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1rem;justify-content:space-between
-}
-:is(.live-detail>section,.legacy-reading)>.bookmark-adjacent>a{
-  flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere
-}
-.bookmark-adjacent>a[rel="next"]{text-align:right;margin-inline-start:auto}
+/* One content hierarchy for article/note/bookmark entries, distinct from section heroes. */
+.entry-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .55rem;margin-block:0 .35rem;color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+:is(.reading,.legacy-card) .entry-meta>time{color:inherit;font-size:inherit;white-space:nowrap}
+.entry-tags{display:inline-flex;align-items:center;flex-wrap:wrap;min-width:0;gap:.26rem .38rem}
+.entry-tags>a{display:inline-flex;align-items:center;min-height:1.55rem;padding:.02rem .46rem;color:var(--link);border-radius:.4rem;background:var(--tag);font-size:.81rem;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+.entry-tags>a:hover{text-decoration:underline}
+:is(.story-list,.legacy-card) h2.entry-list-title{font-size:clamp(1.25rem,2.8vw,1.72rem);line-height:1.3;font-weight:800;margin:.3rem 0 .38rem;overflow-wrap:anywhere}
+:is(.story-list,.legacy-card) h2.entry-list-title a{color:var(--link);text-decoration:none}
+:is(.story-list,.legacy-card) h2.entry-list-title a:hover{text-decoration:underline}
+.reading h1.entry-title{color:var(--link);font-size:clamp(1.65rem,4.2vw,2.45rem);line-height:1.3;font-weight:700;margin:.65rem 0;overflow-wrap:anywhere}
+.reading h1.entry-title a{color:inherit;text-decoration:none}
+.reading h1.entry-title a:hover{text-decoration:underline}
+.reading .entry-subtitle{font-size:clamp(1rem,1.8vw,1.2rem);color:var(--muted);font-weight:600;margin:-.25rem 0 .75rem}
+
+/* Let intrinsic title widths decide when a desktop row will collide. Keep the
+   directional anchor even when its neighbor is missing or on another row. */
+.entry-pager,.live-detail>section>nav.entry-pager{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.15rem;margin-block:1.1rem}
+.entry-pager>a{flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:.9rem;color:var(--link);text-decoration:none}
+.entry-pager>a:hover{text-decoration:underline}
+.entry-pager>a[rel="next"]{margin-inline-start:auto;text-align:right}
 @media(max-width:47.999rem){
-  :is(.live-detail>section,.legacy-reading)>.bookmark-adjacent{display:grid;grid-template-columns:minmax(0,1fr)}
-  .bookmark-adjacent>a[rel="prev"]{justify-self:start}
-  .bookmark-adjacent>a[rel="next"]{justify-self:end}
+  .entry-pager,.live-detail>section>nav.entry-pager{display:grid;grid-template-columns:minmax(0,1fr)}
+  .entry-pager>a[rel="prev"]{justify-self:start}
+  .entry-pager>a[rel="next"]{justify-self:end}
 }

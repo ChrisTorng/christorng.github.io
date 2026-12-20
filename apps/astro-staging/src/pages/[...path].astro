@@ -3,11 +3,14 @@ import { bookmarkFilters, bookmarkWindow, orderBookmarks } from '../lib/bookmark
 import { categoryCountsFor } from '../lib/category-counts.mjs';
 import CategoryNavigation from '../components/CategoryNavigation.astro';
 import DateFilter from '../components/DateFilter.astro';
-import { dateMarkup, formatContentDates } from '../lib/display-date.mjs';
+import { formatContentDates } from '../lib/display-date.mjs';
+import EntryMeta from '../components/EntryMeta.astro';
+import EntryPager from '../components/EntryPager.astro';
+import { entryTopics } from '../lib/entry-presentation.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
-import { bookmarkCard, noteCard, relatedNote, pianoPlayback } from '../lib/public-presentation.mjs';
+import { bookmarkCard, noteCard, relatedNote, pianoPlayback, embeddedBookmarkHeadings } from '../lib/public-presentation.mjs';
 import { esc, headers, infoPages, pageSize, recommendedBookmarkFeedLabel, recommendedBookmarkFeedPath, route, rss } from '../lib/routes.mjs';
 
 const production=import.meta.env.BLOG_RELEASE_TARGET==='production';
@@ -98,7 +101,6 @@ if(bookmarks&&filters.recommended)parameters.set('recommended','1');
 const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
 const clearRecommendation=()=>{const next=new URLSearchParams(parameters);next.delete('recommended');return pageUrl(1).split('?')[0]+(next.size?'?'+next.toString():'');};
 const feed=(section?'/'+section:'')+'/feed.xml';
-const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=liveItem?.title||item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
 const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
@@ -106,7 +108,6 @@ const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
 const archiveRoot=kind?'/'+kind+'/':'/';
 const topicBase=(kind?'/'+kind:'')+'/tags/';
 const topicHref=(t:string)=>topicBase+t+'/'+(parameters.size?'?'+parameters.toString():'');
-const groupNames={blogs:'文章',notes:'隨筆',bookmarks:'書籤'};
 const categoryCounts=!status&&!state.info&&!state.slug
   ? live?.categoryDefs?new Map(live.categoryDefs.map(t=>[t.id,t.count]))
     : production?new Map(topics.map(t=>[t,itemsKind.filter(r=>r.tags.includes(t)).length]))
@@ -125,12 +126,12 @@ const archivedCards=!production&&wantsCards&&!status?await Promise.all(listRows.
 const stagedNotes=edited.filter(r=>r.kind==='notes'&&r.cardSource).map(r=>r.cardSource);
 const stageBookmarks=new Map(edited.filter(r=>r.kind==='bookmarks'&&r.cardSource).map(r=>[r.id,r.cardSource]));
 function visibleCard(r,idx){
-  if(archivedCards[idx]?.html)return archivedCards[idx].html;
+  if(archivedCards[idx]?.html)return home?(archivedCards[idx].homeHtml||archivedCards[idx].html):archivedCards[idx].html;
   const w=r.cardSource;
   if(!w)return '';
   if(r.kind==='notes'){
     const b=stageBookmarks.get(w.bookmark_id);
-    return noteCard(w,Astro.url.origin,r.production?(live?.bookmarkEmbeds?.get(w.bookmark_id)||''):b?bookmarkCard(b,categoryDefs,'',false):'');
+    return noteCard(w,Astro.url.origin,r.production?(live?.bookmarkEmbeds?.get(w.bookmark_id)||''):b?bookmarkCard(b,categoryDefs,'',false):'',home);
   }
   if(r.kind==='bookmarks'&&w.url){
     if(r.production)return bookmarkCard(w,categoryDefs,typeof w.related_notes_html==='string'?w.related_notes_html:'');
@@ -153,18 +154,16 @@ function publicEntryMarker(r){
 }
 ---
 <StageLayout title={pageLabel} pageType={isAbout?"about":undefined} path={status?undefined:item?entryUrl(item):path.replace(/\/?$/,'/')}
-  hideTitle={Boolean(liveItem)||item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
+  hideTitle={Boolean(liveItem)||Boolean(item&&(kind==='notes'||kind==='bookmarks'))||item?.sourceRenderer===true||state.info==='about/public-piano'} feed={!status&&!info?feed:undefined} feedLabel={feedLabel}
   secondaryFeed={!status&&bookmarks&&!state.slug&&!topic?{href:recommendedBookmarkFeedPath,label:recommendedBookmarkFeedLabel}:undefined}
   subtitle={home?'Articles & Notes':state.slug&&kind==='blogs'?row?.subtitle:state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
-    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(liveItem.html),pageLabel)} /></article> :
-    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(item.body,kind==='notes'?row.date:undefined),pageLabel)} />
-      <nav aria-label="上一篇或下一篇" class:list={["reading-nav",bookmarks&&"bookmark-adjacent"]}>
-        {pos>0 && <a rel="prev" href={entryUrl(items[pos-1])}>← {items[pos-1].title}</a>}
-        {pos>=0 && items[pos+1] && <a rel="next" href={entryUrl(items[pos+1])}>{items[pos+1].title} →</a>}
-      </nav>
+    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(liveItem.html):liveItem.html),pageLabel)} /></article> :
+    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(item.body):item.body,kind==='notes'?row.date:undefined),pageLabel)} />
+      <EntryPager prev={pos>0?{href:entryUrl(items[pos-1]),title:items[pos-1].title}:undefined}
+                  next={pos>=0&&items[pos+1]?{href:entryUrl(items[pos+1]),title:items[pos+1].title}:undefined} />
     </article> :
     <section data-render="ssr" class="story-grid">
       <CategoryNavigation all={allCategories} categories={categories} current={topic} />
@@ -193,13 +192,16 @@ function publicEntryMarker(r){
             const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
             const article=i.kind==='blogs';
             const excerpt=article?i.excerpt??i.summary??'':'';
-            return rich&&(kind==='notes'||kind==='bookmarks')
-              ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
-            <div class="story-meta"><Fragment set:html={dateMarkup(i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date)} /><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{article&&i.subtitle&&<p class="article-subtitle">{i.subtitle}</p>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:article?<p class="article-excerpt">{excerpt}{excerpt&&' '}<a href={entryUrl(i)}>繼續閱讀...</a></p>:i.summary&&<p>{i.summary}</p>}
-              {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
-            </div>
-          </li>;})}</ul>
+            return rich
+              ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li>
+              : <li {...publicEntryMarker(i)}>
+                <EntryMeta kind={i.kind} date={i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date}
+                  tags={i.kind==='bookmarks'?[]:i.tags} showKind={home} />
+                <h2 class="entry-list-title"><a href={entryUrl(i)}>{i.title}</a></h2>
+                {article&&i.subtitle&&<p class="article-subtitle">{i.subtitle}</p>}
+                {article?<p class="article-excerpt">{excerpt}{excerpt&&' '}<a href={entryUrl(i)}>繼續閱讀...</a></p>:i.summary&&<p>{i.summary}</p>}
+                {i.kind==='bookmarks'&&i.tags.length>0&&<div class="entry-tags bookmark-tags">{entryTopics(i.kind,i.tags,categoryDefs).map(({href,label})=><a class="tag" href={href}>#{label}</a>)}</div>}
+              </li>;})}</ul>
           {!items.length&&<p>{invalidWindow?'起迄時間無效。請確認格式為 YYYY/M/D HH:mm，且結束時間在開始之後。':'沒有符合條件的內容。'}</p>}
           <nav class="pagination" aria-label="分頁">
             {page>1?<a href={pageUrl(page-1)}>上一頁</a>:<span></span>}

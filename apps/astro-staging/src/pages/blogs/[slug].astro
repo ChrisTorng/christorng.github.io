@@ -1,5 +1,6 @@
 ---
-import { dateMarkup } from '../../lib/display-date.mjs';
+import EntryMeta from '../../components/EntryMeta.astro';
+import EntryPager from '../../components/EntryPager.astro';
 import manifest from '../../../../../data/responsive-images.json';
 import { responsiveArticleHtml } from '../../lib/article-images.mjs';
 import { restoredFragment } from '../../lib/original-links.mjs';
@@ -10,15 +11,15 @@ export function getStaticPaths() {
   return articles.map((article,i)=>({params:{slug:article.slug},props:{article, older:articles[i+1], newer:articles[i-1]}}));
 }
 const { article, older, newer } = Astro.props;
+const href='/blogs/'+article.slug+'/';
+const neighbor=(item)=>item?{title:item.title,href:'/blogs/'+item.slug+'/'}:undefined;
 ---
-<StageLayout title={article.title} subtitle={article.subtitle || undefined} path={'/blogs/'+article.slug+'/'}>
-  <article data-render="static" class="reading">
-    <Fragment set:html={dateMarkup(article.date)} />
-    <p class="tag-row">{article.tags.map(t=><a class="tag" href={'/blogs/tags/'+t+'/'}>#{t}</a>)}</p>
+<StageLayout title={article.title} hideTitle path={href}>
+  <article data-render="static" class="reading article-detail">
+    <EntryMeta kind="blogs" date={article.date} tags={article.tags} />
+    <h1 class="entry-title"><a href={href}>{article.title}</a></h1>
+    {article.subtitle&&<p class="entry-subtitle">{article.subtitle}</p>}
     <Fragment set:html={responsiveArticleHtml(restoredFragment(article.body,article.title),manifest)} />
+    <EntryPager prev={neighbor(newer)} next={neighbor(older)} />
   </article>
-  <nav class="reading-nav" aria-label="其他文章">
-    {newer && <a href={'/blogs/'+newer.slug+'/'}>← {newer.title}</a>}
-    {older && <a href={'/blogs/'+older.slug+'/'}>{older.title} →</a>}
-  </nav>
 </StageLayout>

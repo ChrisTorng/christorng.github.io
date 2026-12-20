@@ -1,10 +1,11 @@
 import {articleRssCompatibility} from './article-compat-outputs.mjs';
 import { restoredEmailLinks } from './original-links.mjs';
+import { entryMetaHtml } from './entry-presentation.mjs';
 export const pageSize = 20;
 export const recommendedBookmarkFeedPath = '/bookmarks/recommended/feed.xml';
 export const recommendedBookmarkFeedLabel = '推薦書籤 RSS';
 export const infoPages = new Map([['about','關於'],['about/public-piano','公共鋼琴彈奏']]);
-import { topicAliases as aliases, articleTopicIds, publicTopicNames, topicNames } from './article-topics.mjs';
+import { topicAliases as aliases, publicTopicNames } from './article-topics.mjs';
 const tagSyntax = /^[a-z0-9-]{1,80}$/;
 export const tagId = value => {
   const result = aliases.get(value) ?? value;
@@ -65,10 +66,6 @@ export function rss(items, origin, feedPath, label, articleImageRegistry) {
     + items.filter(i=>i.kind!=='blogs'||i.draft!==true).map(i=>{
       // RSS clients do not all have the item URL as their HTML base.
       const categories=i.kind==='bookmarks'?i.tags:publicTopicNames(i.tags);
-      const ids=i.kind==='blogs'?articleTopicIds(i.tags):[];
-      // The content body carries readable linked hashtags for clients (e.g. Outlook)
-      // that do not map RSS category metadata into their own Categories column.
-      const visibleTags=ids.length?'<p>'+ids.map(id=>'<a href="'+esc(origin+'/blogs/tags/'+id+'/')+'">#'+esc(topicNames[id])+'</a>').join(' ')+'</p>':'';
       const itemUrl=origin+'/'+i.kind+'/'+i.slug+'/';
       const subtitle=i.kind==='blogs'&&typeof i.subtitle==='string'?i.subtitle.trim():'';
       const summary=i.summary||(i.kind==='blogs'?articleRssCompatibility(String(i.body||''),articleImageRegistry):i.body)||'';
@@ -78,7 +75,8 @@ export function rss(items, origin, feedPath, label, articleImageRegistry) {
         : '';
       const source=String(i.body||i.summary||'');
       const compatible=i.kind==='blogs'?articleRssCompatibility(source,articleImageRegistry):source;
-      const body=esc(restoredEmailLinks(heading+visibleTags+compatible).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const metadata=i.kind==='blogs'?entryMetaHtml({kind:i.kind,date:i.date,tags:i.tags,origin,rss:true}):'';
+      const body=esc(restoredEmailLinks(metadata+heading+compatible).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(itemUrl)+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(description)+'</description><content:encoded>'+body+'</content:encoded>'
       +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
