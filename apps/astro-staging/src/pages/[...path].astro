@@ -95,6 +95,7 @@ if(bookmarks&&filters.from)parameters.set('from',filters.from);
 if(bookmarks&&filters.to)parameters.set('to',filters.to);
 if(bookmarks&&filters.recommended)parameters.set('recommended','1');
 const pageUrl=(n:number)=>'/'+[section,n>1?'page/'+n:null].filter(Boolean).join('/')+(section||n>1?'/':'')+(parameters.size?'?'+parameters.toString():'');
+const clearRecommendation=()=>{const next=new URLSearchParams(parameters);next.delete('recommended');return pageUrl(1).split('?')[0]+(next.size?'?'+next.toString():'');};
 const feed=(section?'/'+section:'')+'/feed.xml';
 const tagHref=(t:string)=> (kind?'/'+kind:'')+'/tags/'+t+'/';
 const itemTitle=liveItem?.title||item?.title;
@@ -112,7 +113,7 @@ const categoryCounts=!status&&!state.info&&!state.slug
   : new Map();
 const categories=topics.map(id=>({id,label:categoryName(id),href:topicHref(id),count:categoryCounts.get(id)||0}))
   .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'zh-Hant')||a.id.localeCompare(b.id));
-const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to?itemTotal:undefined):itemsKind.length;
+const allCount=live?.categoryDefs?(!topic&&!q&&!filters.from&&!filters.to&&!filters.recommended?itemTotal:undefined):itemsKind.length;
 const allCategories={href:archiveRoot+(parameters.size?'?'+parameters.toString():''),label:'所有'+label,count:allCount};
 const listRows=live?.categoryDefs?items:items.slice((page-1)*size,page*size);
 const defaultBookmarkPage=!production&&wantsCards&&bookmarks&&!status&&page===1&&!q&&!topic
@@ -184,6 +185,8 @@ function publicEntryMarker(r){
               </>}
               <button type="submit">搜尋</button>
             </div>
+            {bookmarks&&<small class="bookmark-date-hint">只填日期會包含整天；時間採台灣時間。</small>}
+            {bookmarks&&filters.recommended&&<a class="tag bookmark-filter-chip" href={clearRecommendation()} aria-label="取消僅推薦篩選">僅推薦 ×</a>}
           </form>
           <ul class:list={["story-list",bookmarks&&"legacy-bookmark-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);

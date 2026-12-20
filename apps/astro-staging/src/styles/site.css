@@ -127,6 +127,7 @@ blockquote{border-left:4px solid var(--accent);padding-left:1rem;margin-left:0;c
     float:right;width:min(43%,20rem);margin-inline-start:1rem
   }
 }
+.bookmark-date-hint{color:var(--muted);display:inline-block;margin:.3rem .55rem 0 0}.bookmark-filter-chip{display:inline-block;margin:.3rem 0 0}
 .date-filter{min-width:0;flex:0 0 12rem}
 @media(min-width:48rem){
  .legacy-bookmark-search .search-fields{display:grid;grid-template-columns:minmax(5.25rem,1fr) repeat(2,minmax(10.75rem,12rem)) minmax(5.25rem,auto) auto;gap:.45rem}
