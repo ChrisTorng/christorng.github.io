@@ -9,10 +9,10 @@ const browser=await chromium.launch({executablePath:await bin.executablePath(),a
 const css=await readFile(new URL('../src/styles/site.css',import.meta.url),'utf8');
 const card=(image)=>`<article class="bookmark-layout bookmark-layout-list ${image?'bookmark-layout-with-image':''}">
 <h2 class="bookmark-heading">全寬中文標題</h2><div class="bookmark-origin">開啟原文</div>
-${image?'<div class="bookmark-image"><svg width="320" height="160"></svg></div>':''}
+${image?'<div class="bookmark-image"><img width="320" height="160" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 160%22/%3E"></div>':''}
 <div class="bookmark-summary">摘要</div><div class="bookmark-tags">分類</div></article>`;
 const date=n=>`<div class="date-filter"><label>${n}</label><input value="2026/12/20 08:00"></div>`;
-const markup=`<style>${css}</style><main class="shell"><div class="story-grid"><aside></aside><div class="story-column"><form class="search-panel legacy-bookmark-search"><div class="search-fields"><label class="search-query">搜尋<input></label>${date('起日')}${date('迄日')}<label>排序<select><option>最新</option></select></label><button>搜尋</button></div></form>
+const markup=`<style>${css}</style><main class="shell"><div class="story-grid"><aside></aside><div class="story-column"><form class="search-panel legacy-bookmark-search"><div class="search-fields"><label class="search-query">搜尋<input type="search"></label>${date('起日')}${date('迄日')}<label>排序<select><option>最新</option></select></label><button>搜尋</button></div></form>
 <ul class="legacy-bookmark-list" style="padding:0">${card(true)}${card(false)}</ul></div></div></main>`;
 try{
  for(const width of [320,390,780,1440]){
