@@ -44,6 +44,7 @@ textarea{display:block;width:100%;height:38vh;min-height:210px;resize:vertical;b
  <strong id="count">載入中…</strong>
  <button id="next" type="button">下一篇</button>
  <button id="reload" type="button">重新載入清單</button>
+ <a id="show-all-repairs" href="/bookmarks/admin/repair/" hidden>查看全部待修復</a>
 </div>
 <section id="entry" hidden>
  <fieldset>
@@ -51,6 +52,7 @@ textarea{display:block;width:100%;height:38vh;min-height:210px;resize:vertical;b
   <h2 id="title"></h2>
   <div id="original" class="original"></div>
   <div id="links" class="linkrow"></div>
+  <nav id="manage-item" class="linkrow" aria-label="管理目前書籤"></nav>
   <p id="created" class="small"></p>
   <div class="small">目前摘要</div>
   <div id="old" class="old"></div>
@@ -85,6 +87,18 @@ const lastKey='blog-bookmarks-summary-repair-last-id';
 const draftKey=id=>'blog-bookmarks-summary-repair-draft:'+id;
 let items=[],index=0,working=false,report=null;
 const current=()=>items[index];
+const idPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const selected=new URLSearchParams(location.search).get('id')||'';
+let requestedId=idPattern.test(selected)?selected.toLowerCase():'';
+function manageLinks(container,id){
+ if(!idPattern.test(id))return;
+ for(const [path,label] of [['/bookmarks/admin/','在完整管理編輯這筆'],['/bookmarks/admin/quick/','在快速處理編輯這筆']]){
+  const a=document.createElement('a');
+  a.href=path+'?id='+encodeURIComponent(id);
+  a.textContent=label;
+  container.append(a);
+ }
+}
 const headers=()=>{const token=local&&sessionStorage.getItem('blog-bookmarks-admin-token');return token?{Authorization:'Bearer '+token}:{};};
 async function api(path,method='GET',body){
  const response=await fetch('/bookmarks/api/admin'+path,{
@@ -123,13 +137,15 @@ function render(){
  $('entry').hidden=!item;
  $('count').textContent=items.length?(index+1)+' / '+items.length+' 篇仍待修復':'全部已完成';
  $('previous').disabled=working||index<=0;
- $('next').disabled=working||index>=items.length-1;
+ $('next').disabled=working||index<0||index>=items.length-1;
  if(!item){message('目前沒有需要人工補上原文的摘要。');return;}
  try{localStorage.setItem(lastKey,item.id)}catch{}
  $('title').innerHTML=renderMathTitle(item.title_zh||item.title);
  $('original').innerHTML=renderMathTitle(item.title_original||'（未儲存英文原始標題）');
  $('created').textContent='加入時間：'+new Date(item.created_at).toLocaleString('zh-TW');
  $('links').replaceChildren();
+ $('manage-item').replaceChildren();
+ manageLinks($('manage-item'),item.id);
  link('原始網頁 ↗',item.url);
  if(item.redirect_url&&item.redirect_url!==item.url)link('轉址網址 ↗',item.redirect_url);
  $('old').innerHTML=renderAdminMarkdown(item.summary?.trim()||'（空白）');
@@ -163,24 +179,42 @@ function renderLastRepair(repair){
   const summary=document.createElement('div');
   summary.innerHTML=renderAdminMarkdown(item.summary);
   article.append(summary);
+  const links=document.createElement('nav');
+  links.className='linkrow';
+  links.setAttribute('aria-label','管理已修復書籤');
+  manageLinks(links,item.id);
+  article.append(links);
   container.append(article);
  }
 }
 async function load({keep=true}={}){
- const previous=keep?current()?.id||localStorage.getItem(lastKey):null;
+ let previous=requestedId;
+ if(!previous&&keep)try{previous=current()?.id||localStorage.getItem(lastKey)}catch{}
  setBusy(true);
  try {
   const result=await api('/summary-repair');
   items=result.items||[];
-  index=Math.max(0,items.findIndex(x=>x.id===previous));
-  render();
+  const match=items.findIndex(x=>x.id===previous);
+  if(requestedId&&match<0){
+   // Never show the first unrelated card when following an exact link.
+   index=-1;
+   render();
+   $('count').textContent=items.length+' 篇仍待修復';
+   $('show-all-repairs').hidden=false;
+   message('指定書籤目前不在待修復清單。');
+  }else{
+   requestedId='';
+   index=Math.max(0,match);
+   $('show-all-repairs').hidden=true;
+   render();
+  }
   renderLastRepair(result.last_repair);
  }catch(err){
   message('讀取失敗：'+err.message,true);
   $('repaired-info').textContent='無法載入修復紀錄。';
   $('repaired-items').replaceChildren();
  }
- finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index>=items.length-1;}
+ finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index<0||index>=items.length-1;}
 }
 function completed(result){
  if(!result.saved)throw Error('伺服器未確認儲存成功');
@@ -217,7 +251,7 @@ $('retry').addEventListener('click',async()=>{
    metadata.replaceChildren(source,title,summary);
   }else $('metadata').textContent='未找到足夠可信的原文描述；請開啟原始網站或轉址網頁，複製全文貼入下方。';
  }catch(err){$('metadata').textContent='來源檢查失敗：'+err.message;}
- finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index>=items.length-1;}
+ finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index<0||index>=items.length-1;}
 });
 $('usemeta').addEventListener('click',async()=>{
  const item=current();if(!item||!report?.proposed?.summary)return;
@@ -227,7 +261,7 @@ $('usemeta').addEventListener('click',async()=>{
   const result=await api('/summary-repair','POST',{id:item.id,description:value});
   completed(result);
  }catch(err){message('儲存失敗：'+err.message,true);}
- finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index>=items.length-1;}
+ finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index<0||index>=items.length-1;}
 });
 $('submit').addEventListener('click',async()=>{
  const item=current();if(!item)return;
@@ -240,7 +274,7 @@ $('submit').addEventListener('click',async()=>{
   const result=await api('/summary-repair','POST',{id:item.id,content});
   completed(result);
  }catch(err){message('未完成儲存：'+err.message+'。貼入原文仍保留於此瀏覽器。',true);}
- finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index>=items.length-1;}
+ finally{setBusy(false);$('previous').disabled=index<=0;$('next').disabled=index<0||index>=items.length-1;}
 });
 load();
 </script>
