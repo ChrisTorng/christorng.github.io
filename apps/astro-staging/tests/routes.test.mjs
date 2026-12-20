@@ -65,12 +65,12 @@ test('article RSS displays only a nonblank subtitle and escapes it for both read
 });
 
 test('article RSS and Kit detail use the audited JPEG without rewriting links, transparent PNG or bookmarks',()=>{
-  const jpegPath='/blog-assets/responsive/example/cover-768w.jpg';
-  const jpeg='https://assets.christorng.idv.tw/responsive/example/cover-768w.jpg';
+  const jpegPath='/blog-assets/responsive/example/cover%20photo-768w.jpg';
+  const jpeg='https://assets.christorng.idv.tw/responsive/example/cover%20photo-768w.jpg';
   const original='https://assets.christorng.idv.tw/images/example/cover%20photo.png';
   const transparent='https://assets.christorng.idv.tw/images/example/fine-diagram.png';
   const registry={
-    '/blog-assets/images/example/cover photo.png':{width:1024,height:768,bytes:500000,hasAlpha:false,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}},
+    '/blog-assets/images/example/cover%20photo.png':{width:1024,height:768,bytes:500000,hasAlpha:false,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}},
     '/blog-assets/images/example/fine-diagram.png':{width:1024,height:768,bytes:500000,hasAlpha:true,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}}
   };
   const markup='<a href="'+original+'"><picture><source srcset="https://assets.christorng.idv.tw/responsive/example/cover.avif"><img src="'+original+'" alt="cover image"></picture></a><img src="'+transparent+'" alt="transparent">'+'<img src="https://example.org/external.webp" alt="original external">';
