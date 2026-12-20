@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
+import {restoredFragment} from '../src/lib/original-links.mjs';
 test('public bookmark summary preserves markup, source, alternative, thumbnail and references only for published rows',()=>{
  const id='history-article';
  const row={slug:id,status:3,url:'https://example.org/one',redirect_url:'https://web.archive.org/web/1/https://example.org/one',
@@ -16,4 +17,10 @@ test('public bookmark summary preserves markup, source, alternative, thumbnail a
  assert.deepEqual(Object.keys(output),[id]);
  for(const text of ['<strong>格式</strong>','https://example.org/more','Web Archive','example.org/image.png','精讀原文','Hacker News 留言','/bookmarks/tags/ai/'])assert.ok(output[id].includes(text),text);
  assert.doesNotMatch(output[id],/<script>|後台管理/);
+ const list=restoredFragment(output[id],row.title);
+ const discussion=list.match(/<a\b[^>]*>[\s\S]*?Hacker News 留言[\s\S]*?<\/a>/g)?.at(-1)?.split('<a').at(-1);
+ assert.ok(discussion);
+ assert.match(discussion,/target="_blank" rel="noopener noreferrer"/);
+ assert.match(discussion,/favicon\.ico/);
+ assert.equal((discussion.match(/data-external-link-icon=/g)||[]).length,1);
 });

@@ -5,16 +5,23 @@ vendor="$PWD/src/vendor"
 mkdir -p "$vendor"
 sync_source() {
   local name="$1" sha="$2" dest="$3" tmp
+  shift 3
+  if ! (($#)); then
+    set -- src migrations
+    if [[ "$name" == blog-notes ]]; then set -- "$@" shared; fi
+  fi
   tmp="$(mktemp -d)"
   git -C "$tmp" init -q
   git -C "$tmp" fetch -q --depth 1 "https://github.com/ChrisTorng/$name.git" "$sha"
   test "$(git -C "$tmp" rev-parse FETCH_HEAD)" = "$sha"
-  git -C "$tmp" archive FETCH_HEAD src migrations $(if test "$name" = blog-notes; then echo shared; fi) | tar -x -C "$dest"
+  git -C "$tmp" archive FETCH_HEAD "$@" | tar -x -C "$dest"
   rm -rf "$tmp"
 }
 mkdir -p "$vendor/notes" "$vendor/bookmarks"
 sync_source blog-notes 633793e3427d9275d6b3f4a7c82c1561135b075d "$vendor/notes"
 sync_source blog-bookmarks b6156b8bdfa5347ac59680a54dbeec13358bebbb "$vendor/bookmarks"
+# Use the live bookmark HTML renderer for Astro lists without changing local API/migrations.
+sync_source blog-bookmarks bef0e0177917ff577c0381e765ed7ccdd27a038c "$vendor/bookmarks" src/public-content.js
 # Stage-only copies, not links or edits to the production files.
 mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
 cp -R ../../public/notes/. public/_staging-admin/notes/
