@@ -48,5 +48,5 @@ export function historyLabel(item, truncate = (text, limit) => text.slice(0, lim
     second: '2-digit',
     hour12: false,
   }).format(new Date(date))
-  return `${time}　${item.title || truncate(item.markdown.replace(/\s+/g, ' '), 50)}`
+  return `${time}　${item.title || '（未填標題）'}`
 }
