@@ -191,10 +191,12 @@ function publicEntryMarker(r){
           </form>
           <ul class:list={["story-list",bookmarks&&"legacy-bookmark-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
             const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
+            const article=i.kind==='blogs';
+            const excerpt=article?i.excerpt??i.summary??'':'';
             return rich&&(kind==='notes'||kind==='bookmarks')
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li> : <li {...publicEntryMarker(i)}>
             <div class="story-meta"><Fragment set:html={dateMarkup(i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date)} /><span class="story-kind">{groupNames[i.kind]}</span></div>
-            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:i.summary&&<p>{i.summary}</p>}
+            <div>{!rich&&<h2><a href={entryUrl(i)}>{i.title}</a></h2>}{rich&&i.kind==='notes'?<div class="embedded-note"><Fragment set:html={restoredFragment(rich,i.title)} /></div>:article?<p class="article-excerpt">{excerpt}{excerpt&&' '}<a href={entryUrl(i)}>繼續閱讀...</a></p>:i.summary&&<p>{i.summary}</p>}
               {!rich&&i.tags.length>0&&<div class="tag-row">{i.tags.map(t=><a class="tag" href={tagHref(t)}>#{topicNames[t]||t}</a>)}</div>}
             </div>
           </li>;})}</ul>
