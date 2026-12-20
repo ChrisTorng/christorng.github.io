@@ -33,8 +33,9 @@ const make=(kind)=>async req=>{
  if(kind==='bookmarks'&&p==='/bookmarks/api/embed/'+bookmark.id)return new MockResponse('<div>Embedded live bookmark fixture</div>',{headers:{'Content-Type':'text/html'}});
  if(p.endsWith('sitemap.xml'))return new MockResponse('<urlset/>',{headers:{'Content-Type':'application/xml'}});
  if(p.endsWith('feed.xml')){
-  const entries=visible?[{...row,kind,guid:'fixture-'+kind,date:note.created_at,permalink:false}]:[];
-  return new MockResponse(rss(entries,origin,p,kind),{headers:{'Content-Type':'application/rss+xml'}});
+  const recommended=p==='/bookmarks/recommended/feed.xml';
+  const entries=visible?[{...row,title:kind==='bookmarks'&&!recommended?'★ '+row.title:row.title,kind,guid:'fixture-'+kind,date:note.created_at,permalink:false}]:[];
+  return new MockResponse(rss(entries,origin,p,recommended?'推薦書籤 RSS':kind),{headers:{'Content-Type':'application/rss+xml'}});
  }
  if(kind==='bookmarks'&&p.replace(/\/$/,'')==='/bookmarks/view'&&u.searchParams.get('id')===privateId)
   return new MockResponse(null,{status:302,headers:{Location:privateRedirectOverride||origin+'/bookmarks/api/admin/preview/?id='+privateId}});
@@ -99,6 +100,11 @@ try{
  assert.equal((await get('/_staging-admin/notes/editor/')).status,404);
  const map=await get('/sitemap.xml');assert.equal(map.status,200);assert.match(await map.text(),/articles-sitemap\.xml/);
  assert.equal((await get('/articles-sitemap.xml')).status,200);
+ const allBook=await get('/bookmarks/feed.xml');
+ const recBook=await get('/bookmarks/recommended/feed.xml');
+ assert.equal(allBook.status,200); assert.equal(recBook.status,200);
+ assert.match(await allBook.text(),/<item><title>★ Live bookmark fixture<\/title>/);
+ assert.match(await recBook.text(),/<item><title>Live bookmark fixture<\/title>/);
  const feed=await get('/tags/ai/feed.xml');assert.equal(feed.status,200);assert.match(await feed.text(),/fixture-notes/);
  // The cache is 30 seconds at the edge; demonstrate publish/withdraw at a
  // fresh cache key without waiting or making any external writes.
