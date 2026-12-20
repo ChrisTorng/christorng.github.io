@@ -67,8 +67,25 @@ try {
    assert.ok(after.includes(before.replaceAll('&','&amp;')));
    assert.match((await req(copyPath,200)).raw,new RegExp(nonce));
    // Publishing the copy may add an adjacent navigation link, not rewrite the source.
-   const sourceArticle=page=>page.slice(page.indexOf('<article data-render='),page.indexOf('<nav aria-label="上一篇或下一篇"'));
-   assert.equal(sourceArticle((await req(originalPath,200)).raw),sourceArticle(originalPage));
+   const articleAndNeighbors=page=>{
+     const start=page.indexOf('<article data-render='), finish=page.indexOf('</main>',start);
+     assert.ok(start>=0&&finish>start, originalPath);
+     const body=page.slice(start,finish);
+     const pager=/<nav class="entry-pager" aria-label="上下一篇">([\s\S]*?)<\/nav>/g;
+     const neighbors=[...body.matchAll(pager)].flatMap(nav=>[...nav[1].matchAll(/<a\b[^>]*\brel="(prev|next)"[^>]*\bhref="([^"]+)"/g)]
+       .map(([,direction,href])=>({direction,href})));
+     for(const {href} of neighbors){
+       assert.ok(href.startsWith('/'+kind+'/')&&href.endsWith('/'),href);
+       assert.notEqual(href,originalPath);
+     }
+     return {body:body.replace(pager,''),neighbors};
+   };
+   const beforeCopy=articleAndNeighbors(originalPage);
+   const afterCopy=articleAndNeighbors((await req(originalPath,200)).raw);
+   assert.ok(beforeCopy.neighbors.length>0,originalPath);
+   assert.ok(afterCopy.neighbors.length>0,originalPath);
+   assert.ok(!beforeCopy.neighbors.some(({href})=>href===copyPath));
+   assert.equal(afterCopy.body,beforeCopy.body);
    assert.equal((await req(catalog,200)).raw,original.raw);
  }
  console.log('Snapshot copies: explicit owner action, separate private IDs, no duplicate bookmarks, preview and publish in staging, original canonical and feed GUID untouched.');
