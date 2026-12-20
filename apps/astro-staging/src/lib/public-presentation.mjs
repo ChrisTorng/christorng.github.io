@@ -5,10 +5,10 @@ import { formatContentDates } from './display-date.mjs';
 const cardHead = html => html.replace(/^<article class="[^"]*">/, '<article class="legacy-card">')
   .replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, '<h2$1>$2</h2>');
 export function bookmarkCard(record, categories, related=''){
-  return cardHead(bookmarkArticleHtml(record,categories,related,'',false,{showReading:false,layout:'list'}));
+  return cardHead(bookmarkArticleHtml(record,categories,related,'',false,{showReading:false,layout:'list',entryMeta:true}));
 }
-export function noteCard(record,origin,bookmark=''){
-  return cardHead(noteArticleHtml(record,origin,bookmark));
+export function noteCard(record,origin,bookmark='',showKind=false){
+  return cardHead(noteArticleHtml(record,origin,bookmark,{layout:'list',showKind}));
 }
 export function relatedNote(record,origin){
   return formatContentDates(noteArticleHtml(record,origin,'',{asReference:true}),record.published_at||record.created_at);

@@ -19,11 +19,11 @@ for(const n of published)if(n.bookmark_id){
   const prior=relByBookmark.get(n.bookmark_id)||'';
   relByBookmark.set(n.bookmark_id,prior+relatedNote(n,marker));
 }
-const put=async (kind,slug,html)=>{
+const put=async (kind,slug,html,homeHtml)=>{
   if(!/^[a-z0-9-]{1,150}$/.test(slug))throw Error('Invalid published card key');
   const folder=new URL(kind+'/',dest);
   await mkdir(folder,{recursive:true});
-  await writeFile(new URL(slug+'.json',folder),JSON.stringify({html:relative(html)}));
+  await writeFile(new URL(slug+'.json',folder),JSON.stringify({html:relative(html),...(homeHtml?{homeHtml:relative(homeHtml)}:{})}));
 };
 const firstPage=new Set(orderBookmarks(index.filter(x=>x.kind==='bookmarks'),{sort:'new'}).slice(0,20).map(x=>x.slug));
 const firstPageCards={};
@@ -33,7 +33,8 @@ for(const row of index){
     const note=noteIds.get(row.id);
     if(!note)continue;
     const linked=ids.get(note.bookmark_id);
-    await put('notes',row.slug,noteCard(note,marker,linked?bookmarkCard(linked,tags,'',false):''));
+    const embed=linked?bookmarkCard(linked,tags,'',false):'';
+    await put('notes',row.slug,noteCard(note,marker,embed),noteCard(note,marker,embed,true));
     count++;
   }
   if(row.kind==='bookmarks'){

@@ -1,6 +1,7 @@
 """Verify only the offline, unrouted production HTML template; not a release."""
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 import json
 
 class Links(HTMLParser):
@@ -28,6 +29,11 @@ for p in root.glob('*/index.html'):
     assert metadata.meta.get('og:image')=='https://christorng.idv.tw/static/images/logo.png', p
     assert 'noindex' not in (metadata.meta.get('robots') or ''), p
     assert '測試站沿用原 Kit 表單' not in data, p
+    title=data.index('<h1 class="entry-title"')
+    assert data.count('<h1 class="entry-title"')==1, p
+    assert re.search(r'<div class="entry-meta"><time\b[^>]*>\d{4}/\d{1,2}/\d{1,2}</time>',data[:title]), p
+    assert '<h1 class="page-title"' not in data, p
+    assert '<nav class="entry-pager"' in data or len(list(root.glob('*/index.html')))==1, p
     slugs.add(p.parent.name)
 # Verify every reviewed catalog entry, without assuming articles cannot be retired.
 rows=json.loads(Path('dist/client/catalog/index.json').read_text(encoding='utf-8'))

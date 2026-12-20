@@ -71,12 +71,17 @@ const m=new Miniflare(convertV4MiniflareOptions({
 try{
  const get=(p)=>m.dispatchFetch(origin+p,{redirect:'manual'});
  const root=await get('/');assert.equal(root.status,200);const rendered=await root.text();
+ assert.match(rendered,/entry-list-title[^>]*><a[^>]*>Live note fixture/);
+ assert.match(rendered,/entry-meta[^>]*><time[^>]*>2026\/12\/7<\/time>.*?<span class="entry-tags">.*?\/notes\/tags\/ai\//s);
+ assert.match(rendered,/<span class="story-kind">隨筆<\/span>/);
  assert.match(rendered,/Live note fixture/);assert.match(rendered,/Embedded live bookmark fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
  for(const route of ['/blogs/?q=legacy+summary+fixture','/tags/ai/?q=legacy+summary+fixture','/blogs/?q=副標題+fixture']){
   const listing=await get(route);
   assert.equal(listing.status,200,route);
   const html=await listing.text();
+  assert.match(html,/class="entry-list-title"/,route);
+  assert.match(html,/class="entry-meta"><time[^>]*>\d{4}\/\d{1,2}\/\d{1,2}<\/time><span class="entry-tags">/,route);
   assert.match(html,/<p class="article-subtitle">副標題 fixture &lt;safe&gt; &amp; text<\/p>/,route);
   assert.match(html,/<p class="article-excerpt">渲染後的第一段 接續下一段 <a href="\/blogs\/[a-z0-9-]+\/">繼續閱讀\.\.\.<\/a><\/p>/,route);
  }
@@ -94,7 +99,11 @@ try{
  const malformed=await get('/bookmarks/?from=2026-12-19T99%3A00&to=2026-12-20T08%3A00');
  assert.match(await malformed.text(),/起迄時間無效/); assert.equal(counts.bookmarks,previous);
 
- const notes=await get('/notes/');assert.equal(notes.status,200);assert.match(await notes.text(),/Live note fixture/);
+ const notes=await get('/notes/');assert.equal(notes.status,200);
+ const notesListing=await notes.text();
+ assert.match(notesListing,/entry-list-title[^>]*><a[^>]*>Live note fixture/);
+ assert.match(notesListing,/entry-meta[^>]*><time[^>]*>2026\/12\/7<\/time>.*?<span class="entry-tags">.*?\/notes\/tags\/ai\//s);
+ assert.doesNotMatch(notesListing,/<span class="story-kind">隨筆<\/span>/);
  for(const [kind,row] of [['notes',note],['bookmarks',bookmark]]){
   const page=await get('/'+kind+'/'+row.slug+'/');assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);const html=await page.text();assert.match(html,/site-shell-css/);assert.match(html,/live-detail/);assert.ok(html.includes(row.title));assert.doesNotMatch(html,/id="notes-content"/);
  }

@@ -47,7 +47,8 @@ test('article RSS preserves the title and canonical item metadata without a repe
   const note={...article,kind:'notes',slug:'note',body:'<p>原本的隨筆內容</p>'};
   const xml=rss([article,note],origin,'/feed.xml','All');
   const bodies=[...xml.matchAll(/<content:encoded>(.*?)<\/content:encoded>/g)].map(x=>x[1]);
-  assert.ok(bodies[0].startsWith('&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;/h1&gt;'));
+  assert.match(bodies[0],/^&lt;div class=&quot;entry-meta&quot;&gt;&lt;time[^>]*&gt;2026\/12\/7&lt;\/time&gt;&lt;span class=&quot;entry-tags&quot;&gt;/);
+  assert.match(bodies[0],/&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;\/h1&gt;/);
   assert.doesNotMatch(xml,/完整媒體及互動線上網頁/);
   assert.match(bodies[0],/保留文章內容/);
   assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;');
