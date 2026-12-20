@@ -1,0 +1,411 @@
+{
+  "schema": 1,
+  "commit": "3fb4af19869b25fa77fe51f511aa7de373ea2b23",
+  "articles": [
+    {
+      "path": "2023/20230603--despite-microsofts-first-mover-advantage.mdx",
+      "bytes": 2109,
+      "sha256": "108843d812ac1c4f4b16054a35dec01b0ac55c385410ce98e4723419528aa425"
+    },
+    {
+      "path": "2023/20230603--first-article-about-this-website.mdx",
+      "bytes": 4121,
+      "sha256": "ed0002b69df382b00e9e14ee7c651d8e85352f40d6e03e7fa70ca00fa5ff9044"
+    },
+    {
+      "path": "2023/20230603--zht-despite-microsofts-first-mover-advantage.mdx",
+      "bytes": 1738,
+      "sha256": "dc5249d45124bc894e4ad20666336ea9b19e4bcabb2ceeef6928e8b59f44bf5b"
+    },
+    {
+      "path": "2023/20230604--discussing-openais-open-sourcing.mdx",
+      "bytes": 3750,
+      "sha256": "3c9db111a2a7cd640b1f9218147ab460997f21bbf1d214060e723cfb4b6c34ee"
+    },
+    {
+      "path": "2023/20230604--zht-discussing-openais-open-sourcing.mdx",
+      "bytes": 2832,
+      "sha256": "3e3a83cad9ec5013369bd24ca9c561e09f27377c812c8df1fef5f31d18f94a74"
+    },
+    {
+      "path": "2023/20231027--openai-gpt-3.mdx",
+      "bytes": 3779,
+      "sha256": "ed9912ed6a112ad84ca320c94dbcb26258f009863c95660098eba39787de6de7"
+    },
+    {
+      "path": "2023/20231027--openai-nears-open-sourcing-gpt-3.mdx",
+      "bytes": 4644,
+      "sha256": "2f200d7fca028d89b7ff43a43339bfe2f0922542d1524d7bdf1800eb23c0c42d"
+    },
+    {
+      "path": "2023/20231031--1020-31-ai.mdx",
+      "bytes": 7013,
+      "sha256": "0056b29ce352bdab5e6523d85eb821f0020d1460b08f127b0ba36f6d3688ed1b"
+    },
+    {
+      "path": "2023/20231115--1115-1214-ai.mdx",
+      "bytes": 10886,
+      "sha256": "0a157efcadd1c010f5fbcffcb37ac84d82b6190a3b9f437b0f74a1ba6f026166"
+    },
+    {
+      "path": "2023/20231116--113-1116-ai.mdx",
+      "bytes": 6188,
+      "sha256": "86c058b1687a7dbf66f2f12431940898413d3ee32d6f122237a98d4eb9c183d5"
+    },
+    {
+      "path": "2023/20231122--agi.mdx",
+      "bytes": 2765,
+      "sha256": "10c4063a7c3265fc9217dfa12da0b1b256785cdbd7ad78031c355128c697cf20"
+    },
+    {
+      "path": "2023/20231215--1215-1231-ai.mdx",
+      "bytes": 6589,
+      "sha256": "948a2a625f9951ecddd6349b0a24abaac67bf33fe956bcc7e0a1d657429384a5"
+    },
+    {
+      "path": "2024/20240101--202411-110-ai.mdx",
+      "bytes": 4712,
+      "sha256": "96e7a3bb9395126561649fbc9f2968f3a26bd18a748eb69a31783c0e08552ef6"
+    },
+    {
+      "path": "2024/20240111--202411-120-ai.mdx",
+      "bytes": 1743,
+      "sha256": "c891e2603209b10d04fa58903f878664125338fa2ac555f5b05ae66d9165cad8"
+    },
+    {
+      "path": "2024/20240202--making-personal-pictures.mdx",
+      "bytes": 1315,
+      "sha256": "aa6d4a6bf7d3d99d6227fff3bb91d3a95db21028c5332024edd880efa191e472"
+    },
+    {
+      "path": "2024/20240205--ai-windows-gpu.mdx",
+      "bytes": 3888,
+      "sha256": "a3f08e38fadf072f190b5ee7487b17a7efc8b5e5d1f657dec61d8469b8397f71"
+    },
+    {
+      "path": "2024/20240205--ai-windows.mdx",
+      "bytes": 5780,
+      "sha256": "8577b27bdd19416a4c393405cd0bde924dfbebd65154ec5ee79ccdfe80137ea2"
+    },
+    {
+      "path": "2024/20240216--sora.mdx",
+      "bytes": 4391,
+      "sha256": "c48b0bb17630a311220c362d3e25fe4330da53c6d59f3358a45bcef93860d9c4"
+    },
+    {
+      "path": "2024/20240220--4090.mdx",
+      "bytes": 4166,
+      "sha256": "564712ff0a76b5828846ab87fe5d1678c44a03c2a707615fcdf5ac4b05e8764d"
+    },
+    {
+      "path": "2024/20240306--claude-3-opus.mdx",
+      "bytes": 3693,
+      "sha256": "d5678b30bbdf4d9c5ce5fddc35b9de3566cac72526a1646433c1d2eb5300bdf7"
+    },
+    {
+      "path": "2024/20240323--adept-ai.mdx",
+      "bytes": 2800,
+      "sha256": "e04c25336de85945c1f50e2f0c9b094233b7a23b070610d7603b9708abb6bcce"
+    },
+    {
+      "path": "2024/20240405--dall-e.mdx",
+      "bytes": 2440,
+      "sha256": "866a1c9da598b41cbb1cccb470df96c3187aab181e98fe62487588f1b67f9a6d"
+    },
+    {
+      "path": "2024/20240427--websim.mdx",
+      "bytes": 2638,
+      "sha256": "116277b8b0c93d445da02a31295f8681b1cbf6457a7d9b4e874f0c0c0f261d61"
+    },
+    {
+      "path": "2024/20240502--ai.mdx",
+      "bytes": 7935,
+      "sha256": "2f8f4cc94f392a085a7b555a50d147aa058a4f497e11461316b0c94695d99dfc"
+    },
+    {
+      "path": "2024/20240517--chatgpt.mdx",
+      "bytes": 1995,
+      "sha256": "1337faeaa44d17350c6d5e19dd52469198463afc5b920f2b4839d6a19bacd19d"
+    },
+    {
+      "path": "2024/20240517--gpt-4o-apple.mdx",
+      "bytes": 3183,
+      "sha256": "00db1bdedf857e38a6e34dbbae526530a5ff05ae1ad479f5c444c7879759183f"
+    },
+    {
+      "path": "2024/20240524--e86.mdx",
+      "bytes": 1434,
+      "sha256": "2f8ecf5d6e98f95fe12bb0bc755c6b06ae5b5d1a5c2daa4d564ce14dfbf4d009"
+    },
+    {
+      "path": "2024/20240528--openai.mdx",
+      "bytes": 2600,
+      "sha256": "66e10a9f3220d2a725073946eaa29a7683acb66a6d6552277d49a1ab3f472a0e"
+    },
+    {
+      "path": "2024/20240623--f90.mdx",
+      "bytes": 1996,
+      "sha256": "6c410ddde027faffaed2f51b139ea528bba153a6f82bae40457e2ebd53366f55"
+    },
+    {
+      "path": "2024/20240624--effect-system.mdx",
+      "bytes": 1535,
+      "sha256": "c3b39308b8631375e68b49dac09f870a7e4dbd6f4db1ceac259750b987580a44"
+    },
+    {
+      "path": "2024/20240627--claude-35-sonnet.mdx",
+      "bytes": 3109,
+      "sha256": "724cef5a09621a2bb00ad394f5b48f778548642f759be4239021ba82f87eefa7"
+    },
+    {
+      "path": "2024/20240701--575.mdx",
+      "bytes": 3159,
+      "sha256": "b10b21a8ba07af5be76f9ba6d2bc30013421e84dfb9436ef7a1b322524244aa5"
+    },
+    {
+      "path": "2024/20240703--embedding-ai.mdx",
+      "bytes": 2880,
+      "sha256": "a288dee88d5a40340a951bdb09d76165927556c4d000bda2b167d787cbf6f52e"
+    },
+    {
+      "path": "2024/20240712--claude-artifact.mdx",
+      "bytes": 2671,
+      "sha256": "883db7b47e6f1308123ff0d4e838ff348031e3acd4ec480bc0af8231c76a33ce"
+    },
+    {
+      "path": "2024/20240712--workspaice.mdx",
+      "bytes": 1054,
+      "sha256": "24642c60589a0116988a1b1d066f3836c6503928922ee3a89e33e0f989546e08"
+    },
+    {
+      "path": "2024/20240729--gpt-5-google-gemini-2.mdx",
+      "bytes": 3320,
+      "sha256": "b37aaa0e08841f6cf854e550d669f8cea0f9be970a2cf3d1a0c6036488162fac"
+    },
+    {
+      "path": "2024/20240823--claude.mdx",
+      "bytes": 2546,
+      "sha256": "9d7e1a602f7cf6d90b6b732f66b3a18d5cc6944c46bdd929a4bdeb2671ad7944"
+    },
+    {
+      "path": "2024/20240908--bc3.mdx",
+      "bytes": 3826,
+      "sha256": "eb06e472184b924658a2e799fe540489766075afa7bec3815b0995595be34fd8"
+    },
+    {
+      "path": "2024/20240912--openao-o1-previewmini.mdx",
+      "bytes": 3835,
+      "sha256": "f435c378d3fdb5df0d096ccac90d7a35347f84de772511b24de16f3967e9cc93"
+    },
+    {
+      "path": "2024/20240913--o1.mdx",
+      "bytes": 1172,
+      "sha256": "ee8010d405dd6f47f09ccc545188a1668a08033ae9784e79a408f440c11b0719"
+    },
+    {
+      "path": "2024/20240915--more-openai-o1-details.mdx",
+      "bytes": 3829,
+      "sha256": "f58139cae6ac3332728b5fae5b7c979e040143765ce08b2aa5f0877a5558f0fc"
+    },
+    {
+      "path": "2024/20240916--o1-miniclaude-35-sonnet-compare-o1.mdx",
+      "bytes": 6557,
+      "sha256": "b777e8cf8ddbe9d8d76acca644fd90f0efc141050c86888e90e0b89b40190cae"
+    },
+    {
+      "path": "2024/20240917--more-o1-information.mdx",
+      "bytes": 5095,
+      "sha256": "7c033bd131cf0cffc1a735a46ab52334a2fcf3776daaebc768865a68918aebc8"
+    },
+    {
+      "path": "2024/20240930--4fd.mdx",
+      "bytes": 4112,
+      "sha256": "a335080f5ef74c30c2ca1de7cdef13171c9ef3a028a0f2ff5e6e528f73f82dc7"
+    },
+    {
+      "path": "2024/20241015--chatgpts-understanding-of-me.mdx",
+      "bytes": 3737,
+      "sha256": "94263332465ffb691066037342f5d017d1758df2c43f6db89fe05a81ad734130"
+    },
+    {
+      "path": "2024/20241219--github-copilot.mdx",
+      "bytes": 4040,
+      "sha256": "c02860d6680c19df2e339453f333cf8e081f2b93ada3500a263e7252de5b666b"
+    },
+    {
+      "path": "2025/20250128--2025-deepseek-r1-ai.mdx",
+      "bytes": 3163,
+      "sha256": "c2263e86f1708d1c2b6f817a9232903015bb088f6dcad3ebb7ae577deea6dd67"
+    },
+    {
+      "path": "2025/20250128--a97.mdx",
+      "bytes": 3898,
+      "sha256": "ad8122a7cf18a6f2520edc0915a20198936a6c29e911333f5b74c1d777c602e1"
+    },
+    {
+      "path": "2025/20250129--ai-red-ocean-year-one.mdx",
+      "bytes": 11175,
+      "sha256": "b8bcaf491448438f572559252919b9ac1603096f160f49a57b11b63efefc9473"
+    },
+    {
+      "path": "2025/20250214--openai-strikes-back.mdx",
+      "bytes": 3781,
+      "sha256": "4f5eeca9a4f5ef2a60f22c9faf6fdbe9f7fe8f69b2f78bb13e3c24b5b8706383"
+    },
+    {
+      "path": "2025/20250218--windows-11-upgrade-problem.mdx",
+      "bytes": 5574,
+      "sha256": "bb47317f20c7671d1112d70bfcede2d370179b190b2f3b90d5f44b541f39840d"
+    },
+    {
+      "path": "2025/20250219--washing-machine-to-agile.mdx",
+      "bytes": 2635,
+      "sha256": "2393d695d8d29f8114fe0ddd48d685599c0dc52081110f6666acf855f51b992a"
+    },
+    {
+      "path": "2025/20250222--didnt-claude-already-have-reasoning.mdx",
+      "bytes": 1896,
+      "sha256": "9f00cb09168ecb29570a3004d307828cf9889f5e528a5c78ed1eaf263bd9b934"
+    },
+    {
+      "path": "2025/20250223--breezyvoice-taiwanese-accent-speech.mdx",
+      "bytes": 4742,
+      "sha256": "b8aa687973ae1ef937303b1cca34bcbca6328e0330172d0ed91cf4a8d85bfb38"
+    },
+    {
+      "path": "2025/20250224--grok-3-system-prompt-full-analysis.mdx",
+      "bytes": 20185,
+      "sha256": "258f4623555dcd9277ee2b95c94ee37b14eb835109229cd8f5db493f13866561"
+    },
+    {
+      "path": "2025/20250301--we-should-rebuild-our-self-sufficient.mdx",
+      "bytes": 5602,
+      "sha256": "55a382723a75575e09d827ffacf15de7cfa252b3cb1eae3f43d25843b43821ad"
+    },
+    {
+      "path": "2025/20250302--open-source-models-running-locally-still-pose-unknown-risks.mdx",
+      "bytes": 15957,
+      "sha256": "885819dd2407db28498f6adb6155a4e140ff8d362faf41e39a16a1e6f8820ae4"
+    },
+    {
+      "path": "2025/20250308--full-file-code-edit-fast-apply-in-cursor.mdx",
+      "bytes": 3254,
+      "sha256": "ec79c0a787723cb8ac2888264149e047a4c3d2a1531e97786f09698e7ee16082"
+    },
+    {
+      "path": "2025/20250328--mcp-wins.mdx",
+      "bytes": 2394,
+      "sha256": "db04d8dc12bbbdb1caebb7b914a3869d3cae7032d470f7e72b70536522544561"
+    },
+    {
+      "path": "2025/20250405--github-copilot-advanced-class.mdx",
+      "bytes": 4938,
+      "sha256": "84ea97a52099cf3c428813c46f597693b28bb43f44e95d55e290e04c00e42659"
+    },
+    {
+      "path": "2025/20250406--visual-studio-code-supports-agent-mcp.mdx",
+      "bytes": 17135,
+      "sha256": "c70f0470c94efda193ebb19a022ea4a1789028ff20abf2d584e47287fa421cfc"
+    },
+    {
+      "path": "2025/20250409--advanced-github-copilot-recording.mdx",
+      "bytes": 4766,
+      "sha256": "2706c2eed37d66ec108d3d21cc062c485355e17dc3d406f5a445de6c4ec16730"
+    },
+    {
+      "path": "2025/20250423--the-cold-start-problem-and-mvn.mdx",
+      "bytes": 5546,
+      "sha256": "d3f5c5300e63ed503116b82387d55e4e6e4dd5ba465b325bd29bfb039da5ae07"
+    },
+    {
+      "path": "2025/20250526--github-copilot-model-selection-strategy.mdx",
+      "bytes": 6070,
+      "sha256": "32435019eced95fd841e56f31a55db5b1b1dbcd6445ca8905c03fd959d12d203"
+    },
+    {
+      "path": "2025/20250617--github-copilot-premium-requests-starting.mdx",
+      "bytes": 2547,
+      "sha256": "04662aaa9b1d25a4ea8928e40135a1bcdd69986179496804b993687cf52c671e"
+    },
+    {
+      "path": "2025/20250619--vs-code-github-copilot-update.mdx",
+      "bytes": 1487,
+      "sha256": "7dec8bc5a783a9832f7e5aec164f996abb790250bd52ba589249546e5782de74"
+    },
+    {
+      "path": "2025/20250626--google-ai-studio-mumble-jumble-zht.mdx",
+      "bytes": 3440,
+      "sha256": "98e9edfbaf727fd54d8b4d5b38f698e42e3976e08ccca2b797bb278e5b538043"
+    },
+    {
+      "path": "2025/20250628--copilot-planfirst-chat-mode.mdx",
+      "bytes": 14161,
+      "sha256": "a6344f7cc331f09cb9ea3dbbfc427186bf6b5effea80f689f559dfff1ade9b39"
+    },
+    {
+      "path": "2025/20250716--vscode-monospaced-font.mdx",
+      "bytes": 3365,
+      "sha256": "7a17941cdb7b39c0e798182c9b04c9fec4fb4827af885e11ba7464ab7c53c90e"
+    },
+    {
+      "path": "2025/20250719--claude-code-keyword-ultrathink-analysis.mdx",
+      "bytes": 2469,
+      "sha256": "426a4511af9ff19d66748daa87298132e83c12dc9f6420112e5b4cc0c7cc4732"
+    },
+    {
+      "path": "2025/20250721--20250721-python-learning-experience.mdx",
+      "bytes": 3101,
+      "sha256": "dbc7297e81a6a3a828d022451536fa1b68fa16c2caba04e878ebb790ef087fe9"
+    },
+    {
+      "path": "2025/20251003--rag-is-dead-agent-take-over.mdx",
+      "bytes": 1997,
+      "sha256": "b3a2f592f9fee32105b7a88be00b5af7ea24aa8a828eeb9b885b29968fd94421"
+    },
+    {
+      "path": "2025/20251004--spec-kit-to-bdd-and-agile-manifesto.mdx",
+      "bytes": 5301,
+      "sha256": "95f2fc618b7f44ddcc9ade85c3c159d1f263466d61ac9871007827d8380489a2"
+    },
+    {
+      "path": "2025/20251005--bdd-codex-cloud-tic-tac-toe.mdx",
+      "bytes": 9230,
+      "sha256": "54d485b4cef5d558583b422de5a8af3cf6458d33ae05d204ea500d0cc94cd83f"
+    },
+    {
+      "path": "2026/20260102--opennet-meeting.mdx",
+      "bytes": 13334,
+      "sha256": "e3657c06c61a6a8aaea7b0d2b1ac7736eac1863328cafa9bf4f34de58cc65ef4"
+    },
+    {
+      "path": "2026/20260110--google-legend-the-jeff-dean-facts.mdx",
+      "bytes": 30957,
+      "sha256": "0bb05622a52a8577b6fa50781ad2dd6593c10416843b3c4e5e22aa075402f9c0"
+    },
+    {
+      "path": "2026/20260330--my-piano.mdx",
+      "bytes": 7286,
+      "sha256": "deacd52e7d7b18325d1fc034f7688836ba409c412428282563c1d3032d90e4ce"
+    },
+    {
+      "path": "2026/20260401--the-future-of-ai-addicts.mdx",
+      "bytes": 7273,
+      "sha256": "6a317bfbc7ea177ba3396003276e1f575dfec3a0fc72f60d8c557823ab2fbed3"
+    },
+    {
+      "path": "2026/20260414--security-threat-is-coming.mdx",
+      "bytes": 3742,
+      "sha256": "1455116463f512765f1026403d245f70edd18fa1cc0fec20a75d74d3edf3498c"
+    },
+    {
+      "path": "2026/20260428--github-copilot-plan-big-changes.mdx",
+      "bytes": 8102,
+      "sha256": "e6f16197b05841e2a76b233645b6f63e6f3273c5b0fb5e2ad4d2dc636f90a4a8"
+    },
+    {
+      "path": "2026/20260516--tokenmaxxing.mdx",
+      "bytes": 11299,
+      "sha256": "4b058faa5c5a96b774897ef4029f1ddd64aef5f16e789a3c7fa0f6f4fc33a613"
+    }
+  ]
+}
