@@ -2,8 +2,10 @@ import { bookmarkArticleHtml } from '../vendor/bookmarks/src/public-content.js';
 import { noteArticleHtml } from '../vendor/notes/src/public-content.js';
 import { formatContentDates } from './display-date.mjs';
 
-const cardHead = html => html.replace(/^<article class="[^"]*">/, '<article class="legacy-card">')
-  .replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, '<h2$1>$2</h2>');
+// Only demote the generated bookmark heading. Authored Markdown h1s retain
+// their own semantics, including headings inside notes without an embed.
+export const embeddedBookmarkHeadings=html=>html.replace(/<h1( class="[^"]*\bbookmark-heading\b[^"]*")>([\s\S]*?)<\/h1>/g,'<h2$1>$2</h2>');
+const cardHead=html=>embeddedBookmarkHeadings(html.replace(/^<article class="[^"]*">/, '<article class="legacy-card">'));
 export function bookmarkCard(record, categories, related='',topLevel=true){
   return cardHead(bookmarkArticleHtml(record,categories,related,'',false,{showReading:false,layout:'list',entryMeta:topLevel}));
 }

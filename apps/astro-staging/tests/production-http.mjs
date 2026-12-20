@@ -30,7 +30,7 @@ const make=(kind)=>async req=>{
   if(kind==='bookmarks')bookmarkQuery=Object.fromEntries(u.searchParams);
   return MockResponse.json({items:visible?[row]:[],page:Number(u.searchParams.get('page')||1),total:visible?1:0,pages:1});
  }
- if(kind==='bookmarks'&&p==='/bookmarks/api/embed/'+bookmark.id)return new MockResponse('<div>Embedded live bookmark fixture</div>',{headers:{'Content-Type':'text/html'}});
+ if(kind==='bookmarks'&&p==='/bookmarks/api/embed/'+bookmark.id)return new MockResponse('<article><h1 class="bookmark-heading">Embedded live bookmark fixture</h1></article>',{headers:{'Content-Type':'text/html'}});
  if(p.endsWith('sitemap.xml'))return new MockResponse('<urlset/>',{headers:{'Content-Type':'application/xml'}});
  if(p.endsWith('feed.xml')){
   const recommended=p==='/bookmarks/recommended/feed.xml';
@@ -74,6 +74,8 @@ try{
  assert.match(rendered,/entry-list-title[^>]*><a[^>]*>Live note fixture/);
  assert.match(rendered,/entry-meta[^>]*><time[^>]*>2026\/12\/7<\/time>.*?<span class="entry-tags">.*?\/notes\/tags\/ai\//s);
  assert.match(rendered,/<span class="story-kind">隨筆<\/span>/);
+ assert.equal([...rendered.matchAll(/<h1\b/g)].length,1);
+ assert.match(rendered,/<h2 class="bookmark-heading">Embedded live bookmark fixture<\/h2>/);
  assert.match(rendered,/Live note fixture/);assert.match(rendered,/Embedded live bookmark fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
  for(const route of ['/blogs/?q=legacy+summary+fixture','/tags/ai/?q=legacy+summary+fixture','/blogs/?q=副標題+fixture']){
@@ -104,6 +106,7 @@ try{
  assert.match(notesListing,/entry-list-title[^>]*><a[^>]*>Live note fixture/);
  assert.match(notesListing,/entry-meta[^>]*><time[^>]*>2026\/12\/7<\/time>.*?<span class="entry-tags">.*?\/notes\/tags\/ai\//s);
  assert.doesNotMatch(notesListing,/<span class="story-kind">隨筆<\/span>/);
+ assert.equal([...notesListing.matchAll(/<h1\b/g)].length,1);
  for(const [kind,row] of [['notes',note],['bookmarks',bookmark]]){
   const page=await get('/'+kind+'/'+row.slug+'/');assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);const html=await page.text();assert.match(html,/site-shell-css/);assert.match(html,/live-detail/);assert.ok(html.includes(row.title));assert.doesNotMatch(html,/id="notes-content"/);
  }
