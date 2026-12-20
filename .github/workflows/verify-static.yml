@@ -4,6 +4,9 @@ on:
     paths:
       - 'app/**'
       - 'data/blog/**'
+      - 'data/legacy-article-snapshot.json'
+      - 'scripts/hydrate-legacy-articles.mjs'
+      - 'scripts/check-frozen-legacy-export.mjs'
       - 'data/projectsData.ts'
       - 'data/tagDefinitions.ts'
       - 'contentlayer.config.ts'
@@ -48,6 +51,8 @@ jobs:
           BASE_PATH: ''
       - name: Guard against public draft output
         run: node scripts/check-public-draft-export.mjs
+      - name: Verify the frozen fallback route inventory
+        run: node scripts/check-frozen-legacy-export.mjs
       - name: Check generated static UI
         run: |
           test -f out/bookmarks/index.html
