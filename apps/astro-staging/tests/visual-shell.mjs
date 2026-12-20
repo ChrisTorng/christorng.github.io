@@ -23,7 +23,7 @@ try {
       assert.equal(await page.locator('#site-shell-css').count(),1,route);
       const style=await page.evaluate(()=>{
         const css=s=>getComputedStyle(document.querySelector(s));
-        const h=document.querySelector('.page-title')||document.querySelector('.piano-page h1');
+        const h=document.querySelector('.page-title')||document.querySelector('h1.entry-title')||document.querySelector('.piano-page h1');
         const nav=document.querySelector('.primary-nav');
         const logo=document.querySelector('.site img');
         return {
@@ -37,7 +37,12 @@ try {
       assert.equal(style.header,'flex',route);
       assert.equal(style.nav,'flex',route);
       assert.equal(style.navChildren,5,route);
-      assert.ok(style.title>=28,route+' title not styled');
+      if(route.startsWith('/blogs/')&&route!=='/blogs/'){
+        assert.equal(await page.locator('main h1.entry-title').count(),1,route);
+        assert.equal(await page.locator('main h1.page-title').count(),0,route);
+        const expected=Math.min(39.2,Math.max(26.4,spec.width*.042));
+        assert.ok(Math.abs(style.title-expected)<.05,route+' must use the shared reading title scale');
+      }else assert.ok(style.title>=28,route+' title not styled');
       assert.equal(style.logo,96,route);
       const titleParts=await page.locator('.site-title').evaluate(node=>{
         const [name,subtitle]=[...node.children];
@@ -243,7 +248,7 @@ try {
       }
     }
     await page.locator('.legacy-reading').evaluate(el=>{
-      const nav=(id,prev,next)=>'<nav id="'+id+'" class="bookmark-adjacent">'+(prev?'<a rel="prev">← '+prev+'</a>':'')+'<a rel="next">'+next+' →</a></nav>';
+      const nav=(id,prev,next)=>'<nav id="'+id+'" class="entry-pager bookmark-adjacent">'+(prev?'<a rel="prev">← '+prev+'</a>':'')+'<a rel="next">'+next+' →</a></nav>';
       el.insertAdjacentHTML('beforeend',nav('short-pair','上一篇','下一篇')+nav('long-pair','很長的上一篇書籤標題'.repeat(20),'很長的下一篇書籤標題'.repeat(20))+nav('only-next','', '下一篇'));
     });
     for(const name of ['short-pair','long-pair','only-next']){
