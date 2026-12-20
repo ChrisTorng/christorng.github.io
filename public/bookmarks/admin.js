@@ -76,7 +76,8 @@ function itemHtml(b) {
  const blocked=!b.tags.length||b.savingTags;
  const disabled=blocked?' disabled title="請先選擇至少一個分類並完成儲存"':'';
  const preview='<a class="preview-link" href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">預覽</a>';
- const actions='<div class="actions"><button type="button" data-decision="2">不公開</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+'</div>';
+ const repair='<a href="/bookmarks/admin/repair/?id='+encodeURIComponent(b.id)+'">摘要修復</a>';
+ const actions='<div class="actions"><button type="button" data-decision="2">不公開</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+repair+'</div>';
  return '<article class="item" data-id="'+esc(b.id)+'"><div class="item-header"><div class="item-heading"><a class="title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read="'+esc(b.id)+'">'+renderMathTitle(b.title)+' ↗</a>'+originalTitle+info+source+'</div><span class="status-name">'+label+'</span></div>'+thumb(b.image_url,'admin-thumb')+(b.summary?'<div class="summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div>':'')+picker+actions+'</article>';
 }
 function renderItem(b){
@@ -140,6 +141,8 @@ async function refresh() {
 let summarizedArticleText='';
 function edit(b) {
  $('editId').value=b?.id||'';
+ $('editRepair').hidden=!b?.id;
+ if(b?.id)$('editRepair').href='/bookmarks/admin/repair/?id='+encodeURIComponent(b.id);
  $('editTitle').value=b?.title_zh||b?.title||'';
  $('editOriginalTitle').value=b?.title_original||'';
  $('editRedirectUrl').value=b?.redirect_url||'';
@@ -174,6 +177,7 @@ $('app').innerHTML=`
 <div id="items"></div><nav id="pager" class="pager"></nav>
 <dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">
  <h2 id="editHeading">編輯書籤</h2><input id="editId" type="hidden">
+ <a id="editRepair" href="/bookmarks/admin/repair/" target="_blank" rel="noopener" hidden>摘要修復 ↗</a>
  <label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>
  <label>原文標題（例如英文）<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>
  <label>原始網址<input id="editUrl" type="url" required autocomplete="url"></label>
@@ -200,7 +204,7 @@ document.addEventListener('error',event=>{if(event.target.matches?.('img.admin-t
 if(local){
  $('auth').innerHTML='<input id="token" type="password" autocomplete="off" placeholder="本機管理 Token"><button id="login">登入</button><span class="hint">Token 僅儲存在此分頁</span>';
  $('token').value=sessionStorage.getItem(tokenKey)||'';
- $('login').onclick=()=>{sessionStorage.setItem(tokenKey,$('token').value);refresh();};
+ $('login').onclick=()=>{sessionStorage.setItem(tokenKey,$('token').value);void refresh().finally(openRequestedEditor);};
 }
 const tokenTools=document.createElement('section');
 tokenTools.className='token-tools';
@@ -383,8 +387,9 @@ window.addEventListener('popstate',()=>{
 // Keeping the identifier in the link allows the editor to remain reachable
 // even when the list or category query fails.
 async function openRequestedEditor(){
- const id=new URLSearchParams(location.search).get('edit');
- if(!id||!/^[0-9a-f-]{36}$/i.test(id))return;
+ const params=new URLSearchParams(location.search);
+ const id=params.get('id')||params.get('edit');
+ if(!id||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))return;
  try{
   const item=await request('/'+id);
   if(!item?.id)throw Error('找不到這筆書籤');

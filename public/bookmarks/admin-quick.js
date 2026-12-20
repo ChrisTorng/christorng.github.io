@@ -179,7 +179,7 @@ function card(b,kind,first=false){
   summaryMarkup(b)+
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
-  '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'</div></div>'+
+  '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'<a href="/bookmarks/admin/repair/?id='+encodeURIComponent(b.id)+'">摘要修復</a></div></div>'+
   '<aside class="quick-categories" aria-label="分類">'+categoryButtons+
   '<div class="quick-add-category"><button type="button" data-show-add-category>＋新增分類</button></div></aside></article>';
 }
@@ -533,6 +533,7 @@ function activeRedirectMode(){
 }
 
 let summarizedArticleText='';
+let editingBookmark=null;
 let editHistoryOpen=false;
 let editClosing=false;
 function closeEdit(){
@@ -550,7 +551,9 @@ window.addEventListener('popstate',()=>{
 });
 function edit(b){
  if(state.busy.has(b.id)||editClosing||$('editDialog').open)return;
+ editingBookmark=b;
  $('editId').value=b.id;
+ $('editRepair').href='/bookmarks/admin/repair/?id='+encodeURIComponent(b.id);
  $('editTitle').value=b.title_zh||b.title||'';
  $('editOriginalTitle').value=b.title_original||'';
  $('editUrl').value=b.url||'';
@@ -611,7 +614,7 @@ function deleteBookmark(b){
  });
 }
 $('app').innerHTML=
- '<header class="quick-header"><h1>書籤快速處理</h1><nav><a href="/bookmarks/admin/">完整管理</a> · <a href="/bookmarks/admin/triage/">閱讀預篩</a> · <a href="/bookmarks/" target="_blank" rel="noopener">公開列表 ↗</a></nav></header>'+
+ '<header class="quick-header"><h1>書籤快速處理</h1><nav><a href="/bookmarks/admin/">完整管理</a> · <a href="/bookmarks/admin/triage/">閱讀預篩</a> · <a href="/bookmarks/admin/repair/">摘要修復</a> · <a href="/bookmarks/" target="_blank" rel="noopener">公開列表 ↗</a></nav></header>'+
  '<div class="quick-toolbar"><select id="size" aria-label="顯示數量">'+
  '<option value="3">3＋3＋3</option><option value="6">6＋6＋6</option>'+
  '<option value="10">10＋10＋10</option></select></div>'+
@@ -619,7 +622,7 @@ $('app').innerHTML=
  '<div id="message" role="status" aria-live="polite"></div>'+
  '<main id="items" aria-label="快速處理清單"></main>'+
  '<dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">'+
- '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields">'+
+ '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields"><a id="editRepair" href="/bookmarks/admin/repair/" target="_blank" rel="noopener">摘要修復 ↗</a>'+
  '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>'+
  '<label>原文標題<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>'+
  '<label>原始網址<input id="editUrl" type="url" required></label>'+
@@ -694,7 +697,7 @@ $('editDialog').addEventListener('cancel',event=>{
 $('editForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const id=$('editId').value;
- const b=[...state.recent,...state.deferred,...state.pending].find(x=>x.id===id);
+ const b=editingBookmark?.id===id?editingBookmark:null;
  if(!b||state.busy.has(id))return;
  let generatedSummary;
  try{
@@ -747,7 +750,7 @@ if(local){
  $('login').addEventListener('click',()=>{
   sessionStorage.setItem(tokenKey,$('token').value);
   state.summarySource=recentSummaryOrigins();
-void load();
+  void load().finally(openRequestedEditor);
  });
 }
 $('items').addEventListener('click',event=>{
@@ -786,4 +789,14 @@ $('items').addEventListener('click',event=>{
    .catch(error=>message('已開啟原文，但標記已讀失敗：'+error.message,true));
  }
 });
-void load();
+// The exact record need not be in the current quick-review window.
+async function openRequestedEditor(){
+ const id=new URLSearchParams(location.search).get('id');
+ if(!id||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))return;
+ try{
+  const item=await request('/'+id);
+  if(!item?.id)throw Error('找不到這筆書籤');
+  edit(item);
+ }catch(error){message('指定書籤編輯失敗：'+error.message,true);}
+}
+void load().finally(openRequestedEditor);
