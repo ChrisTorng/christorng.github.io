@@ -300,6 +300,12 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 .reading h1.entry-title a:hover{text-decoration:underline}
 .reading .entry-subtitle{font-size:clamp(1rem,1.8vw,1.2rem);color:var(--muted);font-weight:600;margin:-.25rem 0 .75rem}
 
+.entry-detail-controls{margin-block:.15rem 1.2rem}
+.entry-list-return{display:inline-flex;align-items:center;gap:.35rem;min-height:1.8rem;color:var(--link);font-size:.9rem;text-decoration:none}
+.entry-list-return:hover{text-decoration:underline}
+.entry-list-return svg{flex:none}
+.entry-detail-controls>.entry-pager{margin-block:.3rem 0}
+
 /* Let intrinsic title widths decide when a desktop row will collide. Keep the
    directional anchor even when its neighbor is missing or on another row. */
 .entry-pager,.live-detail>section>nav.entry-pager{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.15rem;margin-block:1.1rem}

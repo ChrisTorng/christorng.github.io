@@ -6,7 +6,8 @@ import DateFilter from '../components/DateFilter.astro';
 import { formatContentDates } from '../lib/display-date.mjs';
 import EntryMeta from '../components/EntryMeta.astro';
 import EntryPager from '../components/EntryPager.astro';
-import { entryTopics } from '../lib/entry-presentation.mjs';
+import EntryDetailNavigation from '../components/EntryDetailNavigation.astro';
+import { sectionNavigation } from '../lib/entry-navigation.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
@@ -103,7 +104,9 @@ const clearRecommendation=()=>{const next=new URLSearchParams(parameters);next.d
 const feed=(section?'/'+section:'')+'/feed.xml';
 const itemTitle=liveItem?.title||item?.title;
 const title=status===403?'測試站未開放這項操作':status?'找不到頁面':state.info?(info?.title||infoPages.get(state.info)):state.tags?'所有分類':itemTitle || (topic?(topicNames[topic]||topic)+' · ':'')+label;
-const pos=item ? items.findIndex(v=>v.slug===item.slug): -1;
+const sameKindChronology=item&&row?select(rows,row.kind,undefined,''):[];
+const neighborChronology=row?.kind==='bookmarks'?orderBookmarks(sameKindChronology,{sort:'new'}):sameKindChronology;
+const navigation=sectionNavigation(neighborChronology,row);
 const home=!kind&&!topic&&!state.tags&&!state.info&&!state.slug&&!status;
 const archiveRoot=kind?'/'+kind+'/':'/';
 const topicBase=(kind?'/'+kind:'')+'/tags/';
@@ -161,9 +164,8 @@ function publicEntryMarker(r){
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
     liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(liveItem.html):liveItem.html),pageLabel)} /></article> :
-    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(item.body):item.body,kind==='notes'?row.date:undefined),pageLabel)} />
-      <EntryPager prev={pos>0?{href:entryUrl(items[pos-1]),title:items[pos-1].title}:undefined}
-                  next={pos>=0&&items[pos+1]?{href:entryUrl(items[pos+1]),title:items[pos+1].title}:undefined} />
+    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}>{kind==='blogs'&&navigation.list&&<EntryDetailNavigation list={navigation.list} prev={navigation.prev} next={navigation.next} />}<Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(item.body):item.body,kind==='notes'?row.date:undefined),pageLabel)} />
+      <EntryPager prev={navigation.prev} next={navigation.next} />
     </article> :
     <section data-render="ssr" class="story-grid">
       <CategoryNavigation all={allCategories} categories={categories} current={topic} />
@@ -195,12 +197,11 @@ function publicEntryMarker(r){
             return rich
               ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li>
               : <li {...publicEntryMarker(i)}>
-                <EntryMeta kind={i.kind} date={i.kind==='bookmarks'?(i.publicDay||i.date).slice(0,10):i.date}
-                  tags={i.kind==='bookmarks'?[]:i.tags} showKind={home} />
+                <EntryMeta kind={i.kind} date={i.kind==='bookmarks'?(i.publicDay||i.date):i.date}
+                  tags={i.tags} categoryDefs={categoryDefs} showKind={home} />
                 <h2 class="entry-list-title"><a href={entryUrl(i)}>{i.title}</a></h2>
                 {article&&i.subtitle&&<p class="article-subtitle">{i.subtitle}</p>}
                 {article?<p class="article-excerpt">{excerpt}{excerpt&&' '}<a href={entryUrl(i)}>繼續閱讀...</a></p>:i.summary&&<p>{i.summary}</p>}
-                {i.kind==='bookmarks'&&i.tags.length>0&&<div class="entry-tags bookmark-tags">{entryTopics(i.kind,i.tags,categoryDefs).map(({href,label})=><a class="tag" href={href}>#{label}</a>)}</div>}
               </li>;})}</ul>
           {!items.length&&<p>{invalidWindow?'起迄時間無效。請確認格式為 YYYY/M/D HH:mm，且結束時間在開始之後。':'沒有符合條件的內容。'}</p>}
           <nav class="pagination" aria-label="分頁">

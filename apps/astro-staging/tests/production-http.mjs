@@ -93,6 +93,8 @@ try{
  assert.doesNotMatch(bookmarkListing,/bookmark-online-page|完整媒體及互動線上網頁/);
  assert.match(bookmarkListing,/href="(?:https:\/\/christorng\.idv\.tw)?\/bookmarks\/local-bookmark-fixture\/"/);
  assert.match(bookmarkListing,/href="https:\/\/example\.net\/valid"/);
+ assert.match(bookmarkListing,/entry-meta[^>]*><time[^>]*>2026\/12\/7<\/time> <span class="entry-tags"><a[^>]*href="\/bookmarks\/tags\/ai\/"[^>]*>#人工智慧<\/a>/);
+ assert.doesNotMatch(bookmarkListing,/<div class="bookmark-tags /);
  assert.equal(counts.bookmarks,1);
  const timed=await get('/bookmarks/?from=2026-12-19T08%3A00&to=2026-12-20T08%3A00&recommended=1');
  assert.equal(timed.status,200); assert.match(await timed.text(),/取消僅推薦篩選/);

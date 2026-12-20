@@ -52,8 +52,28 @@ try {
           const c=getComputedStyle(node.querySelector('a')||node);
           return [c.fontSize,c.fontWeight,c.fontFamily,c.lineHeight,c.color,box.width];
         });
-        if(route===articleDetail)articleHeadingStyle=headingStyle;
-        else {
+        if(route===articleDetail){
+          articleHeadingStyle=headingStyle;
+          const list=page.getByRole('link',{name:'文章列表',exact:true});
+          assert.equal(await list.getAttribute('href'),'/blogs/');
+          const top=page.getByRole('navigation',{name:'頁首上下一篇'});
+          const bottom=page.getByRole('navigation',{name:'上下一篇',exact:true});
+          const hrefs=locator=>locator.locator('a').evaluateAll(nodes=>nodes.map(n=>[n.rel,n.getAttribute('href')]));
+          const topLinks=await hrefs(top);
+          assert.ok(topLinks.length>0 && topLinks.every(([,href])=>href.startsWith('/blogs/')));
+          assert.deepEqual(await hrefs(bottom),topLinks);
+          for(const section of [top,bottom]){
+            const geometry=await section.evaluate(nav=>{
+              const p=nav.querySelector('[rel=prev]')?.getBoundingClientRect(),n=nav.querySelector('[rel=next]')?.getBoundingClientRect();
+              return {p:p&&[p.left,p.right,p.top,p.bottom],n:n&&[n.left,n.right,n.top,n.bottom],edge:nav.getBoundingClientRect().right};
+            });
+            if(geometry.n)assert.ok(Math.abs(geometry.edge-geometry.n[1])<1);
+            if(geometry.p&&geometry.n){
+              if(spec.width<768)assert.ok(geometry.p[3]<=geometry.n[2]);
+              else assert.ok(geometry.p[3]<=geometry.n[2]||geometry.p[1]<geometry.n[0]);
+            }
+          }
+        }else {
           assert.deepEqual(headingStyle,articleHeadingStyle,'Article and note detail titles share typography and reading width');
           assert.ok((await page.locator('main time').allTextContents()).includes('2026/11/27'));
         }
@@ -237,8 +257,8 @@ try {
     await page.route('**/*',r=>r.request().url()===bm.image_url
       ? r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="400"><rect width="512" height="400" fill="#6b7280"/></svg>'})
       : r.abort());
-    const card=bookmarkArticleHtml(bm,categories,'','',false,{layout:'list'}).replace(/<h1(.*?)>([\s\S]*?)<\/h1>/,'<h2$1>$2</h2>');
-    const detail=bookmarkArticleHtml(bm,categories);
+    const card=bookmarkArticleHtml({...bm,status_at:'2026-12-20'},categories,'','',false,{layout:'list',entryMeta:true});
+    const detail=bookmarkArticleHtml({...bm,status_at:'2026-12-20'},categories,'','',false,{entryMeta:true});
     await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>'+bookmarkCss+'</style><main class="shell"><div class="legacy-card">'+card+'</div><div class="legacy-reading">'+detail+'</div></main>');
     const list=page.locator('.bookmark-layout-list');
     assert.equal(await list.getByRole('link',{name:'原文縮減至 8% 精讀摘要'}).getAttribute('href'),'/bookmarks/reading-layout-fixture/#reading-summary');
@@ -248,18 +268,24 @@ try {
     assert.equal(await full.locator('td[bgcolor="#22a06b"]').getAttribute('width'),'8%');
     assert.equal(await full.locator('td[bgcolor="#64748b"]').getAttribute('width'),'92%');
     assert.equal(await list.locator('.bookmark-recommended-star').getAttribute('aria-hidden'),'true');
+    const bookmarkMeta=await page.locator('.entry-meta').evaluateAll(rows=>rows.map(el=>{
+      const time=el.querySelector('time'),tag=el.querySelector('.entry-tags a');
+      const a=time.getBoundingClientRect(),b=tag.getBoundingClientRect();
+      return {date:time.textContent,href:tag.getAttribute('href'),tag:tag.textContent,sameRow:Math.abs(a.top-b.top)<8&&b.left>a.right};
+    }));
+    assert.deepEqual(bookmarkMeta,[0,1].map(()=>({date:'2026/12/20',href:'/bookmarks/tags/ai/',tag:'#人工智慧',sameRow:true})));
+    assert.equal(await page.locator('.bookmark-layout .bookmark-tags').count(),0);
     for(const layout of ['list','detail']){
-      const pos=await page.locator('.bookmark-layout-'+layout).evaluate(el=>Object.fromEntries(['heading','origin','summary','tags','image'].map(name=>{
+      const pos=await page.locator('.bookmark-layout-'+layout).evaluate(el=>Object.fromEntries(['heading','origin','summary','image'].map(name=>{
         const x=el.querySelector('.bookmark-'+name).getBoundingClientRect();
         return [name,{top:x.top,bottom:x.bottom,left:x.left,right:x.right}];
       })));
       if(width>=768){
         assert.ok(Math.abs(pos.image.top-pos.origin.top)<8,JSON.stringify(pos));
         assert.ok(pos.heading.right>=pos.image.right&&pos.heading.bottom<=pos.image.top);
-        assert.ok(pos.image.left>pos.tags.right&&pos.tags.top<pos.image.bottom);
-        assert.ok(pos.tags.top-pos.summary.bottom<12);
+        assert.ok(pos.image.left>pos.summary.right);
       }else {
-        assert.ok(pos.heading.bottom<=pos.origin.top&&pos.origin.bottom<=pos.image.top&&pos.image.bottom<=pos.summary.top&&pos.summary.bottom<=pos.tags.top);
+        assert.ok(pos.heading.bottom<=pos.origin.top&&pos.origin.bottom<=pos.image.top&&pos.image.bottom<=pos.summary.top );
       }
     }
     await page.locator('.legacy-reading').evaluate(el=>{

@@ -49,14 +49,18 @@ function install(url,{endorsed=true,frame=false,entries=[]}={}) {
   window.top=frame?{}:window;
   window.self=window;
   const fail=()=>assert.fail('No off-page requests');
-  runInNewContext(source,{window,document,URLSearchParams,fetch:fail,XMLHttpRequest:fail});
+  runInNewContext(source,{window,document,URL,URLSearchParams,fetch:fail,XMLHttpRequest:fail});
   // Simulate repeated page events: no duplicate links.
   handlers.get('astro:page-load')?.();
   const links=parent=>parent?.children.filter(c=>c.tag==='a').map(c=>{assert.equal(c.target,'ChrisTorngBlogAdmin');assert.equal(c.rel,'opener');return [c.textContent,c.href]})||[];
-  const toggle=main.querySelector('[data-blog-admin-section-links]')?.children.find(c=>c.tag==='button');
+  const bar=main.querySelector('[data-blog-admin-section-links]');
+  const menu=bar?.children.filter(c=>c.tag==='details')||[];
+  assert.ok(menu.length<=1,'No duplicate author menu');
+  const toggle=bar?.children.find(c=>c.tag==='button');
   if(toggle){assert.equal(toggle.textContent,'隱藏管理');toggle.handlers.get('click')();assert.equal(document.documentElement.dataset.blogAdminHidden,'true');assert.equal(toggle.textContent,'顯示管理');toggle.handlers.get('click')();assert.equal(document.documentElement.dataset.blogAdminHidden,'false');}
   return {
-    section:links(main.querySelector('[data-blog-admin-section-links]')),
+    section:links(bar),
+    menu:links(menu[0]?.children.find(c=>c.tag==='nav')),
     cards:cards.map(c=>links(c.querySelector(':scope > [data-blog-admin-entry-link]'))),
   };
 }
@@ -80,14 +84,29 @@ test('strict hosts, no external dependencies or cross-page request APIs',()=>{
 });
 
 const stageSections=allSections.map(([label,path])=>[label,prod+path]);
+const authorLinks=[
+  ['Blog 後台總覽','/bookmarks/admin/hub/'],
+  ['書籤管理','/bookmarks/admin/'],
+  ['快速處理','/bookmarks/admin/quick/'],
+  ['摘要修復','/bookmarks/admin/repair/'],
+  ['分流','/bookmarks/admin/triage/'],
+  ['隨筆編輯','/notes/editor/'],
+  ['文章郵件管理','/notes/editor/newsletter/'],
+  ['草稿預覽','/drafts/'],
+];
+function remaining(direct=[],host='') {
+  return authorLinks.map(([label,path])=>[label,host+path]).filter(([,url])=>!direct.some(([,href])=>href===url));
+}
 
 test('mixed pages: production edits open canonical editors and stage archives link to production',()=>{
   for(const path of ['/','/page/2/','/tags/ai/','/tags/ai/page/2/']){
     const publicResult=install(prod+path,{entries:[note,bookmark]});
     assert.deepEqual(publicResult.section,allSections);
+    assert.deepEqual(publicResult.menu,remaining(allSections));
     assert.deepEqual(publicResult.cards,[[['編輯隨筆','/notes/editor/?id=note-id']],[['編輯書籤','/bookmarks/admin/?edit=bookmark%2Bid%26special']]]);
     const stageResult=install(stage+path,{entries:[note,bookmark]});
     assert.deepEqual(stageResult.section,stageSections);
+    assert.deepEqual(stageResult.menu,remaining(stageSections,prod));
     assert.deepEqual(stageResult.cards,[[['編輯隨筆',prod+'/notes/editor/?id=note-id']],[['編輯書籤','/bookmarks/admin/?edit=bookmark%2Bid%26special']]]);
   }
   assert.deepEqual(install(stage+'/notes/some-note/',{entries:[{...note,staged:'true'}]}).cards,
@@ -98,13 +117,24 @@ test('mixed pages: production edits open canonical editors and stage archives li
 
 test('show only relevant sections or entries, and never changes edit/admin/API and unrelated pages',()=>{
   assert.deepEqual(install(stage+'/notes/tags/ai/',{endorsed:false,entries:[note,bookmark]}),{
-    section:stageSections.slice(0,1),cards:[[['編輯隨筆',prod+'/notes/editor/?id=note-id']],[]]
+    section:stageSections.slice(0,1),menu:remaining(stageSections.slice(0,1),prod),cards:[[['編輯隨筆',prod+'/notes/editor/?id=note-id']],[]]
   });
   assert.deepEqual(install(stage+'/bookmarks/view/?id=one',{entries:[note,bookmark]}),{
-    section:stageSections.slice(1),cards:[[],[['編輯書籤','/bookmarks/admin/?edit=bookmark%2Bid%26special']]]
+    section:stageSections.slice(1),menu:remaining(stageSections.slice(1),prod),cards:[[],[['編輯書籤','/bookmarks/admin/?edit=bookmark%2Bid%26special']]]
   });
-  for(const path of ['/notes/editor/','/notes/api/items','/bookmarks/admin/quick/','/bookmarks/api/feed','/api/status','/notes/feed.xml','/bookmarks/search.json','/drafts/','/staging-copy/','/blogs/','/about/']){
-    assert.deepEqual(install(stage+path,{entries:[note,bookmark]}),{section:[],cards:[[],[]]},path);
+  for(const path of ['/notes/editor/','/notes/api/items','/bookmarks/admin/quick/','/bookmarks/api/feed','/api/status','/notes/feed.xml','/bookmarks/search.json','/drafts/','/staging-copy/','/bookmarks/admin/hub/','/other-project/']){
+    assert.deepEqual(install(stage+path,{entries:[note,bookmark]}),{section:[],menu:[],cards:[[],[]]},path);
   }
   assert.deepEqual(install(stage+'/',{entries:[{...note,id:'bad id'}, {...bookmark,id:''}]}).cards,[[],[]]);
+});
+
+test('ordinary articles and about/project pages receive exactly one complete author menu',()=>{
+  for (const path of ['/blogs/','/blogs/article/','/about/','/projects/']) {
+    for (const origin of [prod,stage]) {
+      const expect=remaining([],origin===stage ? prod : '');
+      const actual=install(origin+path,{entries:[note,bookmark]});
+      assert.deepEqual(actual,{section:[],menu:expect,cards:[[],[]]},origin+path);
+      assert.equal(new Set(actual.menu.map(([,href])=>href)).size,8);
+    }
+  }
 });

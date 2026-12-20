@@ -1,6 +1,8 @@
 ---
 import EntryMeta from '../../components/EntryMeta.astro';
 import EntryPager from '../../components/EntryPager.astro';
+import EntryDetailNavigation from '../../components/EntryDetailNavigation.astro';
+import { sectionNavigation } from '../../lib/entry-navigation.mjs';
 import manifest from '../../../../../data/responsive-images.json';
 import { responsiveArticleHtml } from '../../lib/article-images.mjs';
 import { restoredFragment } from '../../lib/original-links.mjs';
@@ -8,18 +10,19 @@ import StageLayout from '../../layouts/StageLayout.astro';
 import articles from '../../generated/articles.json';
 export const prerender = true;
 export function getStaticPaths() {
-  return articles.map((article,i)=>({params:{slug:article.slug},props:{article, older:articles[i+1], newer:articles[i-1]}}));
+  const ordered=articles.map(article=>({...article,kind:'blogs'}));
+  return ordered.map(article=>({params:{slug:article.slug},props:{article,navigation:sectionNavigation(ordered,article)}}));
 }
-const { article, older, newer } = Astro.props;
+const { article, navigation }=Astro.props;
 const href='/blogs/'+article.slug+'/';
-const neighbor=(item)=>item?{title:item.title,href:'/blogs/'+item.slug+'/'}:undefined;
 ---
 <StageLayout title={article.title} hideTitle path={href}>
   <article data-render="static" class="reading article-detail">
+    <EntryDetailNavigation {...navigation} />
     <EntryMeta kind="blogs" date={article.date} tags={article.tags} />
     <h1 class="entry-title"><a href={href}>{article.title}</a></h1>
     {article.subtitle&&<p class="entry-subtitle">{article.subtitle}</p>}
     <Fragment set:html={responsiveArticleHtml(restoredFragment(article.body,article.title),manifest)} />
-    <EntryPager prev={neighbor(newer)} next={neighbor(older)} />
+    <EntryPager prev={navigation.prev} next={navigation.next} />
   </article>
 </StageLayout>

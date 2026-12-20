@@ -33,7 +33,14 @@ for p in root.glob('*/index.html'):
     assert data.count('<h1 class="entry-title"')==1, p
     assert re.search(r'<div class="entry-meta"><time\b[^>]*>\d{4}/\d{1,2}/\d{1,2}</time>',data[:title]), p
     assert '<h1 class="page-title"' not in data, p
-    assert '<nav class="entry-pager"' in data or len(list(root.glob('*/index.html')))==1, p
+    top = data.index('<a class="entry-list-return" href="/blogs/"')
+    assert top < title and '文章列表' in data[top:title], p
+    navs = re.findall(r'<nav class="entry-pager" aria-label="([^"]+)">(.*?)</nav>', data, flags=re.S)
+    if len(list(root.glob('*/index.html')))>1:
+        assert [label for label, _ in navs]==['頁首上下一篇','上下一篇'], (p, navs)
+        destinations = [re.findall(r'<a rel="(prev|next)" href="(/blogs/[a-z0-9-]+/)"', body) for _,body in navs]
+        assert 0<len(destinations[0])<=2 and destinations[0]==destinations[1], (p, destinations)
+        assert all(href[:-1].rsplit('/',1)[-1]!=p.parent.name for _,href in destinations[0]), p
     slugs.add(p.parent.name)
 # Verify every reviewed catalog entry, without assuming articles cannot be retired.
 rows=json.loads(Path('dist/client/catalog/index.json').read_text(encoding='utf-8'))
