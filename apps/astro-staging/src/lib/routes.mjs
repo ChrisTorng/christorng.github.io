@@ -69,12 +69,14 @@ export function rss(items, origin, feedPath, label) {
       // that do not map RSS category metadata into their own Categories column.
       const visibleTags=ids.length?'<p>'+ids.map(id=>'<a href="'+esc(origin+'/blogs/tags/'+id+'/')+'">#'+esc(topicNames[id])+'</a>').join(' ')+'</p>':'';
       const itemUrl=origin+'/'+i.kind+'/'+i.slug+'/';
+      const subtitle=i.kind==='blogs'&&typeof i.subtitle==='string'?i.subtitle.trim():'';
+      const description=[subtitle,i.summary||i.body||''].filter(Boolean).join('\n\n');
       const heading=i.kind==='blogs'
-        ? '<h1>'+esc(i.title)+'</h1><p><a href="'+esc(itemUrl)+'">完整媒體及互動線上網頁</a></p>'
+        ? '<h1>'+esc(i.title)+'</h1>'+(subtitle?'<p class="article-subtitle">'+esc(subtitle)+'</p>':'')+'<p><a href="'+esc(itemUrl)+'">完整媒體及互動線上網頁</a></p>'
         : '';
       const body=esc(restoredEmailLinks(heading+visibleTags+String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(itemUrl)+'</link><guid isPermaLink="'+!!i.permalink+'">'
-      +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
+      +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(description)+'</description><content:encoded>'+body+'</content:encoded>'
       +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
     }).join('')+'</channel></rss>';
 }
