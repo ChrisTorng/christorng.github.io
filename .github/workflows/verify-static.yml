@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/**'
+      - 'data/blog/**'
       - 'data/projectsData.ts'
       - 'data/tagDefinitions.ts'
       - 'contentlayer.config.ts'
