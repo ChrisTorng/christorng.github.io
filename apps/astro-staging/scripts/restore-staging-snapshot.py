@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 from zipfile import ZipFile
-from snapshot import sanitized
+from snapshot import article_excerpt, sanitized
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 48 * 1024 * 1024
@@ -82,8 +82,10 @@ def assemble(archive, digest, target, candidate=None):
             assets[f'details/blogs/{s}.json'] = encode({'body':r['body']})
             bodies[f'blogs/{s}'] = r['body']
         if seen:
-            assets['index.json'] = encode(list(index.values()))
             assets['feed-bodies.json'] = encode(bodies)
+    for s, article in articles.items():
+        index['blogs',s] = index['blogs',s] | {'excerpt':article_excerpt(article['body'])}
+    assets['index.json'] = encode(list(index.values()))
     catalog = target/'public'/'catalog'
     if catalog.exists():
         raise ValueError('Use a clean catalog directory; never mix snapshots')

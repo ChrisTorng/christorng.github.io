@@ -56,7 +56,14 @@ const m=new Miniflare(convertV4MiniflareOptions({
   ASSETS:async req=>{
    const pathname=new URL(req.url).pathname;
    if(!/^\/catalog\/[a-z0-9/.-]+$/.test(pathname)||pathname.includes('..'))return new MockResponse(null,{status:404});
-   try{return MockResponse.json(JSON.parse(await readFile(path.join(dist,'client',pathname.slice(1)),'utf8')));}
+   try{
+    const json=JSON.parse(await readFile(path.join(dist,'client',pathname.slice(1)),'utf8'));
+    if(pathname==='/catalog/index.json') {
+     const row=json.find(row=>row.kind==='blogs'&&row.tags.includes('ai'));
+     Object.assign(row,{excerpt:'渲染後的第一段 接續下一段',summary:'legacy summary fixture'});
+    }
+    return MockResponse.json(json);
+   }
    catch{return new MockResponse(null,{status:404});}
   },
  }
@@ -66,6 +73,13 @@ try{
  const root=await get('/');assert.equal(root.status,200);const rendered=await root.text();
  assert.match(rendered,/Live note fixture/);assert.match(rendered,/Embedded live bookmark fixture/);assert.doesNotMatch(rendered,/noindex,nofollow,noarchive|blog-staging\.christorng\.idv\.tw/);
  assert.ok(counts.notes===1);assert.ok(counts.bookmarks===0);
+ for(const route of ['/blogs/?q=legacy+summary+fixture','/tags/ai/?q=legacy+summary+fixture']){
+  const listing=await get(route);
+  assert.equal(listing.status,200,route);
+  const html=await listing.text();
+  assert.match(html,/<p class="article-excerpt">渲染後的第一段 接續下一段 <a href="\/blogs\/[a-z0-9-]+\/">繼續閱讀\.\.\.<\/a><\/p>/,route);
+ }
+ assert.doesNotMatch(await (await get('/notes/')).text(),/class="article-excerpt"/);
  const projects=await get('/projects/');assert.equal(projects.status,200);assert.equal(projects.headers.get('x-robots-tag'),null);assert.match(await projects.text(),/https:\/\/christorng\.idv\.tw\/projects\//);
  const b=await get('/bookmarks/tags/ai/?sort=title');assert.equal(b.status,200);assert.match(await b.text(),/Live bookmark fixture/);
  assert.equal(counts.bookmarks,1);
