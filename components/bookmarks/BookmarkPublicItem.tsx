@@ -299,7 +299,7 @@ export default function BookmarkPublicItem({
           ) : (
             <a
               key={name}
-              href={'/bookmarks/?tag=' + encodeURIComponent(id)}
+              href={'/bookmarks/tags/' + encodeURIComponent(id) + '/'}
               className="text-primary-500"
             >
               #{label}

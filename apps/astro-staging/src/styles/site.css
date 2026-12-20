@@ -274,7 +274,7 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
 .bookmark-layout>.bookmark-origin{grid-area:origin}
 .bookmark-layout>.bookmark-summary{grid-area:summary;min-width:0}
 .bookmark-layout>.bookmark-tags{grid-area:tags;min-width:0;margin-block:.2rem .35rem}
-.bookmark-layout>.bookmark-image{grid-area:image;min-width:0;display:block;margin:.4rem 0 .55rem}
+.bookmark-layout>.bookmark-image{grid-area:image;min-width:0;max-width:none;display:block;margin:.4rem 0 .55rem}
 .bookmark-layout>.bookmark-image img{display:block;width:100%;height:auto;max-height:none!important;border-radius:.35rem}
 .bookmark-reading-link{display:inline;color:var(--link);text-decoration:underline;text-underline-offset:.15em}
 .bookmark-recommended-star{line-height:1}
