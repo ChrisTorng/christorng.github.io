@@ -129,6 +129,17 @@ try{
  }
  privateRedirectOverride=null;
  assert.equal((await get('/bookmarks/api/admin/preview/?id='+privateId)).status,302);
+ const shell=await get('/bookmarks/bookmark-preview-shell-v1/?id='+privateId);
+ assert.equal(shell.status,200);
+ assert.match(shell.headers.get('cache-control'),/no-store/);
+ assert.match(shell.headers.get('x-robots-tag'),/noindex/);
+ assert.equal(shell.headers.get('referrer-policy'),'no-referrer');
+ const shellHtml=await shell.text();
+ assert.match(shellHtml,/id="site-shell-css"/);
+ assert.match(shellHtml,/<a href="\/bookmarks\/" aria-current="location">書籤<\/a>/);
+ assert.match(shellHtml,/<article[^>]+id="notes-content"[^>]+data-bookmark-preview-shell="v1"[^>]+class="reading legacy-reading live-detail"[^>]*>\s*<\/article>/);
+ assert.doesNotMatch(shellHtml,/rel="canonical"|giscus\.app|訂閱網站更新|Live bookmark fixture|00000000-0000-4000-8000-000000000001/);
+
  for(const p of ['/notes/editor/','/bookmarks/admin/quick/','/draft/','/drafts/private-slug/'])
   assert.equal((await get(p)).status,302,p);
  assert.equal((await get('/_staging-admin/notes/editor/')).status,404);

@@ -1,0 +1,8 @@
+---
+const { kind, previewShell = false } = Astro.props;
+---
+<article data-render="ssr" id={previewShell?'notes-content':undefined}
+  data-bookmark-preview-shell={previewShell?'v1':undefined}
+  class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}>
+  <slot />
+</article>

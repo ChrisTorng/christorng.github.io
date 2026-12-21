@@ -8,6 +8,7 @@ import EntryMeta from '../components/EntryMeta.astro';
 import EntryPager from '../components/EntryPager.astro';
 import EntryDetailNavigation from '../components/EntryDetailNavigation.astro';
 import { sectionNavigation } from '../lib/entry-navigation.mjs';
+import LiveDetailFrame from '../components/LiveDetailFrame.astro';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
@@ -163,7 +164,7 @@ function publicEntryMarker(r){
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
     info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
-    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(liveItem.html):liveItem.html),pageLabel)} /></article> :
+    liveItem ? <LiveDetailFrame kind={kind}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(liveItem.html):liveItem.html),pageLabel)} /></LiveDetailFrame> :
     item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}>{kind==='blogs'&&navigation.list&&<EntryDetailNavigation list={navigation.list} prev={navigation.prev} next={navigation.next} />}<Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(item.body):item.body,kind==='notes'?row.date:undefined),pageLabel)} />
       <EntryPager prev={navigation.prev} next={navigation.next} />
     </article> :

@@ -1,0 +1,14 @@
+---
+import StageLayout from '../../layouts/StageLayout.astro';
+import LiveDetailFrame from '../../components/LiveDetailFrame.astro';
+// Presentation only: no query, record reads, viewer credentials, or public integrations.
+// Bookmarks applies the private fragment only after validating its existing Access gate.
+if (import.meta.env.BLOG_RELEASE_TARGET !== 'production')
+  return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+Astro.response.headers.set('Cache-Control','no-store');
+Astro.response.headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
+Astro.response.headers.set('Referrer-Policy','no-referrer');
+---
+<StageLayout title="書籤預覽版型" activeSection="bookmarks" hideTitle>
+  <LiveDetailFrame kind="bookmarks" previewShell />
+</StageLayout>

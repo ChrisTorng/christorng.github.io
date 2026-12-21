@@ -12,7 +12,7 @@ export async function productionDispatch(request,env,catalog,next,{setData=()=>{
  if(owned)return owned;
  if(request.method!=='HEAD'&&request.method!=='GET')return error(405);
  const url=new URL(request.url);
- if(/^\/projects\/?$/.test(url.pathname))return next();
+ if(/^\/projects\/?$/.test(url.pathname)||url.pathname==='/bookmarks/bookmark-preview-shell-v1/')return next();
  if(url.pathname==='/sitemap.xml'){
   const names=['articles','notes','bookmarks'];
   const xml='<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+names

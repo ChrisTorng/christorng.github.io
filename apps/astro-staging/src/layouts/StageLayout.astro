@@ -4,10 +4,10 @@ import OriginalFooter from '../components/OriginalFooter.astro';
 import stylesheet from '../styles/site.css?raw';
 import logo from '../styles/brand-logo.mjs';
 import { releaseTarget, siteMetadata } from '../lib/release-target.mjs';
-const { title, path, feed, feedLabel = title+' RSS', secondaryFeed, hideTitle = false, subtitle, description, pageType } = Astro.props;
+const { title, path, feed, feedLabel = title+' RSS', secondaryFeed, hideTitle = false, subtitle, description, pageType, activeSection } = Astro.props;
 const target=releaseTarget(import.meta.env.BLOG_RELEASE_TARGET);
 const {canonical:src,socialImage,robots}=siteMetadata(target,path);
-const current=path?.split('/')[1];
+const current=activeSection ?? path?.split('/')[1];
 const feeds=[...(feed?[{href:feed,label:feedLabel}]:[]),...(secondaryFeed?[secondaryFeed]:[])];
 const nav=[
   ['blogs','文章'],['notes','隨筆'],['bookmarks','書籤'],['projects','專案'],['about','關於我'],
