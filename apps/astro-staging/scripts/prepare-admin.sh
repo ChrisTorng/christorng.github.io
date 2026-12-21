@@ -21,7 +21,7 @@ mkdir -p "$vendor/notes" "$vendor/bookmarks"
 sync_source blog-notes 633793e3427d9275d6b3f4a7c82c1561135b075d "$vendor/notes"
 sync_source blog-bookmarks b6156b8bdfa5347ac59680a54dbeec13358bebbb "$vendor/bookmarks"
 # Use the live bookmark HTML renderer for Astro lists without changing local API/migrations.
-sync_source blog-bookmarks bef0e0177917ff577c0381e765ed7ccdd27a038c "$vendor/bookmarks" src/public-content.js
+sync_source blog-bookmarks 9363dedbcd23530a774c5be08017ad7700d927e9 "$vendor/bookmarks" src/public-content.js
 # Stage-only copies, not links or edits to the production files.
 mkdir -p public/_staging-admin/{notes,bookmarks,shared/math-v1}
 cp -R ../../public/notes/. public/_staging-admin/notes/
