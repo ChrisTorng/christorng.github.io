@@ -1,91 +1,26 @@
-# ChrisTorng's Learning Blog
+# ChrisTorng 學習天地
 
-Personal website: <https://christorng.idv.tw/>. The current blog runs on Astro and Cloudflare. This repository also builds the historical Next.js fallback for GitHub Pages and Vercel.
+[正式網站](https://christorng.idv.tw/)：文章、隨筆、書籤、專案與個人學習心得。正式網站採 Astro／Cloudflare；此 repo 維護網站的框架與功能，不是文章來源。
 
-**Article authoring lives only in the private [blog-articles](https://github.com/ChrisTorng/blog-articles) repository.** Use its README for public articles, local drafts, preview and release. The Next.js fallback restores a frozen public archive during `npm run build`; it does not publish new articles. If you intentionally run the legacy Next.js dev server, run `npm run legacy:hydrate` once before starting it.
+## 內容維護
 
-## Repositories and services
+| Repo | 用途 |
+| --- | --- |
+| [blog-articles](https://github.com/ChrisTorng/blog-articles)（私人） | MDX 正式文章、草稿、關於我／專案等頁面；從 `main` 自動發布。 |
+| [blog-assets](https://github.com/ChrisTorng/blog-assets) | 圖片與最佳化資產。 |
+| [blog-media](https://github.com/ChrisTorng/blog-media) | 音訊、影片。 |
+| [blog-notes](https://github.com/ChrisTorng/blog-notes) | 隨筆 Worker、D1、編輯器 API 與 RSS。 |
+| [blog-bookmarks](https://github.com/ChrisTorng/blog-bookmarks) | 書籤 Worker、D1、管理 API、RSS 及每日郵件。 |
 
-Keep these repositories in the same parent directory:
+文章使用私有作者 repo 的 `Preview.cmd` 預覽；正式資料位於 `articles/`，未發表草稿放 `private-drafts/`，不會發布。同步 main 後由自動流程建置、驗證與發布。隨筆／書籤由後台直接發布，Kit 依發布流程與訂閱分類寄送。
 
-| Repository             | Purpose                                                         | Local port | Production                                                |
-| ---------------------- | --------------------------------------------------------------- | ---------- | --------------------------------------------------------- |
-| `christorng.github.io` | Articles, navigation, shared page shell, article RSS and search | 3000       | `https://christorng.idv.tw`                               |
-| `blog-media`           | Audio and video files                                           | 3001       | `https://media.christorng.idv.tw`                         |
-| `blog-assets`          | Article images and generated responsive variants                | 3002       | `https://assets.christorng.idv.tw`                        |
-| `blog-notes`           | Markdown notes, editor, feeds, and its own D1 database          | 8787       | Main domain `/notes/*`, served by a Cloudflare Worker     |
-| `blog-bookmarks`       | Bookmark collection, publishing, feeds, and its own D1 database | 8788       | Main domain `/bookmarks/*`, served by a Cloudflare Worker |
+## 開發與部署
 
-The main site proxies `/notes/*` and `/bookmarks/*` to their local Workers. Both Workers use `/notes-shell/` from the main site for public pages. Notes also reads `/articles-index.json` to combine articles and notes in the homepage and categories. A note can reference a bookmark; each service keeps its own database.
+正式 Astro 的程式位於 `apps/astro-staging/`，使用專案鎖定的套件與正式發布 workflow；勿將私有草稿、憑證或資料庫內容加入公開 repo。純 Worker 資料修改與網站介面修改分開部署。
 
-Article content uses `/blog-media/*` and `/blog-assets/*` paths. Components resolve them to the local servers during development and their production domains after deployment. The main site's logo and avatar stay in `public/static/images`.
+此 repo 仍保留凍結公開文章快照的 Next.js 備援站（GitHub Pages／Vercel），並非正式文章發布入口。若要單獨執行備援開發環境，先執行 `npm run legacy:hydrate`，再依既有 Windows 啟動流程 `npm run start:all`；此流程啟動 Blog、media、assets、notes、bookmarks 五個本機服務。不得在 Next.js 正在執行時清除其建置快取。
 
-## Run locally
+## 授權
 
-Requires **Node.js 22+**, **PowerShell**, and **Windows Terminal** (`wt.exe`). From this repository:
-
-```powershell
-npm run start:all
-```
-
-This opens a new Windows Terminal window with **five named tabs**, one per service. Each tab shows its own output and stays open after an error. The launcher installs missing dependencies, creates missing Worker `.dev.vars` files with random local tokens, and applies local D1 migrations before starting the Workers. Existing `.dev.vars` files and local data are preserved. It does not run production builds or install the Notes integration.
-
-Wait for the Blog tab to report `Ready`, and for both Workers to report their listening URLs, then open:
-
-| URL                                      | Page                         |
-| ---------------------------------------- | ---------------------------- |
-| <http://localhost:3000/>                 | Homepage: articles and notes |
-| <http://localhost:3000/notes/>           | Notes                        |
-| <http://localhost:3000/notes/editor/>    | Notes editor                 |
-| <http://localhost:3000/draft/>           | Article and note drafts      |
-| <http://localhost:3000/bookmarks/>       | Published bookmarks          |
-| <http://localhost:3000/bookmarks/admin/> | Bookmark manager             |
-
-For local sign-in, use `LOCAL_ADMIN_TOKEN` from the corresponding Worker's `.dev.vars`. Notes and Bookmarks have separate tokens. Local D1 data is stored in each Worker's `.wrangler/state/`; it is separate from production data.
-
-Press **Ctrl+C in each service tab** to stop it. Closing the launcher terminal alone does not stop the service tabs. A second launch refuses occupied ports instead of starting duplicate servers.
-
-Check paths, prerequisites, and ports without starting anything:
-
-```powershell
-npm run start:check
-```
-
-To run services manually, use a separate terminal for each row:
-
-| Directory              | Commands                                 |
-| ---------------------- | ---------------------------------------- |
-| `christorng.github.io` | `npm run start`                          |
-| `../blog-media`        | `npm start`                              |
-| `../blog-assets`       | `npm start`                              |
-| `../blog-notes`        | `npm run db:migrate`, then `npm run dev` |
-| `../blog-bookmarks`    | `npm run db:migrate`, then `npm run dev` |
-
-The launcher handles first-run setup; manual startup assumes dependencies and Worker `.dev.vars` files already exist.
-
-## Troubleshooting
-
-- **Port already in use:** stop the old service in its terminal before running `start:all` again.
-- **Main site returns 500 with missing `.next` manifests/pages:** stop all Next.js servers, then run `npm run start:all -- -ResetNextCache`. This removes only the main site's `.next` cache before starting the services. It leaves Contentlayer and local databases intact.
-- **Notes or Bookmarks returns 503:** check that the Blog tab is ready; their public pages need the main site's shell.
-- **Worker API returns 500 after an update:** check its tab for migration errors. Startup applies local migrations automatically.
-
-Never run `npm run build`, `next build`, or `npm run analyze` while this workspace's development server is running. They share `.next` and `.contentlayer`. Do not clear those directories while the server is running.
-
-## Content maintenance
-
-- Legacy articles: `data/blog/` is generated and ignored. Do not edit it. Its 81 public files are restored from the immutable post-draft-cleanup Git commit recorded in `data/legacy-article-snapshot.json`. The manifest pins every file's byte size and SHA-256. No private checkout or token is needed. Legacy author fallback input in `data/authors/` is separate from current site pages maintained in the private authoring repository.
-- Categories: `data/tagDefinitions.ts`; keep `../blog-notes/shared/tags.json` in sync.
-- After changing article images, run `npm run build` in `../blog-assets`. Commit its generated `responsive/` files together with this repository's `data/responsive-images.json`.
-- Article RSS is served by `app/feed.xml` and `app/tags/[tag]/feed.xml`. Do not generate conflicting XML files under `public/`.
-- Navigation visibility: `data/notesSettings.ts` and `data/bookmarksSettings.ts`.
-- Notes integration updates: see `../blog-notes/README.md`. The current checkout already includes the integration.
-
-## Maintainer tools
-
-[Cloudflare Analytics exclusion UserScript](scripts/CloudflareAnalyticsExclude.user.js): install in Tampermonkey. Visiting the production homepage renews a 400-day `cf_analytics_ignore=1` cookie. The Cloudflare Configuration Rule must disable RUM for that cookie; it does not exclude Traffic Analytics.
-
-## License
-
-- Code: [MIT](LICENSE).
-- Content: [CC BY-NC-ND 4.0](data/LICENSE).
+- 程式：[MIT](LICENSE)。
+- 內容：[CC BY-NC-ND 4.0](data/LICENSE)。
