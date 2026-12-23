@@ -82,8 +82,9 @@ function itemHtml(b) {
  const blocked=!b.tags.length||b.savingTags;
  const disabled=blocked?' disabled title="請先選擇至少一個分類並完成儲存"':'';
  const preview='<a class="preview-link" href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">預覽</a>';
+ const reading='<a href="/bookmarks/admin/reading/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a>';
  const repair='<a href="/bookmarks/admin/repair/?id='+encodeURIComponent(b.id)+'">摘要修復</a>';
- const actions='<div class="actions"><button type="button" data-decision="2">'+([3,4].includes(b.status)?'退回未公開':'不公開')+'</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+repair+'</div>';
+ const actions='<div class="actions"><button type="button" data-decision="2">'+([3,4].includes(b.status)?'退回未公開':'不公開')+'</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+repair+reading+'</div>';
  return '<article class="item" data-id="'+esc(b.id)+'"><div class="item-header"><div class="item-heading"><a class="title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read="'+esc(b.id)+'">'+renderMathTitle(b.title)+' ↗</a>'+originalTitle+info+source+'</div><span class="status-name">'+label+'</span></div>'+thumb(b.image_url,'admin-thumb')+(b.summary?'<div class="summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div>':'')+picker+actions+'</article>';
 }
 function renderItem(b){
@@ -149,6 +150,8 @@ function edit(b) {
  editingStatus=b?.status??null;
  $('editId').value=b?.id||'';
  $('editRepair').hidden=!b?.id;
+ $('editReading').hidden=!b?.id;
+ if(b?.id)$('editReading').href='/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
  if(b?.id)$('editRepair').href='/bookmarks/admin/repair/?id='+encodeURIComponent(b.id);
  $('editTitle').value=b?.title_zh||b?.title||'';
  $('editOriginalTitle').value=b?.title_original||'';
@@ -186,7 +189,7 @@ $('app').innerHTML=`
 <div id="items"></div><nav id="pager" class="pager"></nav>
 <dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">
  <h2 id="editHeading">編輯書籤</h2><input id="editId" type="hidden">
- <a id="editRepair" href="/bookmarks/admin/repair/" target="_blank" rel="noopener" hidden>摘要修復 ↗</a>
+ <a id="editRepair" href="/bookmarks/admin/repair/" target="_blank" rel="noopener" hidden>摘要修復 ↗</a> <a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer" hidden>精讀摘要 ↗</a>
  <label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>
  <label>原文標題（例如英文）<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>
  <label>原始網址<input id="editUrl" type="url" required autocomplete="url"></label>

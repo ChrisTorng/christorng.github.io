@@ -92,7 +92,7 @@ const selected=new URLSearchParams(location.search).get('id')||'';
 let requestedId=idPattern.test(selected)?selected.toLowerCase():'';
 function manageLinks(container,id){
  if(!idPattern.test(id))return;
- for(const [path,label] of [['/bookmarks/admin/','在完整管理編輯這筆'],['/bookmarks/admin/quick/','在快速處理編輯這筆']]){
+ for(const [path,label] of [['/bookmarks/admin/','在完整管理編輯這筆'],['/bookmarks/admin/quick/','在快速處理編輯這筆'],['/bookmarks/admin/reading/','精讀摘要']]){
   const a=document.createElement('a');
   a.href=path+'?id='+encodeURIComponent(id);
   a.textContent=label;

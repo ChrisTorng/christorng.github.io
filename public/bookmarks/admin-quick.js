@@ -201,7 +201,7 @@ function card(b,kind,first=false){
  return '<article class="quick-item '+kind+(first?' first-pending':'')+(kind==='deferred'?' expanded':'')+'" data-id="'+esc(b.id)+'" data-kind="'+kind+'" tabindex="-1">'+
   (kind==='deferred'?'<button type="button" class="quick-collapse" data-toggle-deferred aria-expanded="true">▾ 收合</button>':'')+
   '<div class="quick-main"><div class="quick-content">'+thumb(b.image_url,'quick-thumb')+'<a class="quick-title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read>'+renderMathTitle(b.title_zh||b.title)+' ↗</a>'+
-  original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+'</div><div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a></div>'+
+  original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+' · <a href="/bookmarks/admin/reading/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div><div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a></div>'+
   summaryMarkup(b)+
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
@@ -647,6 +647,7 @@ window.addEventListener('popstate',()=>{
 function edit(b){
  if(state.busy.has(b.id)||editClosing||$('editDialog').open)return;
  $('editId').value=b.id;
+ $('editReading').href='/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
  $('editTitle').value=b.title_zh||b.title||'';
  $('editOriginalTitle').value=b.title_original||'';
  $('editUrl').value=b.url||'';
@@ -716,7 +717,7 @@ $('app').innerHTML=
  '<div id="message" role="status" aria-live="polite"></div>'+
  '<main id="items" aria-label="快速處理清單"></main>'+
  '<dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">'+
- '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields">'+
+ '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields"><a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a>'+
  '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>'+
  '<label>原文標題<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>'+
  '<label>原始網址<input id="editUrl" type="url" required></label>'+
