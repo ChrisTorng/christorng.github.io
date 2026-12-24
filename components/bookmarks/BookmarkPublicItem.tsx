@@ -74,9 +74,10 @@ function ReadingStats({ reading }: { reading: NonNullable<PublicBookmark['readin
     typeof reading.reduction_percent === 'number' && Number.isFinite(reading.reduction_percent)
       ? reading.reduction_percent
       : null
-  const green = Math.max(0, Math.min(100, reduction ?? 0))
+  const remaining = reduction === null ? null : Math.max(0, 100 - reduction)
+  const green = Math.min(100, remaining ?? 0)
   const fmt = (n?: number | null) =>
-    typeof n === 'number' && Number.isFinite(n) && n >= 0 ? String(n) : '未知'
+    typeof n === 'number' && Number.isFinite(n) && n >= 0 ? (n >= 10000 ? Math.floor(n / 10000) + ' 萬字' : String(n) + ' 字') : '未知 字'
   return (
     <div className="mt-1 mb-2 text-xs text-gray-600 dark:text-gray-300">
       {reduction !== null && (
@@ -105,13 +106,9 @@ function ReadingStats({ reading }: { reading: NonNullable<PublicBookmark['readin
           fontSize: 'clamp(9px, 3vw, 12px)',
         }}
       >
-        <span>原文 {fmt(reading.original?.chars)} 字</span>
-        <span style={{ textAlign: 'center' }}>摘要 {fmt(reading.summary_metrics?.chars)} 字</span>
-        <span style={{ textAlign: 'right' }}>
-          {reduction === null
-            ? '縮減未知'
-            : (reduction >= 0 ? '縮減 ' : '增加 ') + Math.abs(reduction) + '%'}
-        </span>
+        <span>原文 {fmt(reading.original?.chars)}</span>
+        <span style={{ textAlign: 'center' }}>{remaining === null ? '剩餘未知' : '剩餘 ' + remaining + '%'}</span>
+        <span style={{ textAlign: 'right' }}>摘要 {fmt(reading.summary_metrics?.chars)}</span>
       </div>
     </div>
   )
