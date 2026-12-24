@@ -14,8 +14,8 @@
     "prepare": "husky",
     "legacy:hydrate": "node scripts/hydrate-legacy-articles.mjs",
     "prebuild": "npm run legacy:hydrate && node scripts/build-admin-math.mjs",
-    "prestart": "node scripts/build-admin-math.mjs",
-    "predev": "node scripts/build-admin-math.mjs"
+    "prestart": "npm run legacy:hydrate && node scripts/build-admin-math.mjs",
+    "predev": "npm run legacy:hydrate && node scripts/build-admin-math.mjs"
   },
   "dependencies": {
     "@headlessui/react": "2.2.9",

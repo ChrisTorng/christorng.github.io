@@ -44,6 +44,7 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
+      - run: npm run legacy:hydrate
       - run: node --test tests/bookmark-repair-navigation.test.mjs tests/redirect-options.test.mjs tests/mobile-editor-layout.test.mjs tests/quick-capture.test.mjs tests/projects-listing.test.mjs tests/admin-math.test.mjs tests/rss-math.test.mjs
       - run: npm run build
         env:

@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 
 const snapshot = JSON.parse(readFileSync('data/legacy-article-snapshot.json', 'utf8'))
-const tracked = execFileSync('git', ['ls-files', '--', 'data/blog'], { encoding: 'utf8' })
-assert.equal(tracked.length, 0, 'Legacy article sources are still tracked')
+const tracked = execFileSync('git', ['ls-files', '--', 'data/blog', 'data/authors/default.mdx', 'data/authors/public-piano.mdx', 'data/public-piano/other.yaml', 'data/public-piano/repertoire.yaml', 'app/tag-data.json'], { encoding: 'utf8' })
+assert.equal(tracked.length, 0, 'Legacy content or generated tag counts are still tracked')
 const index = JSON.parse(readFileSync('out/articles-index.json', 'utf8'))
 assert.equal(index.version, 1, 'Unexpected legacy public article index version')
 assert.equal(index.items.length, 81, 'Frozen fallback corpus unexpectedly changed')
