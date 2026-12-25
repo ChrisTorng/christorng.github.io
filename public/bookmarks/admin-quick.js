@@ -165,7 +165,9 @@ function card(b,kind,first=false){
  const original=b.title_original&&b.title_original!==(b.title_zh||b.title)
   ?'<div class="quick-original" lang="en">'+renderMathTitle(b.title_original)+'</div>':'';
  const tags=new Set(b.tags.map(t=>t.toLowerCase()));
- const categoryButtons=orderedTags(b).map(t=>{
+ const orderedCategories=orderedTags(b);
+ const categoryRows=n=>Math.max(1,Math.ceil(orderedCategories.length/n));
+ const categoryButtons=orderedCategories.map(t=>{
   const selected=tags.has(t.name.toLowerCase());
   return '<button type="button" class="category" data-tag-name="'+esc(t.name)+'" title="'+esc(tagLabel(t))+'" aria-pressed="'+selected+'">'+esc(tagLabel(t))+'</button>';
  }).join('');
@@ -176,13 +178,13 @@ function card(b,kind,first=false){
  }).join('');
  return '<article class="quick-item '+kind+(first?' first-pending':'')+(kind==='deferred'?' expanded':'')+'" data-id="'+esc(b.id)+'" data-kind="'+kind+'" tabindex="-1">'+
   (kind==='deferred'?'<button type="button" class="quick-collapse" data-toggle-deferred aria-expanded="true">▾ 收合</button>':'')+
-  '<div class="quick-main"><div class="quick-content">'+thumb(b.image_url,'quick-thumb')+'<a class="quick-title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read>'+renderMathTitle(b.title_zh||b.title)+' ↗</a>'+
+  '<div class="quick-main"><div class="quick-content">'+thumb(b.image_url,'quick-thumb quick-thumb-mobile')+'<a class="quick-title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read>'+renderMathTitle(b.title_zh||b.title)+' ↗</a>'+
   original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+'</div><div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a> · <a href="'+readingUrl(b)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div>'+
-  summaryMarkup(b)+deepReadingMarkup(b.reading?.summary)+
+  thumb(b.image_url,'quick-thumb quick-thumb-desktop')+summaryMarkup(b)+deepReadingMarkup(b.reading?.summary)+
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
   '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'<a href="/bookmarks/admin/repair/?id='+encodeURIComponent(b.id)+'">摘要修復</a></div></div>'+
-  '<aside class="quick-categories" aria-label="分類">'+categoryButtons+
+  '<aside class="quick-categories" aria-label="分類"><div class="quick-category-grid" style="--category-rows-2:'+categoryRows(2)+';--category-rows-3:'+categoryRows(3)+';--category-rows-4:'+categoryRows(4)+'">'+categoryButtons+'</div>'+
   '<div class="quick-add-category"><button type="button" data-show-add-category>＋新增分類</button></div></aside></article>';
 }
 
