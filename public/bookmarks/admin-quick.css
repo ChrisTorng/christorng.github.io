@@ -338,3 +338,39 @@
  .quick-summary-generated{padding:7px 8px;margin:8px 0 10px}
  .quick-summary-origin{font-size:.75rem}
 }
+
+/* Compact desktop review without changing mobile's fixed-height workflow. */
+.quick-deep-reading{border-top:1px solid var(--line);padding-top:8px;margin:8px 0;line-height:1.55;font-size:.88rem;color:var(--ink)}
+.quick-deep-reading>strong{color:var(--accent)}
+.quick-deep-reading .admin-math-body{overflow-wrap:anywhere}
+.edit-heading-row{display:flex;flex:none;align-items:center;gap:10px;flex-wrap:wrap}
+.edit-heading-row h2{margin-right:auto!important}
+#editDialog #editFields .redirect-choice,#editDialog #editFields .reference-hn-choice{display:inline-flex;flex-direction:row;align-items:center;gap:4px;white-space:nowrap;justify-content:flex-start}
+#editDialog #editFields .redirect-choice input,#editDialog #editFields .reference-hn-choice input{width:16px;height:16px;min-height:0;flex:none;margin:0;padding:0}
+#editDialog #editReadingStatus{font-size:.8rem;margin-inline:8px;color:var(--muted)}
+#editDialog #editDeepReading{border-top:1px solid var(--line);padding-top:8px;min-width:0}
+#editDialog #editImagePreview{max-width:100%;max-height:160px;object-fit:contain}
+@media(min-width:651px){
+ #app{max-width:1500px}
+ .quick-item{grid-template-columns:minmax(0,1fr) minmax(300px,42%);align-items:start}
+ .quick-main{min-width:0}
+ .quick-content{flex:0 1 auto;max-height:45vh;overflow:auto;scrollbar-width:thin}
+ .quick-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;margin-top:8px;gap:6px}
+ .quick-actions button,.quick-actions .quick-write-note{width:auto;min-width:0;padding:5px 11px}
+ .quick-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;align-items:center;gap:4px}
+ .quick-categories .category{font-size:.75rem;min-width:0;padding:4px 3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .quick-add-category{grid-column:1/-1;margin-top:0;padding-top:4px}
+ .quick-add-category>button{width:auto}
+ .quick-thumb{width:clamp(140px,20vw,240px);height:auto;max-height:160px}
+ #editDialog{inset:0;margin:auto;width:min(96vw,1320px);height:min(94dvh,900px);border:1px solid var(--line);border-radius:10px}
+ #editDialog #editFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start;gap:8px 14px}
+ #editDialog #editFields>*,#editDialog #editFields>label{min-width:0;min-height:0}
+ #editDialog #editSummaryGroup{min-height:0}
+ #editDialog #editSummary{height:145px;min-height:100px;resize:vertical}
+ #editDialog #editFields .reference-editor,#editDialog #editDeepReading,#editDialog #editFullTextPanel{grid-column:1/-1}
+ #editDialog .dialog-actions{justify-content:flex-end;display:flex;gap:8px}
+ #editDialog .dialog-actions button{width:auto;flex:0 0 auto;min-width:100px;padding:6px 15px}
+ #editDialog #editFields label{font-size:.8rem}
+}
+@media(min-width:1150px){.quick-categories{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1550px){.quick-categories{grid-template-columns:repeat(7,minmax(0,1fr))}}
