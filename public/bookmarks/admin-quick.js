@@ -182,6 +182,8 @@ function writeNoteLink(b){
   '" target="_blank" rel="noopener noreferrer" title="另開隨筆編輯器並引用這筆書籤；正式發佈隨筆時才公開並推薦書籤">寫隨筆 ↗</a>';
 }
 function readingLabel(b){const r=b.reading;if(!r||r.minutes==null)return '長度未知';return (r.cjk>0?r.cjk+' 字'+(r.english?' / '+r.english+' words':''):r.english+' words')+' · 約 '+r.minutes+' 分鐘';}
+const readingUrl=b=>'/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
+function deepReadingMarkup(summary){return summary?'<section class="quick-deep-reading"><strong>精讀摘要</strong><div class="admin-math-body">'+renderAdminMarkdown(summary)+'</div></section>':'';}
 function card(b,kind,first=false){
  const target=b.preferred_url||b.redirect_url||b.url;
  const expanded=state.expanded.has(b.id);
@@ -201,11 +203,10 @@ function card(b,kind,first=false){
  return '<article class="quick-item '+kind+(first?' first-pending':'')+(kind==='deferred'?' expanded':'')+'" data-id="'+esc(b.id)+'" data-kind="'+kind+'" tabindex="-1">'+
   (kind==='deferred'?'<button type="button" class="quick-collapse" data-toggle-deferred aria-expanded="true">▾ 收合</button>':'')+
   '<div class="quick-main"><div class="quick-content">'+thumb(b.image_url,'quick-thumb')+'<a class="quick-title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read>'+renderMathTitle(b.title_zh||b.title)+' ↗</a>'+
-  original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+' · <a href="/bookmarks/admin/reading/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div><div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a></div>'+
-  summaryMarkup(b)+
+  original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+'</div><div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a> · <a href="'+readingUrl(b)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div>'+
+  summaryMarkup(b)+deepReadingMarkup(b.reading?.summary)+
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
-  ([3,4].includes(b.status)?'<a href="/bookmarks/admin/?edit='+encodeURIComponent(b.id)+'">完整管理</a>':'')+
   '<button type="button" class="quick-delete" data-delete>刪除</button>'+writeNoteLink(b)+'</div></div>'+
   '<aside class="quick-categories" aria-label="分類">'+categoryButtons+
   '<div class="quick-add-category"><button type="button" data-show-add-category>＋新增分類</button></div></aside></article>';
@@ -629,6 +630,49 @@ function activeRedirectMode(){
  return $('redirectModes').querySelector('input[name="redirectMode"]:checked')?.value||'manual';
 }
 
+let editReadingJob=0,editReadingBusy=false;
+function showEditReading(value){
+ $('editReadingResult').innerHTML=deepReadingMarkup(value.summary);
+ $('editReadingGenerate').textContent=value.generating?'產生中…':value.summary?'重新產生精讀摘要':'產生精讀摘要';
+ $('editReadingGenerate').disabled=editReadingBusy||!!value.generating;
+ $('editReadingStatus').textContent=value.error||(value.generating?'正在產生精讀摘要…':'');
+}
+function syncEditReading(id,value){
+ const b=[...state.recent,...state.pending,...state.deferred].find(x=>x.id===id);
+ if(b){b.reading={...b.reading,summary:value.summary,chars:value.chars,words:value.words,minutes:value.minutes,cjk:value.cjk,english:value.english,has_body:!!value.has_body&&value.source==='browser'};updateCard(b);}
+ if($('editId').value===id&&$('editDialog').open)showEditReading(value);
+}
+async function loadEditReading(id){
+ const job=++editReadingJob;
+ try{
+  const value=await request('/reading','POST',{id,mode:'lookup'});
+  if(job!==editReadingJob||$('editId').value!==id)return;
+  syncEditReading(id,value);
+  if(value.generating)setTimeout(()=>{if(job===editReadingJob&&$('editDialog').open)void loadEditReading(id);},4000);
+ }catch(e){if(job===editReadingJob)$('editReadingStatus').textContent=e.message;}
+}
+async function generateEditReading(){
+ if(editReadingBusy)return;
+ const id=$('editId').value,b=[...state.recent,...state.pending,...state.deferred].find(x=>x.id===id);
+ if(!b)return;
+ const regenerate=!!b.reading?.summary;
+ if(regenerate&&!confirm('重新產生精讀摘要？'))return;
+ editReadingBusy=true;++editReadingJob;
+ $('editReadingGenerate').disabled=true;
+ $('editReadingStatus').textContent='正在擷取正文並產生精讀摘要…';
+ try{
+  const response=await fetch('/bookmarks/api/admin/reading',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({id,mode:'manual',regenerate,stream:true,...($('editArticleText').value.trim()?{content:$('editArticleText').value.trim(),complete:true}:{})})});
+  if(!response.ok)throw Error((await response.json().catch(()=>null))?.error||'HTTP '+response.status);
+  if(!response.headers.get('Content-Type')?.includes('text/event-stream'))syncEditReading(id,await response.json());
+  else{
+   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',result;
+   function frame(raw){if(!raw.startsWith('data:'))return;const e=JSON.parse(raw.slice(5));if(e.type==='stage'&&$('editId').value===id)$('editReadingStatus').textContent=e.text;if(e.type==='result')result=e.result;if(e.type==='error')throw Error(e.error);}
+   try{while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const frames=buffer.split('\n\n');buffer=frames.pop();frames.forEach(frame);}buffer+=decoder.decode();if(buffer.trim())frame(buffer);}finally{await reader.cancel().catch(()=>{});}
+   if(!result)throw Error('精讀摘要串流中斷，請重新查詢。');syncEditReading(id,result);
+  }
+ }catch(e){if($('editId').value===id)$('editReadingStatus').textContent=e.message;}
+ finally{editReadingBusy=false;if($('editId').value===id){$('editReadingGenerate').disabled=false;}}
+}
 let editHistoryOpen=false;
 let editClosing=false;
 function closeEdit(){
@@ -647,7 +691,10 @@ window.addEventListener('popstate',()=>{
 function edit(b){
  if(state.busy.has(b.id)||editClosing||$('editDialog').open)return;
  $('editId').value=b.id;
- $('editReading').href='/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
+ $('editReading').href=readingUrl(b);
+ $('editFullManagement').href='/bookmarks/admin/?edit='+encodeURIComponent(b.id);
+ showEditReading(b.reading||{});
+ void loadEditReading(b.id);
  $('editTitle').value=b.title_zh||b.title||'';
  $('editOriginalTitle').value=b.title_original||'';
  $('editUrl').value=b.url||'';
@@ -717,17 +764,17 @@ $('app').innerHTML=
  '<div id="message" role="status" aria-live="polite"></div>'+
  '<main id="items" aria-label="快速處理清單"></main>'+
  '<dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">'+
- '<h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><input id="editId" type="hidden"><div id="editFields"><a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a>'+
+ '<div class="edit-heading-row"><h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><a id="editFullManagement" href="/bookmarks/admin/">完整管理 ↗</a> · <a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div><input id="editId" type="hidden"><div id="editFields">'+
  '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>'+
  '<label>原文標題<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>'+
  '<label>原始網址<input id="editUrl" type="url" required></label>'+
  '<div class="redirect-group"><div class="redirect-header"><span>重導向網址</span><div id="redirectModes" role="radiogroup" aria-label="重導向方式"></div></div><input id="editRedirectUrl" type="url" aria-label="重導向網址" autocomplete="off"></div>'+
- '<label>圖片網址（選填，清空即可移除）<input id="editImageUrl" type="url" autocomplete="off" placeholder="https://..."></label><img id="editImagePreview" alt="圖片預覽" hidden>'+
+ '<div class="edit-image-group"><label>圖片網址（選填，清空即可移除）<input id="editImageUrl" type="url" autocomplete="off" placeholder="https://..."></label><img id="editImagePreview" alt="圖片預覽" hidden></div>'+
  '<label id="editSummaryGroup">摘要（Markdown）<textarea id="editSummary" maxlength="5000" placeholder="支援 Markdown；儲存後點日期預覽"></textarea></label>'+editMathPreviewMarkup+
  '<details id="editFullTextPanel"><summary>貼文章全文，重新產生摘要</summary>'+
  '<label>文章全文（僅用於此次 AI 處理，不儲存於資料庫）<textarea id="editArticleText" placeholder="貼入文章全文，最多 15 萬字元" spellcheck="false"></textarea></label>'+
  '<button type="button" id="regenerateSummary">重新摘要並填入上方欄位</button><span id="summaryProgress" role="status"></span></details>'+
- referenceEditorMarkup+'</div>'+
+ referenceEditorMarkup+'<section id="editDeepReading"><button id="editReadingGenerate" type="button">產生精讀摘要</button><span id="editReadingStatus" role="status"></span><div id="editReadingResult"></div></section></div>'+
  '<div id="editError" role="alert" class="error"></div><div class="dialog-actions"><button id="saveEdit" type="submit">儲存</button><button id="clearEditSummary" type="submit">清空摘要並重抓</button><button id="cancelEdit" type="button">取消</button></div>'+
  '</form></dialog>'+
  '<dialog id="categoryDialog" aria-labelledby="categoryHeading"><form id="categoryForm">'+
@@ -737,6 +784,7 @@ $('app').innerHTML=
  '<p id="categoryError" role="alert"></p>'+
  '<div class="dialog-actions"><button id="saveCategory" type="submit">儲存並選取</button><button id="cancelCategory" type="button">取消</button></div>'+
  '</form></dialog>';
+$('editReadingGenerate').onclick=()=>void generateEditReading();
 const summaryEditor=createSummaryEditor(request,refreshBookmarkMathPreview);
 const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}),summaryEditor.fromReference);
 $('editImageUrl').addEventListener('input',imagePreview);
