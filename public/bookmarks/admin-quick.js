@@ -1,7 +1,7 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { redirectOptions, findRedirectOption } from './redirect-options.mjs';
 import { sourceBadge } from './source-meta.mjs';
-import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=947f5bf41f2f';
+import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
 const $ = id => document.getElementById(id);
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
@@ -123,7 +123,7 @@ async function repairFromReading(b,force=false){
  state.summaryActivity.set(b.id,'正在使用已取得的正文產生摘要…');updateCard(b);
  try{
   const result=await queueWrite(b.id,()=>request('/summary-repair/from-reading','POST',{id:b.id},AbortSignal.timeout(105000)));
-  if(result.summary){b.summary=result.summary;noteSummaryOrigin(b.id,'article');return true;}
+  if(result.summary){b.summary=result.summary;if(result.title_zh){b.title=result.title;b.title_zh=result.title_zh;}noteSummaryOrigin(b.id,'article');return true;}
   return false;
  }catch(e){message('重用正文失敗：'+e.message,true);return false;}
  finally{state.busy.delete(b.id);state.inflight--;state.summaryActivity.delete(b.id);updateCard(b);}
@@ -354,6 +354,7 @@ async function summarizeClipboard(b){
   updateCard(b);
   const result=await queueWrite(id,()=>request('/summary-repair','POST',{id,content},AbortSignal.timeout(105000)));
   b.summary=result.summary;
+  if(result.title_zh){b.title=result.title;b.title_zh=result.title_zh;}
   noteSummaryOrigin(id,'clipboard');
   state.summaryActivity.delete(id);
  }catch(error){
@@ -471,6 +472,7 @@ window.addEventListener('blog-bookmarks:capture-result',event=>{
  void queueWrite(id,()=>request('/summary-repair','POST',{id,content},AbortSignal.timeout(105000)))
   .then(result=>{
    b.summary=result.summary;
+   if(result.title_zh){b.title=result.title;b.title_zh=result.title_zh;}
    noteSummaryOrigin(id,'article');
    state.summaryActivity.delete(id);
    state.failedCaptures.delete(id);
@@ -690,6 +692,7 @@ window.addEventListener('popstate',()=>{
  editClosing=false;
  if($('editDialog').open)$('editDialog').close();
 });
+let initialEditTitle;
 function edit(b){
  if(state.busy.has(b.id)||editClosing||$('editDialog').open)return;
  $('editId').value=b.id;
@@ -698,6 +701,7 @@ function edit(b){
  showEditReading(b.reading||{});
  void loadEditReading(b.id);
  $('editTitle').value=b.title_zh||b.title||'';
+ initialEditTitle=$('editTitle').value;
  $('editOriginalTitle').value=b.title_original||'';
  $('editUrl').value=b.url||'';
  const storedRedirect=b.redirect_url||'';
@@ -767,7 +771,7 @@ $('app').innerHTML=
  '<main id="items" aria-label="快速處理清單"></main>'+
  '<dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">'+
  '<div class="edit-heading-row"><h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><a id="editFullManagement" href="/bookmarks/admin/">完整管理 ↗</a> · <a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div><input id="editId" type="hidden"><div id="editFields">'+
- '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>'+
+ '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label><div><button type="button" id="translateTitle">翻譯標題</button> <span id="titleProgress" role="status" aria-live="polite"></span></div>'+
  '<label>原文標題<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>'+
  '<label>原始網址<input id="editUrl" type="url" required></label>'+
  '<div class="redirect-group"><div class="redirect-header"><span>重導向網址</span><div id="redirectModes" role="radiogroup" aria-label="重導向方式"></div></div><input id="editRedirectUrl" type="url" aria-label="重導向網址" autocomplete="off"></div>'+
@@ -845,6 +849,7 @@ $('editForm').addEventListener('submit',async event=>{
   references
  };
  if(!raw.title_zh||!raw.url)return;
+ if(raw.title_zh===initialEditTitle)delete raw.title_zh;
  state.busy.add(id);
  state.inflight++;
  state.changeVersion++;

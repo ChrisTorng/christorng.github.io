@@ -140,6 +140,10 @@ export function createSummaryEditor(request,refreshPreview) {
   const id=document.getElementById('editId');
   const article=document.getElementById('editArticleText');
   const summary=document.getElementById('editSummary');
+  const title=document.getElementById('editTitle');
+  const original=document.getElementById('editOriginalTitle');
+  const translate=document.getElementById('translateTitle');
+  const titleProgress=document.getElementById('titleProgress');
   const progress=document.getElementById('summaryProgress');
   const regenerate=document.getElementById('regenerateSummary');
   const save=dialog.querySelector('button[type="submit"]');
@@ -148,6 +152,7 @@ export function createSummaryEditor(request,refreshPreview) {
 
   function setBusy(busy) {
     regenerate.disabled=busy;
+    if(translate)translate.disabled=busy;
     save.disabled=busy;
   }
 
@@ -155,6 +160,8 @@ export function createSummaryEditor(request,refreshPreview) {
     if(save.disabled)throw Error('正在處理書籤，請稍候');
     const version=generation;
     const previous=summary.value;
+    const previousTitle=title?.value;
+    const previousOriginal=original?.value;
     setBusy(true);
     try{
       const result=await request(path,'POST',body);
@@ -162,6 +169,8 @@ export function createSummaryEditor(request,refreshPreview) {
       if(summary.value!==previous)throw Error('摘要已手動修改，請重新擷取以覆蓋目前內容');
       if(typeof result?.summary!=='string'||!result.summary.trim())throw Error('沒有收到可用的摘要');
       summary.value=result.summary;
+      if(result.title_zh&&title&&title.value===previousTitle&&original?.value===previousOriginal&&!/\p{Script=Han}/u.test(previousTitle||'')&&(!previousOriginal||previousTitle===previousOriginal))title.value=result.title_zh;
+      if(titleProgress)titleProgress.textContent=result.title_error?'標題翻譯失敗，可單獨重試：'+result.title_error:'';
       handledArticle=articleVersion;
       refreshPreview();
       return true;
@@ -188,10 +197,25 @@ export function createSummaryEditor(request,refreshPreview) {
   }
 
   regenerate.addEventListener('click',()=>void fromArticle());
+  translate?.addEventListener('click',async()=>{
+    if(save.disabled)return;
+    const version=generation,previous=title.value,source=original.value||previous;
+    setBusy(true);titleProgress.textContent='翻譯中…';
+    try{
+      const result=await request('/title-translation/preview','POST',{id:id.value||undefined,title_original:source,summary:summary.value});
+      if(version!==generation||!dialog.open)return;
+      if(title.value!==previous||(original.value||previous)!==source)throw Error('標題已改動，請重新翻譯');
+      if(!result.title_zh)throw Error('未取得譯文');
+      if(!original.value)original.value=source;
+      title.value=result.title_zh;titleProgress.textContent='已填入，儲存後生效';refreshPreview();
+    }catch(e){if(version===generation&&dialog.open)titleProgress.textContent=e.message;}
+    finally{if(version===generation)setBusy(false);}
+  });
   return {
     reset() {
       generation++;
       handledArticle='';
+      if(titleProgress)titleProgress.textContent='';
       setBusy(false);
       progress.textContent=id.value?'':'新增書籤請先儲存，才能利用全文重新摘要';
     },

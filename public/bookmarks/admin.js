@@ -1,6 +1,6 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { sourceBadge } from './source-meta.mjs';
-import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=947f5bf41f2f';
+import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
 const $ = id => document.getElementById(id);
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
@@ -146,6 +146,7 @@ async function refresh() {
  }
 }
 let editingStatus=null;
+let initialEditTitle;
 function edit(b) {
  editingStatus=b?.status??null;
  $('editId').value=b?.id||'';
@@ -154,6 +155,7 @@ function edit(b) {
  if(b?.id)$('editReading').href='/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
  if(b?.id)$('editRepair').href='/bookmarks/admin/repair/?id='+encodeURIComponent(b.id);
  $('editTitle').value=b?.title_zh||b?.title||'';
+ initialEditTitle=$('editTitle').value;
  $('editOriginalTitle').value=b?.title_original||'';
  $('editRedirectUrl').value=b?.redirect_url||'';
  $('editRedirectUrl').placeholder=b?'':'留空由系統依來源選擇';
@@ -190,7 +192,7 @@ $('app').innerHTML=`
 <dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">
  <h2 id="editHeading">編輯書籤</h2><input id="editId" type="hidden">
  <a id="editRepair" href="/bookmarks/admin/repair/" target="_blank" rel="noopener" hidden>摘要修復 ↗</a> <a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer" hidden>精讀摘要 ↗</a>
- <label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label>
+ <label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label><div><button type="button" id="translateTitle">翻譯標題</button> <span id="titleProgress" role="status" aria-live="polite"></span></div>
  <label>原文標題（例如英文）<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>
  <label>原始網址<input id="editUrl" type="url" required autocomplete="url"></label>
  <label>重導向網址（選填，優先開啟）<input id="editRedirectUrl" type="url" autocomplete="off"></label>
@@ -387,6 +389,7 @@ $('editForm').onsubmit=async e=>{
  const references=await referenceEditor.collect();
  if((!recapture&&!await summaryEditor.prepareSave())||!$('editDialog').open||$('editId').value!==id||$('saveEdit').disabled)return;
  const body={title:$('editTitle').value,title_zh:$('editTitle').value,title_original:$('editOriginalTitle').value,url:$('editUrl').value,image_url:$('editImageUrl').value.trim(),summary:recapture?'':$('editSummary').value,references};
+ if(id&&body.title===initialEditTitle){delete body.title;delete body.title_zh;}
  const redirectUrl=$('editRedirectUrl').value.trim();
  // Omit an empty redirect when creating so the Worker applies its publisher default.
  if(id||redirectUrl)body.redirect_url=redirectUrl;
