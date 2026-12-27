@@ -11,6 +11,8 @@ import { sectionNavigation } from '../lib/entry-navigation.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset, detail, entryUrl, index, labels, legacyArticle, select, topicNames } from '../lib/catalog.mjs';
 import { restoredFragment } from '../lib/original-links.mjs';
+import { responsiveArticleHtml, responsiveManifestForHtml } from '../lib/article-images.mjs';
+import responsiveRegistry from '../../../../data/responsive-images.json';
 import { bookmarkCard, noteCard, relatedNote, pianoPlayback, embeddedBookmarkHeadings } from '../lib/public-presentation.mjs';
 import { esc, headers, infoPages, pageSize, recommendedBookmarkFeedLabel, recommendedBookmarkFeedPath, route, rss } from '../lib/routes.mjs';
 
@@ -143,6 +145,9 @@ function visibleCard(r,idx){
   }
   return '';
 }
+const cardHtml=!status&&!state.info&&!state.slug&&!state.tags?listRows.map((r,i)=>visibleCard(r,i)):[];
+const registry=production?await responsiveManifestForHtml(responsiveRegistry,[info?.body,liveItem?.html,item?.body,...cardHtml]):responsiveRegistry;
+const responsive=(html:string)=>responsiveArticleHtml(html,registry);
 const pageLabel=state.slug||state.info||status?title:topic?categoryName(topic)+' · '+label:label;
 const isPiano=state.info==='about/public-piano';
 const isAbout=state.info==='about';
@@ -162,9 +167,9 @@ function publicEntryMarker(r){
   subtitle={home?'Articles & Notes':state.slug&&kind==='blogs'?row?.subtitle:state.slug||status||state.info?undefined:kind==='bookmarks'?'Bookmarks':kind==='notes'?'Notes':kind==='blogs'?'Articles':undefined}
   description={home?'收集 ChrisTorng 個人學習經歷與心得':!state.slug&&bookmarks&&!status?'閱讀與分享的網頁收藏':undefined}>
   {status ? <p>{status===403?'這項操作未開放。測試站管理區只會寫入隔離測試資料，不會寫回正式站。':'沒有這個公開頁面。'}</p> :
-    info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel)} /></section> :
-    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(liveItem.html):liveItem.html),pageLabel)} /></article> :
-    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}>{kind==='blogs'&&navigation.list&&<EntryDetailNavigation list={navigation.list} prev={navigation.prev} next={navigation.next} />}<Fragment set:html={restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(item.body):item.body,kind==='notes'?row.date:undefined),pageLabel)} />
+    info ? <section class={isPiano?"reading piano-page":isAbout?"reading about-page":"reading"}><Fragment set:html={responsive(restoredFragment(formatContentDates(isPiano?pianoPlayback(info.body):info.body),pageLabel))} /></section> :
+    liveItem ? <article data-render="ssr" class:list={["reading","legacy-reading","live-detail",kind==="notes"&&"note-detail"]}><Fragment set:html={responsive(restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(liveItem.html):liveItem.html),pageLabel))} /></article> :
+    item ? <article data-render="ssr" class={detailClass} {...publicEntryMarker(row)}>{kind==='blogs'&&navigation.list&&<EntryDetailNavigation list={navigation.list} prev={navigation.prev} next={navigation.next} />}<Fragment set:html={responsive(restoredFragment(formatContentDates(kind==='notes'?embeddedBookmarkHeadings(item.body):item.body,kind==='notes'?row.date:undefined),pageLabel))} />
       <EntryPager prev={navigation.prev} next={navigation.next} />
     </article> :
     <section data-render="ssr" class="story-grid">
@@ -191,11 +196,11 @@ function publicEntryMarker(r){
             {bookmarks&&filters.recommended&&<a class="tag bookmark-filter-chip" href={clearRecommendation()} aria-label="取消僅推薦篩選">僅推薦 ×</a>}
           </form>
           <ul class:list={["story-list",bookmarks&&"legacy-bookmark-list",kind==='bookmarks'||kind==='notes'?"legacy-list":null]}>{listRows.map((i,idx)=>{
-            const rich=formatContentDates(visibleCard(i,idx),i.kind==='notes'?i.date:undefined);
+            const rich=formatContentDates(cardHtml[idx],i.kind==='notes'?i.date:undefined);
             const article=i.kind==='blogs';
             const excerpt=article?i.excerpt??i.summary??'':'';
             return rich
-              ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={restoredFragment(rich,i.title)} /></li>
+              ? <li class="legacy-item" {...publicEntryMarker(i)}><Fragment set:html={responsive(restoredFragment(rich,i.title))} /></li>
               : <li {...publicEntryMarker(i)}>
                 <EntryMeta kind={i.kind} date={i.kind==='bookmarks'?(i.publicDay||i.date):i.date}
                   tags={i.tags} categoryDefs={categoryDefs} showKind={home} />

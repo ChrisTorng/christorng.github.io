@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compatibilityImageUrl,responsiveArticleHtml, ASSET_ORIGIN} from '../src/lib/article-images.mjs';
+import {compatibilityImageUrl,responsiveArticleHtml,responsiveManifestForHtml, ASSET_ORIGIN} from '../src/lib/article-images.mjs';
 import manifest from '../../../data/responsive-images.json' with {type:'json'};
 
 const key='/blog-assets/images/2026/Cover%2C%20Art.png';
@@ -10,14 +10,14 @@ const row={width:1600,height:800,bytes:500000,hasAlpha:false,animated:false,form
 const registry={[key]:row};
 const body='<p><img src="'+url+'" alt="detail &amp; clarity"></p>';
 
-test('responsive source sizes, untouched original fallback, link and accessible description',()=>{
+test('responsive source sizes, efficient fallback, original link and accessible description',()=>{
   const out=responsiveArticleHtml(body,registry);
   assert.ok(out.includes('href="'+ASSET_ORIGIN+'/images/2026/Cover%2C%20Art.png"'));
   assert.ok(out.includes('aria-label="開啟原圖：detail &amp; clarity"'));
   assert.ok(out.includes('image/avif'));
   assert.ok(out.includes('320w, '+ASSET_ORIGIN+'/responsive/2026/Cover%2C%20Art-768w.avif 768w'));
   assert.ok(out.includes('sizes="(max-width: 53rem) calc(100vw - 2rem), 49rem"'));
-  assert.ok(out.includes('<img src="'+url+'" alt="detail &amp; clarity" width="1600" height="800">'));
+  assert.ok(out.includes('<img src="'+ASSET_ORIGIN+'/responsive/2026/Cover%2C%20Art-1024w.jpg" alt="detail &amp; clarity" width="1600" height="800">'));
   assert.equal(compatibilityImageUrl(url,registry),ASSET_ORIGIN+'/responsive/2026/Cover%2C%20Art-1024w.jpg');
 });
 test('do not flatten transparency or replace an animated or unknown original',()=>{
@@ -62,4 +62,14 @@ test('existing Tokenmaxxing AVIF saves bytes while original stays public',()=>{
   const out=responsiveArticleHtml('<img src="'+src+'" alt="AI Token">',manifest);
   assert.match(out,/picture.+1024w\.avif 1024w/);
   assert.match(out,/href="https:\/\/assets\.christorng\.idv\.tw\/images\/2026\//);
+});
+
+test('live notes fetch the public index only for a missing owned original',async()=>{
+  let requests=0;
+  const fetcher=async(url)=>{requests++;assert.equal(url,ASSET_ORIGIN+'/responsive-images.json');return new Response(JSON.stringify(registry));};
+  assert.equal(await responsiveManifestForHtml(registry,[body],fetcher),registry);
+  assert.equal(requests,0);
+  const fetched=await responsiveManifestForHtml({},[body],fetcher);
+  assert.equal(requests,1);
+  assert.match(responsiveArticleHtml(body,fetched),/image\/avif/);
 });

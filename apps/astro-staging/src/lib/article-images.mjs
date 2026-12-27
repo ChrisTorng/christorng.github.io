@@ -31,16 +31,17 @@ function original(src){
 }
 function measuredVariants(format,info,entry){
   const path=info.key.slice(('/blog-assets/images/').length).replace(/\.[^./]+$/,'');
-  const expected=width=>'/blog-assets/responsive/'+path+'-'+width+'w.'+extensions[format];
+  const suffix=info.key.split('.').at(-1).toLowerCase();
+  const allowed=(src,width)=>[path,path+'-'+suffix].some(stem=>src==='/blog-assets/responsive/'+stem+'-'+width+'w.'+extensions[format]);
   const values=entry.formats?.[format];
   if(!Array.isArray(values))return [];
   const items=new Map();
   for(const v of values){
-    if(!v||!positive(v.width)||!positive(v.height)||!positive(v.bytes)||v.width>=entry.width||
+    if(!v||!positive(v.width)||!positive(v.height)||!positive(v.bytes)||v.width>entry.width||
        v.width>2400||Math.abs(v.height-(entry.height*v.width/entry.width))>1.1||
        v.bytes > Math.min(entry.bytes-4096,0.75*entry.bytes)||
-       encodePath(v.src??'')!==expected(v.width))continue;
-    items.set(v.width,{width:v.width,height:v.height,bytes:v.bytes,src:ASSET_ORIGIN+expected(v.width).slice('/blog-assets'.length)});
+       !allowed(encodePath(v.src??''),v.width))continue;
+    items.set(v.width,{width:v.width,height:v.height,bytes:v.bytes,src:ASSET_ORIGIN+encodePath(v.src).slice('/blog-assets'.length)});
   }
   return [...items.values()].sort((a,b)=>a.width-b.width);
 }
@@ -99,9 +100,41 @@ export function responsiveArticleHtml(body,manifest){
       .filter(([,items])=>items.length)
       .map(([format,items])=>'<source type="'+TYPES[format]+'" srcset="'+html(srcset(items))+'" sizes="'+READING_SIZES+'">').join('');
     if(!sources)return raw;
-    const picture='<picture class="article-responsive-picture">'+sources+addDimensions(raw,a,entry)+'</picture>';
+    // Prefer an efficient JPEG fallback as well; the original remains the click target.
+    const fallback=compatibilityImageUrl(entities(a.get('src')??''),manifest);
+    const img=fallback?raw.replace(/\s([a-z_:][\w.:-]*)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>]+))?/gi,
+      (part,key)=>key.toLowerCase()==='src'?' src="'+html(fallback)+'"':part):raw;
+    const picture='<picture class="article-responsive-picture">'+sources+addDimensions(img,a,entry)+'</picture>';
     const alt=entities(a.get('alt')??'').trim();
     // Keep authored links untouched; no nested links. Bare illustrations link to the exact asset.
     return depth('a')?picture:'<a class="article-original-image" href="'+html(info.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+html(alt?'開啟原圖：'+alt:'開啟原圖')+'">'+picture+'</a>';
   });
+}
+
+// A newly uploaded image can appear in a live note without an article release.
+// Fetch the published index only if an owned image is absent from the built index;
+// share requests within the Worker isolate and leave the original on any failure.
+let recentRegistry=null, registryUntil=0, registryRequest=null;
+export async function responsiveManifestForHtml(registry, fragments, fetcher=globalThis.fetch) {
+  const missing=fragments.some(body=>typeof body==='string'&&[...body.matchAll(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)].some(m=>{
+    const info=original(entities(attrs(m[0]).get('src')??''));
+    return info&&!own(registry,info.key);
+  }));
+  if(!missing)return registry;
+  if(Date.now()<registryUntil)return {...registry,...recentRegistry};
+  if(!registryRequest)registryRequest=(async()=>{
+    try{
+      const response=await fetcher(ASSET_ORIGIN+'/responsive-images.json',{redirect:'error',signal:AbortSignal.timeout(2500)});
+      if(!response.ok)throw Error('image index unavailable');
+      const body=await response.text();
+      if(body.length>2_000_000)throw Error('image index too large');
+      const data=JSON.parse(body);
+      if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid image index');
+      recentRegistry=data;
+      registryUntil=Date.now()+5*60_000;
+    }catch{recentRegistry={};registryUntil=Date.now()+30_000;}
+    finally{registryRequest=null;}
+  })();
+  await registryRequest;
+  return {...registry,...recentRegistry};
 }

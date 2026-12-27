@@ -1,4 +1,6 @@
 ---
+import { responsiveArticleHtml } from '../lib/article-images.mjs';
+import responsiveRegistry from '../../../../data/responsive-images.json';
 import { dateMarkup } from '../lib/display-date.mjs';
 import StageLayout from '../layouts/StageLayout.astro';
 import { asset } from '../lib/catalog.mjs';
@@ -21,7 +23,7 @@ const {input,category,sort,sortLabels,categories,total,visible,active,archived}=
       <button type="submit">套用</button><a href="/projects/">清除條件</a>
     </form>
     <p role="status">顯示 {visible.length}／{total} 個專案</p>
-    <div class="muted"><Fragment set:html={content.body} /></div>
+    <div class="muted"><Fragment set:html={responsiveArticleHtml(content.body,responsiveRegistry)} /></div>
     {visible.length ? [{label:"維護中的專案",rows:active},{label:"已封存專案（Archived）",rows:archived}].filter(group=>group.rows.length).map(group=><section aria-label={group.label} class="project-section"><h2 class="section-title">{group.label}（{group.rows.length}）</h2><ul class="projects">{group.rows.map(p=><li data-project={p.title}>
       <p class="muted project-meta"><span>{p.category}</span><span class="project-date">{p.updatedAt?<Fragment set:html={dateMarkup(p.updatedAt)} />:'更新日期不詳'}</span></p>
       <h2>{p.href?<a href={p.href}>{p.title}</a>:p.title}</h2>
