@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { redirectOptions, findRedirectOption } from '../public/bookmarks/redirect-options.mjs'
+import { captureTarget, redirectOptions, findRedirectOption } from '../public/bookmarks/redirect-options.mjs'
 import { sourceInfo, sourceBadge } from '../public/bookmarks/source-meta.mjs'
 
 const choice = (url, id) => redirectOptions(url).find((x) => x.id === id)
@@ -34,7 +34,7 @@ test('admin submits publisher defaults on create and preserves explicit redirect
     return fields.get(id)
   }
   const requests = []
-  const attach = new Function('$', 'referenceEditor', 'summaryEditor', 'request', 'refresh', 'status', 'editingStatus', handler)
+  const attach = new Function('$', 'referenceEditor', 'summaryEditor', 'request', 'refresh', 'status', 'editingStatus', 'initialEditTitle', handler)
   attach(field, { collect: async () => [] }, { prepareSave: async () => true }, async (path, method, body) => requests.push({ path, method, body }), async () => {}, () => {}, 2)
   field('editUrl').value = 'https://nymag.com/intelligencer/article/substack-hamish-mckenzie-emily-sundberg-max-stein.html'
   const submit = () => field('editForm').onsubmit({ preventDefault() {} })
@@ -112,4 +112,16 @@ test('mobile review snaps cards without splitting the pending count from its fir
   assert.match(js, /categoryChinese/)
   assert.match(js, /tagOrders/)
   assert.doesNotMatch(js, /data-add-category/)
+})
+
+test('UnWall is first alternative and only replaces default capture on tested paths',()=>{
+  const url='https://www.ft.com/content/abc?a=1&b=2#part'
+  const redirect_url=choice(url,'archive').url
+  assert.equal(redirectOptions(url)[1].id,'unwall')
+  assert.equal(captureTarget({url,redirect_url}),'https://unwall.app/www.ft.com/content/abc?a=1&b=2')
+  assert.equal(captureTarget({url,redirect_url,summary:'done'}),redirect_url)
+  assert.equal(captureTarget({url,redirect_url:null}),url)
+  assert.equal(captureTarget({url,redirect_url:'https://custom.test/'}),'https://custom.test/')
+  assert.equal(choice('https://unwall.app/www.ft.com/content/a','unwall'),undefined)
+  assert.equal(choice('https://user:pass@example.com/','unwall'),undefined)
 })

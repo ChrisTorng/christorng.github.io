@@ -1,3 +1,4 @@
+import { redirectOptions } from './redirect-options.mjs';
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { sourceBadge } from './source-meta.mjs';
 import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
@@ -146,6 +147,10 @@ async function refresh() {
  }
 }
 let editingStatus=null;
+function updateAlternatives(){
+ const list=$('redirectAlternatives');
+ list.replaceChildren(...redirectOptions($('editUrl').value).filter(x=>x.url).map(x=>new Option(x.label,x.url)));
+}
 let initialEditTitle;
 function edit(b) {
  editingStatus=b?.status??null;
@@ -160,6 +165,7 @@ function edit(b) {
  $('editRedirectUrl').value=b?.redirect_url||'';
  $('editRedirectUrl').placeholder=b?'':'留空由系統依來源選擇';
  $('editUrl').value=b?.url||'';
+ updateAlternatives();
  $('editImageUrl').value=b?.image_url||'';
  imagePreview();
  $('editSummary').value=b?.summary||'';
@@ -195,7 +201,7 @@ $('app').innerHTML=`
  <label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label><div><button type="button" id="translateTitle">翻譯標題</button> <span id="titleProgress" role="status" aria-live="polite"></span></div>
  <label>原文標題（例如英文）<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>
  <label>原始網址<input id="editUrl" type="url" required autocomplete="url"></label>
- <label>重導向網址（選填，優先開啟）<input id="editRedirectUrl" type="url" autocomplete="off"></label>
+ <label>重導向網址（選填，優先開啟）<input id="editRedirectUrl" type="url" autocomplete="off" list="redirectAlternatives"><datalist id="redirectAlternatives"></datalist></label>
  <label>圖片網址（選填，清空即可移除圖片）<input id="editImageUrl" type="url" autocomplete="off" placeholder="https://..."></label><img id="editImagePreview" alt="圖片預覽" hidden>
  <label>網站摘要（Markdown）<textarea id="editSummary" maxlength="5000" placeholder="支援 Markdown：連結、清單、引用、粗體等"></textarea></label>${editMathPreviewMarkup}
  <details id="editFullTextPanel"><summary>貼文章全文，重新產生摘要</summary>
@@ -212,6 +218,7 @@ $('app').innerHTML=`
  <div class="dialog-actions"><button type="submit">儲存對照</button><button type="button" id="closeTags">關閉</button></div>
  </form></dialog>`;
 const summaryEditor=createSummaryEditor(request,refreshBookmarkMathPreview);
+$('editUrl').addEventListener('input',updateAlternatives);
 const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}),summaryEditor.fromReference);
 $('editImageUrl').addEventListener('input',imagePreview);
 bindBookmarkMathPreview();

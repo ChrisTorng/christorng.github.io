@@ -12,6 +12,8 @@ export function redirectOptions(input) {
   }catch{return options;}
   u.hash='';
   const original=u.href;
+  if(u.protocol==='https:' && !u.port && u.hostname!=='unwall.app' && u.hostname.includes('.') && !/^[\d.]+$/.test(u.hostname))
+    options.push({id:'unwall',label:'UnWall',title:'使用 UnWall 閱讀原文',url:'https://unwall.app/'+original.slice(8)});
   options.push(
     {id:'wayback',label:'Wayback',title:'Internet Archive：未指定固定快照',url:'https://web.archive.org/'+original},
     {id:'archive',label:'Archive.today',title:'Archive.today：依原網址查詢或建立快照，不綁定快照 ID',url:'https://archive.is/submit/?url='+encodeURIComponent(original)}
@@ -50,4 +52,32 @@ export function redirectOptions(input) {
 export function findRedirectOption(original, stored){
   const value=(stored||'').trim();
   return redirectOptions(original).find(x=>x.id!=='manual'&&x.url===value)?.id||'manual';
+}
+
+function useUnwall(u) {
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return false;
+  if (u.hostname === 'www.404media.co') return /^\/[a-z0-9]+(?:-[a-z0-9]+){4,}\/?$/i.test(u.pathname);
+  const prefix = {
+    'nymag.com': '/intelligencer/article/',
+    'www.economist.com': '/interactive/',
+    'www.ft.com': '/content/',
+    'www.theatlantic.com': '/magazine/archive/',
+    'www.wsj.com': '/world/',
+    'www.wired.com': '/story/',
+    'www.newscientist.com': '/interactives/'
+  }[u.hostname];
+  return typeof prefix === 'string' && u.pathname.startsWith(prefix) && u.pathname.length > prefix.length;
+}
+
+// For the browser capture only. Leave saved links and explicit overrides intact.
+export function captureTarget(b) {
+  const target=b.preferred_url||b.redirect_url||b.url;
+  if(String(b.summary||'').trim())return target;
+  try {
+    const u=new URL(b.url);
+    if(!useUnwall(u))return target;
+    const options=redirectOptions(b.url);
+    if(target===options.find(x=>x.id==='archive').url)return options.find(x=>x.id==='unwall').url;
+  }catch{}
+  return target;
 }

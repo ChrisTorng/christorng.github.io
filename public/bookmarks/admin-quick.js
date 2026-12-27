@@ -1,5 +1,5 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
-import { redirectOptions, findRedirectOption } from './redirect-options.mjs';
+import { captureTarget, redirectOptions, findRedirectOption } from './redirect-options.mjs';
 import { sourceBadge } from './source-meta.mjs';
 import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
 const $ = id => document.getElementById(id);
@@ -185,7 +185,7 @@ function readingLabel(b){const r=b.reading;if(!r||r.minutes==null)return '長度
 const readingUrl=b=>'/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
 function deepReadingMarkup(summary){return summary?'<section class="quick-deep-reading"><strong>精讀摘要</strong><div class="admin-math-body">'+renderAdminMarkdown(summary)+'</div></section>':'';}
 function card(b,kind,first=false){
- const target=b.preferred_url||b.redirect_url||b.url;
+ const target=captureTarget(b);
  const expanded=state.expanded.has(b.id);
  if(kind==='deferred'&&!expanded) return '<article class="quick-item deferred collapsed" data-id="'+esc(b.id)+'" data-kind="deferred"><button type="button" class="quick-expand" data-toggle-deferred aria-expanded="false">▸ '+renderMathTitle(b.title_zh||b.title)+'</button>'+writeNoteLink(b)+'</article>';
  const original=b.title_original&&b.title_original!==(b.title_zh||b.title)
@@ -444,7 +444,7 @@ function captureNow(b){
  state.summaryActivity.set(b.id,'正在要求已開啟的原文頁面立即擷取…');
  updateCard(b);
  const attempt={};state.captureAttempts.set(b.id,attempt);
- window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-request',{detail:{id:b.id,url:b.preferred_url||b.redirect_url||b.url,source:b.url,manual:true}}));
+ window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-request',{detail:{id:b.id,url:captureTarget(b),source:b.url,manual:true}}));
  scheduleCaptureCheck(b.id,attempt);
 }
 window.addEventListener('blog-bookmarks:capture-queued',event=>{
