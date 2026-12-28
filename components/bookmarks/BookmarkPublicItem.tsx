@@ -220,36 +220,44 @@ export default function BookmarkPublicItem({
             </p>
           )}
           {!!item.references?.length && (
-            <div
-              className="mt-1 space-y-1 text-xs"
-              aria-label="延伸參考網址"
-            >
-              {item.references.filter(reference => reference.url !== item.url && reference.url !== alternate?.href).map((reference) => (
-                <p key={reference.url}><a
-                  href={reference.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={reference.title}
-                  className="text-primary-500 hover:text-primary-600 inline-flex max-w-full min-w-0 items-center gap-1.5"
-                >
-                  {reference.kind === 'hacker-news' ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src="https://news.ycombinator.com/favicon.ico"
-                      alt=""
-                      width={16}
-                      height={16}
-                      loading="lazy"
-                      className="h-4 w-4 shrink-0"
-                    />
-                  ) : (
-                    <span aria-hidden="true">↗</span>
-                  )}
-                  <span className="min-w-0 break-words">
-                    {reference.kind === 'hacker-news' ? 'Hacker News 留言' + (reference.title && reference.title !== 'Hacker News 留言' ? '：' + reference.title : '') : reference.title}
-                  </span>
-                </a></p>
-              ))}
+            <div className="mt-1 space-y-1 text-xs" aria-label="延伸參考網址">
+              {item.references
+                .filter(
+                  (reference) => reference.url !== item.url && reference.url !== alternate?.href
+                )
+                .map((reference) => (
+                  <p key={reference.url}>
+                    <a
+                      href={reference.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={reference.title}
+                      className="text-primary-500 hover:text-primary-600 inline-flex max-w-full min-w-0 items-center gap-1.5"
+                    >
+                      {reference.kind === 'hacker-news' ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src="https://news.ycombinator.com/favicon.ico"
+                          alt=""
+                          width={16}
+                          height={16}
+                          loading="lazy"
+                          className="h-4 w-4 shrink-0"
+                        />
+                      ) : (
+                        <span aria-hidden="true">↗</span>
+                      )}
+                      <span className="min-w-0 break-words">
+                        {reference.kind === 'hacker-news'
+                          ? 'Hacker News 留言' +
+                            (reference.title && reference.title !== 'Hacker News 留言'
+                              ? '：' + reference.title
+                              : '')
+                          : reference.title}
+                      </span>
+                    </a>
+                  </p>
+                ))}
             </div>
           )}
         </div>
