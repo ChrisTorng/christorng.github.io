@@ -62,7 +62,7 @@ function metricLine(label,value){
 }
 function card(item){
  const a=item.analysis;
- const url=safeLink(item.redirect_url||item.url)||safeLink(item.url);
+ const url=safeLink(item.preferred_url||item.redirect_url||item.url)||safeLink(item.url);
  const title=item.title_zh||item.title||item.title_original||'未命名';
  const summary=String(item.summary||'').trim();
  const score=dimensionValue(item,'score');

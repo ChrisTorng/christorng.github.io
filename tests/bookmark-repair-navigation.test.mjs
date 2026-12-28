@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {captureTarget,redirectOptions,findRedirectOption} from '../public/bookmarks/redirect-options.mjs';
 const programs=['admin/repair/index.html','admin.js','admin-quick.js'].map(path=>{
  const source=readFileSync(new URL('../public/bookmarks/'+path,import.meta.url),'utf8');
  return (path.endsWith('.html')?source.split('<script type="module">')[1].split('</script>')[0]:source).replace(/^import[^\n]*\n/gm,'');
@@ -23,7 +24,7 @@ async function run(i,path,editId,items=[first,second],record=second){
   return {ok:true,json:async()=>response};
  };
  const window={addEventListener(){},dispatchEvent(){},scrollTo(){}};
- const ctx=vm.createContext({document,location,localStorage:store,sessionStorage:store,window,fetch:request,URL,URLSearchParams,CustomEvent:class{},history:{pushState(){},replaceState(){},back(){}},renderMathTitle:s=>s,renderAdminMarkdown:s=>s,editMathPreviewMarkup:'',bindBookmarkMathPreview(){},refreshBookmarkMathPreview(){},openBookmarkMathPreview(){},referenceEditorMarkup:'',createSummaryEditor:()=>({reset(){},prepareSave:async()=>true}),createReferenceEditor:()=>({reset(){},collect:async()=>[]}),sourceBadge:()=>'',redirectOptions:()=>[],findRedirectOption:()=>'',console});
+ const ctx=vm.createContext({document,location,localStorage:store,sessionStorage:store,window,fetch:request,URL,URLSearchParams,Option:class{constructor(text,value){this.text=text;this.value=value;}},CustomEvent:class{},history:{pushState(){},replaceState(){},back(){}},renderMathTitle:s=>s,renderAdminMarkdown:s=>s,editMathPreviewMarkup:'',bindBookmarkMathPreview(){},refreshBookmarkMathPreview(){},openBookmarkMathPreview(){},referenceEditorMarkup:'',createSummaryEditor:()=>({reset(){},prepareSave:async()=>true}),createReferenceEditor:()=>({reset(){},collect:async()=>[]}),sourceBadge:()=>'',captureTarget,redirectOptions,findRedirectOption,console});
  vm.runInContext(programs[i],ctx);
  await new Promise(r=>setImmediate(r));
  await new Promise(r=>setImmediate(r));
@@ -32,7 +33,7 @@ async function run(i,path,editId,items=[first,second],record=second){
 test('repair can open and save the exact record in either manager',async()=>{
  const repair=await run(0,'/bookmarks/admin/repair/','id');
  assert.equal(repair.get('title').innerHTML,second.title);
- assert.deepEqual(repair.get('manage-item').children.map(x=>x.href),['/bookmarks/admin/?id='+id,'/bookmarks/admin/quick/?id='+id]);
+ assert.deepEqual(repair.get('manage-item').children.map(x=>x.href),['/bookmarks/admin/?id='+id,'/bookmarks/admin/quick/?id='+id,'/bookmarks/admin/reading/?id='+id]);
  const absent=await run(0,'/bookmarks/admin/repair/','id',[first]);
  assert.equal(absent.get('entry').hidden,true);
  assert.equal(absent.get('show-all-repairs').hidden,false);

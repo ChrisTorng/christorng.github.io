@@ -47,7 +47,7 @@ function safeImageUrl(value?: string | null) {
 
 function alternateSource(item: PublicBookmark) {
   try {
-    const url = new URL(item.redirect_url || item.preferred_url || '')
+    const url = new URL(item.preferred_url || item.redirect_url || '')
     const original = new URL(item.url)
     original.hash = ''
     url.hash = ''

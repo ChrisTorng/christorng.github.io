@@ -54,13 +54,14 @@ test('admin submits publisher defaults on create and preserves explicit redirect
   assert.equal(requests[2].body.redirect_url, '')
 })
 
-test('X/Twitter has both known Nitter destinations, selected by target URL', () => {
-  const url = 'https://x.com/cocktailpeanut/status/1860756706357022812'
-  assert.equal(choice(url, 'nitter-a').url, 'https://nitter.tiekoetter.com/cocktailpeanut/status/1860756706357022812')
-  assert.equal(choice(url, 'nitter-b').url, 'https://nitter.meowing.monster/cocktailpeanut/status/1860756706357022812')
-  assert.equal(findRedirectOption(url, choice(url, 'nitter-b').url), 'nitter-b')
+test('X reader choice is the live server-managed option, never a hard-coded Nitter host', () => {
+  const url='https://x.com/cocktailpeanut/status/1860756706357022812';
+  const target='https://lightbrd.com/cocktailpeanut/status/1860756706357022812';
+  const auto=redirectOptions(url,target).find(x=>x.id==='auto');
+  assert.equal(auto.url,target);
+  assert.ok(!redirectOptions(url,target).some(x=>String(x.url).includes('nitter')));
+  assert.equal(captureTarget({url,redirect_url:'https://nitter.tiekoetter.com/cocktailpeanut/status/1860756706357022812',preferred_url:target}),target);
 })
-
 test('Reddit, GitHub and arXiv rules match the existing Tampermonkey transforms', () => {
   assert.equal(choice('https://old.reddit.com/r/linux/comments/1puojsr/?ref=123', 'reddit').url,
     'https://www.reddit.com/r/linux/comments/1puojsr/?ref=123')
@@ -114,12 +115,13 @@ test('mobile review snaps cards without splitting the pending count from its fir
   assert.doesNotMatch(js, /data-add-category/)
 })
 
-test('UnWall is first alternative and only replaces default capture on tested paths',()=>{
+test('Capture obeys server resolution regardless of summary or old stored alternative',()=>{
   const url='https://www.ft.com/content/abc?a=1&b=2#part'
   const redirect_url=choice(url,'archive').url
+  const preferred_url='https://unwall.app/www.ft.com/content/abc?a=1&b=2'
   assert.equal(redirectOptions(url)[1].id,'unwall')
-  assert.equal(captureTarget({url,redirect_url}),'https://unwall.app/www.ft.com/content/abc?a=1&b=2')
-  assert.equal(captureTarget({url,redirect_url,summary:'done'}),redirect_url)
+  assert.equal(captureTarget({url,redirect_url,preferred_url}),preferred_url)
+  assert.equal(captureTarget({url,redirect_url,preferred_url,summary:'done'}),preferred_url)
   assert.equal(captureTarget({url,redirect_url:null}),url)
   assert.equal(captureTarget({url,redirect_url:'https://custom.test/'}),'https://custom.test/')
   assert.equal(choice('https://unwall.app/www.ft.com/content/a','unwall'),undefined)

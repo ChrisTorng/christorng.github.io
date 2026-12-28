@@ -1,5 +1,5 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
-import { captureTarget, redirectOptions, findRedirectOption } from './redirect-options.mjs';
+import { captureTarget, redirectOptions, findRedirectOption } from './redirect-options.mjs?v=276d0f319fff';
 import { sourceBadge } from './source-meta.mjs';
 import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
 const $ = id => document.getElementById(id);
@@ -615,9 +615,9 @@ function openCategoryDialog(b){
  $('categoryDialog').showModal();
  $('categoryHeading').focus({preventScroll:true});
 }
-let manualRedirectValue='';
+let manualRedirectValue='',automaticSource='',automaticTarget='';
 function renderRedirectModes(mode='manual'){
- const options=redirectOptions($('editUrl').value);
+ const options=redirectOptions($('editUrl').value,$('editUrl').value===automaticSource?automaticTarget:'');
  if(!options.some(x=>x.id===mode))mode='manual';
  const group=$('redirectModes');
  group.innerHTML=options.map(x=>
@@ -628,7 +628,8 @@ function renderRedirectModes(mode='manual'){
  field.readOnly=mode!=='manual';
  if(mode==='manual')field.value=manualRedirectValue;
  else field.value=options.find(x=>x.id===mode)?.url||'';
- field.title=field.readOnly?'依所選規則產生；切換至「手動」即可編輯':'可自行輸入完整網址，或留空';
+ field.title=field.readOnly?'依所選規則產生；切換至「手動」即可編輯':'可自行輸入固定替代網址，或留空依目前規則';
+ field.placeholder=mode==='auto'?'儲存時依目前規則解析':'';
 }
 function activeRedirectMode(){
  return $('redirectModes').querySelector('input[name="redirectMode"]:checked')?.value||'manual';
@@ -705,7 +706,8 @@ function edit(b){
  $('editOriginalTitle').value=b.title_original||'';
  $('editUrl').value=b.url||'';
  const storedRedirect=b.redirect_url||'';
- const mode=findRedirectOption(b.url||'',storedRedirect);
+ automaticSource=b.url||'';automaticTarget=b.automatic_url===b.url?'':b.automatic_url||((b.redirect_is_automatic&&b.preferred_url!==b.url)?b.preferred_url:'');
+ const mode=b.redirect_is_automatic?'auto':findRedirectOption(b.url||'',storedRedirect);
  manualRedirectValue=mode==='manual'?storedRedirect:'';
  renderRedirectModes(mode);
  $('editImageUrl').value=b.image_url||'';
@@ -843,7 +845,7 @@ $('editForm').addEventListener('submit',async event=>{
   title_zh:$('editTitle').value.trim(),
   title_original:$('editOriginalTitle').value.trim(),
   url:$('editUrl').value.trim(),
-  redirect_url:$('editRedirectUrl').value.trim(),
+  redirect_url:activeRedirectMode()==='auto'?'':$('editRedirectUrl').value.trim(),
   image_url:$('editImageUrl').value.trim(),
   summary:recapture?'':$('editSummary').value.trim(),
   references

@@ -1,4 +1,4 @@
-import { redirectOptions } from './redirect-options.mjs';
+import { redirectOptions } from './redirect-options.mjs?v=276d0f319fff';
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { sourceBadge } from './source-meta.mjs';
 import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
@@ -163,7 +163,7 @@ function edit(b) {
  initialEditTitle=$('editTitle').value;
  $('editOriginalTitle').value=b?.title_original||'';
  $('editRedirectUrl').value=b?.redirect_url||'';
- $('editRedirectUrl').placeholder=b?'':'留空由系統依來源選擇';
+ $('editRedirectUrl').placeholder='留空依目前規則動態解析';
  $('editUrl').value=b?.url||'';
  updateAlternatives();
  $('editImageUrl').value=b?.image_url||'';
