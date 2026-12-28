@@ -1,7 +1,7 @@
 import { redirectOptions } from './redirect-options.mjs?v=276d0f319fff';
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
-import { sourceBadge } from './source-meta.mjs';
-import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
+import { sourceBadge, secondarySourceLinks } from './source-meta.mjs?v=d18237fdc66a';
+import {createReferenceEditor,referenceEditorMarkup,createRedirectTitleEditor,redirectTitleMarkup,createSummaryEditor} from './reference-editor.mjs?v=0e1915da8781';
 const $ = id => document.getElementById(id);
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
@@ -86,7 +86,7 @@ function itemHtml(b) {
  const reading='<a href="/bookmarks/admin/reading/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a>';
  const repair='<a href="/bookmarks/admin/repair/?id='+encodeURIComponent(b.id)+'">摘要修復</a>';
  const actions='<div class="actions"><button type="button" data-decision="2">'+([3,4].includes(b.status)?'退回未公開':'不公開')+'</button><button type="button" data-decision="3"'+disabled+'>公開</button><button type="button" data-decision="4"'+disabled+'>推薦</button><button type="button" data-decision="5">稍後再決定</button><button type="button" data-edit>編輯</button>'+preview+note+repair+reading+'</div>';
- return '<article class="item" data-id="'+esc(b.id)+'"><div class="item-header"><div class="item-heading"><a class="title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read="'+esc(b.id)+'">'+renderMathTitle(b.title)+' ↗</a>'+originalTitle+info+source+'</div><span class="status-name">'+label+'</span></div>'+thumb(b.image_url,'admin-thumb')+(b.summary?'<div class="summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div>':'')+picker+actions+'</article>';
+ return '<article class="item" data-id="'+esc(b.id)+'"><div class="item-header"><div class="item-heading"><a class="title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read="'+esc(b.id)+'">'+renderMathTitle(b.title)+' ↗</a>'+originalTitle+info+source+secondarySourceLinks(b)+'</div><span class="status-name">'+label+'</span></div>'+thumb(b.image_url,'admin-thumb')+(b.summary?'<div class="summary admin-math-body">'+renderAdminMarkdown(b.summary)+'</div>':'')+picker+actions+'</article>';
 }
 function renderItem(b){
  const article=[...document.querySelectorAll('#items [data-id]')].find(el=>el.dataset.id===b.id);
@@ -162,10 +162,11 @@ function edit(b) {
  $('editTitle').value=b?.title_zh||b?.title||'';
  initialEditTitle=$('editTitle').value;
  $('editOriginalTitle').value=b?.title_original||'';
- $('editRedirectUrl').value=b?.redirect_url||'';
+ $('editRedirectUrl').value=b?.redirect_is_automatic?'':b?.redirect_url||'';
  $('editRedirectUrl').placeholder='留空依目前規則動態解析';
  $('editUrl').value=b?.url||'';
  updateAlternatives();
+ redirectTitleEditor.reset(b?.redirect_is_automatic?'':b?.redirect_title);
  $('editImageUrl').value=b?.image_url||'';
  imagePreview();
  $('editSummary').value=b?.summary||'';
@@ -201,13 +202,13 @@ $('app').innerHTML=`
  <label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label><div><button type="button" id="translateTitle">翻譯標題</button> <span id="titleProgress" role="status" aria-live="polite"></span></div>
  <label>原文標題（例如英文）<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>
  <label>原始網址<input id="editUrl" type="url" required autocomplete="url"></label>
- <label>重導向網址（選填，優先開啟）<input id="editRedirectUrl" type="url" autocomplete="off" list="redirectAlternatives"><datalist id="redirectAlternatives"></datalist></label>
+ <label>重導向網址（選填，優先開啟）<input id="editRedirectUrl" type="url" autocomplete="off" list="redirectAlternatives"><datalist id="redirectAlternatives"></datalist></label>${redirectTitleMarkup}
+ ${referenceEditorMarkup}
  <label>圖片網址（選填，清空即可移除圖片）<input id="editImageUrl" type="url" autocomplete="off" placeholder="https://..."></label><img id="editImagePreview" alt="圖片預覽" hidden>
  <label>網站摘要（Markdown）<textarea id="editSummary" maxlength="5000" placeholder="支援 Markdown：連結、清單、引用、粗體等"></textarea></label>${editMathPreviewMarkup}
  <details id="editFullTextPanel"><summary>貼文章全文，重新產生摘要</summary>
  <label>文章全文（僅供此次 AI 處理，不儲存資料庫）<textarea id="editArticleText" spellcheck="false" placeholder="貼入全文，最多 15 萬字元"></textarea></label>
  <button type="button" id="regenerateSummary">重新摘要並填入上方欄位</button><span id="summaryProgress" role="status"></span></details>
- ${referenceEditorMarkup}
  <div id="editError" role="alert" class="error"></div><div class="dialog-actions"><button id="saveEdit" type="submit">儲存書籤</button><button type="button" id="unpublishEdit" hidden>退回未公開</button><button type="submit" id="clearEditSummary">清空摘要並重抓</button><button type="button" id="cancelEdit">取消</button><button type="button" id="deleteItem">刪除</button></div>
 </form></dialog>
 <dialog id="tagsDialog" aria-labelledby="tagsHeading"><form id="tagsForm">
@@ -219,6 +220,9 @@ $('app').innerHTML=`
  </form></dialog>`;
 const summaryEditor=createSummaryEditor(request,refreshBookmarkMathPreview);
 $('editUrl').addEventListener('input',updateAlternatives);
+const redirectTitleEditor=createRedirectTitleEditor(request,()=>$('editRedirectUrl').value);
+$('editRedirectUrl').addEventListener('input',()=>redirectTitleEditor.changed());
+$('editRedirectUrl').addEventListener('change',()=>redirectTitleEditor.lookup());
 const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}),summaryEditor.fromReference);
 $('editImageUrl').addEventListener('input',imagePreview);
 bindBookmarkMathPreview();
@@ -394,8 +398,10 @@ $('editForm').onsubmit=async e=>{
  if(recapture&&!confirm('儲存其他編輯、清空摘要並前往快速處理重新擷取？'))return;
  $('editError').textContent='';
  const references=await referenceEditor.collect();
+ const redirect_title=await redirectTitleEditor.collect();
  if((!recapture&&!await summaryEditor.prepareSave())||!$('editDialog').open||$('editId').value!==id||$('saveEdit').disabled)return;
  const body={title:$('editTitle').value,title_zh:$('editTitle').value,title_original:$('editOriginalTitle').value,url:$('editUrl').value,image_url:$('editImageUrl').value.trim(),summary:recapture?'':$('editSummary').value,references};
+ if(redirect_title)body.redirect_title=redirect_title;
  if(id&&body.title===initialEditTitle){delete body.title;delete body.title_zh;}
  const redirectUrl=$('editRedirectUrl').value.trim();
  // Omit an empty redirect when creating so the Worker applies its publisher default.

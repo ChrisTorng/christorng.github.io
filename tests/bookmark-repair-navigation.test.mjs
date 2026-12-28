@@ -24,7 +24,7 @@ async function run(i,path,editId,items=[first,second],record=second){
   return {ok:true,json:async()=>response};
  };
  const window={addEventListener(){},dispatchEvent(){},scrollTo(){}};
- const ctx=vm.createContext({document,location,localStorage:store,sessionStorage:store,window,fetch:request,URL,URLSearchParams,Option:class{constructor(text,value){this.text=text;this.value=value;}},CustomEvent:class{},history:{pushState(){},replaceState(){},back(){}},renderMathTitle:s=>s,renderAdminMarkdown:s=>s,editMathPreviewMarkup:'',bindBookmarkMathPreview(){},refreshBookmarkMathPreview(){},openBookmarkMathPreview(){},referenceEditorMarkup:'',createSummaryEditor:()=>({reset(){},prepareSave:async()=>true}),createReferenceEditor:()=>({reset(){},collect:async()=>[]}),sourceBadge:()=>'',captureTarget,redirectOptions,findRedirectOption,console});
+ const ctx=vm.createContext({document,location,localStorage:store,sessionStorage:store,window,fetch:request,URL,URLSearchParams,Option:class{constructor(text,value){this.text=text;this.value=value;}},CustomEvent:class{},history:{pushState(){},replaceState(){},back(){}},renderMathTitle:s=>s,renderAdminMarkdown:s=>s,editMathPreviewMarkup:'',bindBookmarkMathPreview(){},refreshBookmarkMathPreview(){},openBookmarkMathPreview(){},referenceEditorMarkup:'',redirectTitleMarkup:'',createRedirectTitleEditor:()=>({reset(){},changed(){},lookup(){},collect:async()=>undefined}),secondarySourceLinks:()=>'',createSummaryEditor:()=>({reset(){},prepareSave:async()=>true}),createReferenceEditor:()=>({reset(){},collect:async()=>[]}),sourceBadge:()=>'',captureTarget,redirectOptions,findRedirectOption,console});
  vm.runInContext(programs[i],ctx);
  await new Promise(r=>setImmediate(r));
  await new Promise(r=>setImmediate(r));

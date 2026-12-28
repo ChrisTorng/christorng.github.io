@@ -1,3 +1,36 @@
+export const redirectTitleMarkup='<div class="redirect-title-row"><input id="editRedirectTitle" type="text" maxlength="500" placeholder="替代網址標題（自動取得，可修改）" aria-label="替代網址標題"><button type="button" id="lookupRedirectTitle">抓標題</button><span id="redirectTitleStatus" role="status"></span></div>';
+export function createRedirectTitleEditor(request,getUrl) {
+ const field=document.getElementById('editRedirectTitle'),button=document.getElementById('lookupRedirectTitle'),status=document.getElementById('redirectTitleStatus');
+ let url='',generation=0,manual=false,job=null,initialTitle='';
+ function sync({reset=false,title=''}={}) {
+  const next=getUrl().trim();
+  if(reset||next!==url){generation++;url=next;field.value=title;initialTitle=title;manual=false;status.textContent='';job=null;}
+  field.disabled=button.disabled=!url;
+ }
+ async function resolve(force=false){
+  sync();if(!url)return;
+  if(job&&!force)return job;
+  const version=++generation,target=url;
+  if(force)manual=false;
+  button.disabled=true;status.textContent='讀取標題…';
+  const task=(async()=>{
+   try{
+    const result=await request('/reference/lookup','POST',{type:'title',url:target});
+    if(version!==generation||target!==getUrl().trim())return;
+    if(result.found&&!manual)field.value=result.reference.title;
+    status.textContent=result.found?'':'無法取得，可自行填寫';
+   }catch(error){if(version===generation)status.textContent='無法取得，可自行填寫';}
+   finally{if(version===generation){button.disabled=!getUrl().trim();job=null;}}
+  })();
+  job=task;return task;
+ }
+ field.addEventListener('input',()=>{manual=true;});
+ button.addEventListener('click',()=>void resolve(true));
+ return {reset:title=>sync({reset:true,title:title||''}),changed:()=>sync(),lookup:()=>void resolve(),async collect(){
+  sync();if(job)await job;
+  return url&&url===getUrl().trim()&&field.value.trim()&&field.value.trim()!==initialTitle?field.value.trim():undefined;
+ }};
+}
 // Shared by full and quick bookmark editors. No reference is created until Save.
 export const referenceEditorMarkup =
  '<section class="reference-editor" aria-label="額外參考網址">'+
@@ -34,11 +67,15 @@ export function createReferenceEditor(request,getSource,previewSummary) {
     summaryButton.disabled=!urlField.value;
     titleField.value=ref.title||'';
     let changedTitle=false;
+    let associatedUrl=urlField.value.trim(),lookupSerial=0;
     let summarizing=false;
     titleField.addEventListener('input',()=>{changedTitle=true;});
-    async function resolve() {
+    async function resolve(force=false) {
       const url=urlField.value.trim();
       if(!url)return;
+      const serial=++lookupSerial;
+      if(url!==associatedUrl){titleField.value='';changedTitle=false;associatedUrl=url;}
+      if(force)changedTitle=false;
       const version=generation;
       const btn=row.querySelector('.reference-lookup');
       btn.disabled=true;
@@ -46,17 +83,21 @@ export function createReferenceEditor(request,getSource,previewSummary) {
       pending.add(task);
       try{
         const data=await task;
-        if(version!==generation||!row.isConnected||urlField.value.trim()!==url)return;
-        if(!changedTitle||!titleField.value.trim())titleField.value=data.reference.title;
+        if(version!==generation||serial!==lookupSerial||!row.isConnected||urlField.value.trim()!==url)return;
+        if(data.found&&!changedTitle)titleField.value=data.reference.title;
         row.dataset.kind=data.reference.kind||'link';
         if(row.dataset.kind==='hacker-news')checkbox.checked=true;
-        notify(data.found?'已取得參考網頁標題':'無法取得標題，可自行填寫或沿用網域名稱');
+        notify(data.found?'已取得參考網頁標題':'無法取得標題，請自行填寫；留白時顯示網域名稱');
       }catch(error){if(version===generation)notify('讀取標題失敗：'+error.message,true);}
       finally{pending.delete(task);btn.disabled=false;}
     }
-    urlField.addEventListener('change',resolve);
-    urlField.addEventListener('input',()=>{summaryButton.disabled=summarizing||!urlField.value.trim();});
-    row.querySelector('.reference-lookup').addEventListener('click',resolve);
+    urlField.addEventListener('change',()=>void resolve());
+    urlField.addEventListener('input',()=>{
+      const url=urlField.value.trim();
+      if(url!==associatedUrl){titleField.value='';changedTitle=false;associatedUrl=url;lookupSerial++;}
+      summaryButton.disabled=summarizing||!url;
+    });
+    row.querySelector('.reference-lookup').addEventListener('click',()=>void resolve(true));
     summaryButton.addEventListener('click',async()=>{
       const url=urlField.value.trim();
       const version=generation;

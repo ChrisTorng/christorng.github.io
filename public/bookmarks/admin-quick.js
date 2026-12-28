@@ -1,7 +1,7 @@
 import { renderMathTitle, renderAdminMarkdown, editMathPreviewMarkup, bindBookmarkMathPreview, refreshBookmarkMathPreview, openBookmarkMathPreview } from '/shared/math-v1/admin-math.mjs';
 import { captureTarget, redirectOptions, findRedirectOption } from './redirect-options.mjs?v=276d0f319fff';
-import { sourceBadge } from './source-meta.mjs';
-import {createReferenceEditor,referenceEditorMarkup,createSummaryEditor} from './reference-editor.mjs?v=6b6581aa777c';
+import { sourceBadge, secondarySourceLinks } from './source-meta.mjs?v=d18237fdc66a';
+import {createReferenceEditor,referenceEditorMarkup,createRedirectTitleEditor,redirectTitleMarkup,createSummaryEditor} from './reference-editor.mjs?v=0e1915da8781';
 const $ = id => document.getElementById(id);
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const tokenKey = 'blog-bookmarks-admin-token';
@@ -205,7 +205,7 @@ function card(b,kind,first=false){
  return '<article class="quick-item '+kind+(first?' first-pending':'')+(kind==='deferred'?' expanded':'')+'" data-id="'+esc(b.id)+'" data-kind="'+kind+'" tabindex="-1">'+
   (kind==='deferred'?'<button type="button" class="quick-collapse" data-toggle-deferred aria-expanded="true">▾ 收合</button>':'')+
   '<div class="quick-main"><div class="quick-content">'+thumb(b.image_url,'quick-thumb quick-thumb-mobile')+'<a class="quick-title" href="'+esc(target)+'" target="_blank" rel="noopener noreferrer" data-read>'+renderMathTitle(b.title_zh||b.title)+' ↗</a>'+
-  original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+'</div><div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a> · <a href="'+readingUrl(b)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div>'+
+  original+'<div class="quick-source">'+sourceBadge(b.url)+' · '+esc(readingLabel(b))+'</div>'+secondarySourceLinks(b)+'<div class="quick-date"><a href="/bookmarks/view/?id='+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer" title="預覽書籤單項頁">'+esc(dateText(b.created_at))+'</a> · <a href="'+readingUrl(b)+'" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div>'+
   thumb(b.image_url,'quick-thumb quick-thumb-desktop')+summaryMarkup(b)+deepReadingMarkup(b.reading?.summary)+
   '</div><div class="quick-actions">'+actions+
   '<button type="button" data-edit>編輯</button>'+
@@ -710,6 +710,7 @@ function edit(b){
  const mode=b.redirect_is_automatic?'auto':findRedirectOption(b.url||'',storedRedirect);
  manualRedirectValue=mode==='manual'?storedRedirect:'';
  renderRedirectModes(mode);
+ redirectTitleEditor.reset(b.redirect_title);
  $('editImageUrl').value=b.image_url||'';
  imagePreview();
  $('editSummary').value=b.summary||'';
@@ -776,13 +777,13 @@ $('app').innerHTML=
  '<label>繁體中文標題<input id="editTitle" required maxlength="500" autocomplete="off"></label><div><button type="button" id="translateTitle">翻譯標題</button> <span id="titleProgress" role="status" aria-live="polite"></span></div>'+
  '<label>原文標題<input id="editOriginalTitle" maxlength="500" autocomplete="off"></label>'+
  '<label>原始網址<input id="editUrl" type="url" required></label>'+
- '<div class="redirect-group"><div class="redirect-header"><span>重導向網址</span><div id="redirectModes" role="radiogroup" aria-label="重導向方式"></div></div><input id="editRedirectUrl" type="url" aria-label="重導向網址" autocomplete="off"></div>'+
- '<div class="edit-image-group"><label>圖片網址（選填，清空即可移除）<input id="editImageUrl" type="url" autocomplete="off" placeholder="https://..."></label><img id="editImagePreview" alt="圖片預覽" hidden></div>'+
+ '<div class="redirect-group"><div class="redirect-header"><span>重導向網址</span><div id="redirectModes" role="radiogroup" aria-label="重導向方式"></div></div><input id="editRedirectUrl" type="url" aria-label="重導向網址" autocomplete="off">'+redirectTitleMarkup+'</div>'+
+ referenceEditorMarkup+'<div class="edit-image-group"><label>圖片網址（選填，清空即可移除）<input id="editImageUrl" type="url" autocomplete="off" placeholder="https://..."></label><img id="editImagePreview" alt="圖片預覽" hidden></div>'+
  '<label id="editSummaryGroup">摘要（Markdown）<textarea id="editSummary" maxlength="5000" placeholder="支援 Markdown；儲存後點日期預覽"></textarea></label>'+editMathPreviewMarkup+
  '<details id="editFullTextPanel"><summary>貼文章全文，重新產生摘要</summary>'+
  '<label>文章全文（僅用於此次 AI 處理，不儲存於資料庫）<textarea id="editArticleText" placeholder="貼入文章全文，最多 15 萬字元" spellcheck="false"></textarea></label>'+
  '<button type="button" id="regenerateSummary">重新摘要並填入上方欄位</button><span id="summaryProgress" role="status"></span></details>'+
- referenceEditorMarkup+'<section id="editDeepReading"><button id="editReadingGenerate" type="button">產生精讀摘要</button><span id="editReadingStatus" role="status"></span><div id="editReadingResult"></div></section></div>'+
+ '<section id="editDeepReading"><button id="editReadingGenerate" type="button">產生精讀摘要</button><span id="editReadingStatus" role="status"></span><div id="editReadingResult"></div></section></div>'+
  '<div id="editError" role="alert" class="error"></div><div class="dialog-actions"><button id="saveEdit" type="submit">儲存</button><button id="clearEditSummary" type="submit">清空摘要並重抓</button><button id="cancelEdit" type="button">取消</button></div>'+
  '</form></dialog>'+
  '<dialog id="categoryDialog" aria-labelledby="categoryHeading"><form id="categoryForm">'+
@@ -794,6 +795,7 @@ $('app').innerHTML=
  '</form></dialog>';
 $('editReadingGenerate').onclick=()=>void generateEditReading();
 const summaryEditor=createSummaryEditor(request,refreshBookmarkMathPreview);
+const redirectTitleEditor=createRedirectTitleEditor(request,()=>activeRedirectMode()==='manual'?$('editRedirectUrl').value:'');
 const referenceEditor=createReferenceEditor(request,()=>({url:$('editUrl').value.trim(),redirect_url:$('editRedirectUrl').value.trim()}),summaryEditor.fromReference);
 $('editImageUrl').addEventListener('input',imagePreview);
 bindBookmarkMathPreview();
@@ -803,12 +805,16 @@ $('redirectModes').addEventListener('change',event=>{
  if(!event.target.matches('input[name="redirectMode"]'))return;
  if(activeRedirectMode()==='manual')renderRedirectModes('manual');
  else renderRedirectModes(activeRedirectMode());
+ redirectTitleEditor.changed();
 });
 $('editRedirectUrl').addEventListener('input',()=>{
  if(activeRedirectMode()==='manual')manualRedirectValue=$('editRedirectUrl').value;
+ redirectTitleEditor.changed();
 });
+$('editRedirectUrl').addEventListener('change',()=>redirectTitleEditor.lookup());
 $('editUrl').addEventListener('input',()=>{
  renderRedirectModes(activeRedirectMode());
+ redirectTitleEditor.changed();
 });
 
 $('cancelCategory').onclick=()=>$('categoryDialog').close();
@@ -840,6 +846,7 @@ $('editForm').addEventListener('submit',async event=>{
  if(recapture&&!confirm('儲存其他編輯、清空摘要並重新擷取？'))return;
  $('editError').textContent='';
  const references=await referenceEditor.collect();
+ const redirect_title=await redirectTitleEditor.collect();
  if((!recapture&&!await summaryEditor.prepareSave())||!$('editDialog').open||$('editId').value!==id||state.busy.has(id))return;
  const raw={
   title_zh:$('editTitle').value.trim(),
@@ -848,7 +855,7 @@ $('editForm').addEventListener('submit',async event=>{
   redirect_url:activeRedirectMode()==='auto'?'':$('editRedirectUrl').value.trim(),
   image_url:$('editImageUrl').value.trim(),
   summary:recapture?'':$('editSummary').value.trim(),
-  references
+  references, ...(redirect_title?{redirect_title}:{})
  };
  if(!raw.title_zh||!raw.url)return;
  if(raw.title_zh===initialEditTitle)delete raw.title_zh;

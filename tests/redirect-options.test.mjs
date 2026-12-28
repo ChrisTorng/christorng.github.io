@@ -34,8 +34,8 @@ test('admin submits publisher defaults on create and preserves explicit redirect
     return fields.get(id)
   }
   const requests = []
-  const attach = new Function('$', 'referenceEditor', 'summaryEditor', 'request', 'refresh', 'status', 'editingStatus', 'initialEditTitle', handler)
-  attach(field, { collect: async () => [] }, { prepareSave: async () => true }, async (path, method, body) => requests.push({ path, method, body }), async () => {}, () => {}, 2)
+  const attach = new Function('$', 'referenceEditor', 'redirectTitleEditor', 'summaryEditor', 'request', 'refresh', 'status', 'editingStatus', 'initialEditTitle', handler)
+  attach(field, { collect: async () => [] }, { collect:async()=>field('editRedirectTitle').value||undefined }, { prepareSave: async () => true }, async (path, method, body) => requests.push({ path, method, body }), async () => {}, () => {}, 2)
   field('editUrl').value = 'https://nymag.com/intelligencer/article/substack-hamish-mckenzie-emily-sundberg-max-stein.html'
   const submit = () => field('editForm').onsubmit({ preventDefault() {} })
 
@@ -44,11 +44,14 @@ test('admin submits publisher defaults on create and preserves explicit redirect
   assert.equal(Object.hasOwn(requests[0].body, 'redirect_url'), false)
 
   field('editRedirectUrl').value = 'https://archive.is/custom'
+  field('editRedirectTitle').value = 'Original reference title'
   await submit()
   assert.equal(requests[1].body.redirect_url, 'https://archive.is/custom')
+  assert.equal(requests[1].body.redirect_title, 'Original reference title')
 
   field('editId').value = 'existing-bookmark'
   field('editRedirectUrl').value = ''
+  field('editRedirectTitle').value = ''
   await submit()
   assert.equal(requests[2].method, 'PATCH')
   assert.equal(requests[2].body.redirect_url, '')

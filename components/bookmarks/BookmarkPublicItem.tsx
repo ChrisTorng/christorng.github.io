@@ -63,7 +63,7 @@ function alternateSource(item: PublicBookmark) {
     let label = host
     if (host === 'web.archive.org') label = 'Web Archive'
     else if (/^(?:www\.)?archive\.(?:is|today|ph|fo|li|md|vn)$/.test(host)) label = 'Archive.today'
-    return { href: url.href, label }
+    return { href: url.href, label: item.redirect_title?.trim() || label }
   } catch {
     return null
   }
@@ -219,6 +219,39 @@ export default function BookmarkPublicItem({
               </a>
             </p>
           )}
+          {!!item.references?.length && (
+            <div
+              className="mt-1 space-y-1 text-xs"
+              aria-label="延伸參考網址"
+            >
+              {item.references.filter(reference => reference.url !== item.url && reference.url !== alternate?.href).map((reference) => (
+                <p key={reference.url}><a
+                  href={reference.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={reference.title}
+                  className="text-primary-500 hover:text-primary-600 inline-flex max-w-full min-w-0 items-center gap-1.5"
+                >
+                  {reference.kind === 'hacker-news' ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src="https://news.ycombinator.com/favicon.ico"
+                      alt=""
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                      className="h-4 w-4 shrink-0"
+                    />
+                  ) : (
+                    <span aria-hidden="true">↗</span>
+                  )}
+                  <span className="min-w-0 break-words">
+                    {reference.kind === 'hacker-news' ? 'Hacker News 留言' + (reference.title && reference.title !== 'Hacker News 留言' ? '：' + reference.title : '') : reference.title}
+                  </span>
+                </a></p>
+              ))}
+            </div>
+          )}
         </div>
         {image && !imageFailed && (
           <a
@@ -262,40 +295,6 @@ export default function BookmarkPublicItem({
           <ReadingStats reading={item.reading_summary} />
           <SafeMarkdown text={item.reading_summary.summary} baseUrl={item.url} />
         </section>
-      )}
-      {!!item.references?.length && (
-        <div
-          className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm"
-          aria-label="延伸參考網址"
-        >
-          {item.references.map((reference) => (
-            <a
-              key={reference.url}
-              href={reference.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={reference.title}
-              className="text-primary-500 hover:text-primary-600 inline-flex max-w-full min-w-0 items-center gap-1.5"
-            >
-              {reference.kind === 'hacker-news' ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src="https://news.ycombinator.com/favicon.ico"
-                  alt=""
-                  width={16}
-                  height={16}
-                  loading="lazy"
-                  className="h-4 w-4 shrink-0"
-                />
-              ) : (
-                <span aria-hidden="true">↗</span>
-              )}
-              <span className="min-w-0 break-words">
-                {reference.kind === 'hacker-news' ? 'Hacker News 留言' : reference.title}
-              </span>
-            </a>
-          ))}
-        </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         {item.tags.map((name) => {
