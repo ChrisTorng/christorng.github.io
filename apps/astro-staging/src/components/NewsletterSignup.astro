@@ -11,14 +11,14 @@ import { newsletterTopics as topics } from '../lib/article-topics.mjs';
   </div>
   <div id="newsletter-options" class="newsletter-options" hidden>
     <fieldset>
-      <legend>文章與隨筆 <small>(每週約數封以內)</small></legend>
+      <legend>文章 <small>(每週約數封以內)</small></legend>
       <label><input type="checkbox" name="articleTopics" value="all" checked />全部</label>
       {topics.map(([id,label])=><label><input type="checkbox" name="articleTopics" value={id} />{label}</label>)}
     </fieldset>
     <fieldset>
-      <legend>書籤 <small>(每天整合為一封)</small></legend>
-      <label><input type="radio" name="bookmarks" value="all" checked />全部</label>
-      <label><input type="radio" name="bookmarks" value="recommended" />僅推薦</label>
+      <legend>隨筆與書籤 <small>(每天整合為一封)</small></legend>
+      <label><input type="radio" name="bookmarks" value="all" checked />隨筆與所有書籤</label>
+      <label><input type="radio" name="bookmarks" value="recommended" />隨筆與推薦書籤</label>
       <label><input type="radio" name="bookmarks" value="none" />不訂閱</label>
     </fieldset>
   </div>
@@ -39,7 +39,7 @@ import { newsletterTopics as topics } from '../lib/article-topics.mjs';
   .newsletter-options legend{font-weight:680;color:var(--ink);padding-inline:.25rem;line-height:1.35}
   .newsletter-options legend small{display:inline-block;color:var(--muted);font-weight:400;white-space:nowrap}
   .newsletter-options label{display:flex;align-items:center;gap:.45rem;min-height:1.75rem;padding-inline:.25rem;cursor:pointer}
-  .newsletter-options label input{display:inline-block;inline-size:1.05rem;block-size:1.05rem;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
+  .newsletter-options label input{flex-shrink:0;display:inline-block;inline-size:1.05rem;block-size:1.05rem;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
   .newsletter-result{margin:.45rem 0 0;font-size:.9rem;font-weight:630;color:var(--ink)}
   .newsletter-result:not([data-state]){font-size:.83rem;font-weight:400;color:var(--muted)}
   .newsletter-result[data-state="success"]{color:var(--accent)}
