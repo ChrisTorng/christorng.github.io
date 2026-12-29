@@ -16,7 +16,7 @@ test('live notes merge with static articles without changing item GUID, date, bo
  assert.ok(text.includes('Mon, 07 Dec 2026 00:00:00 GMT'));
  assert.ok(text.includes('&lt;p&gt;A &amp;amp; B&lt;/p&gt;'));
  assert.ok(text.includes('<link>'+origin+'/tags/ai/</link>'));
- assert.equal(parsePublicFeed(rss([note],origin,'/notes/feed.xml','Notes'),'notes')[0].body,note.body);
+ assert.equal(parsePublicFeed(rss([note],origin,'/notes/feed.xml','Notes'),'notes')[0].body,note.body+'<p><a href="'+origin+'/notes/first-note/">在網站閱讀本文並留言</a></p>');
 });
 test('wrong origins, drafts and unavailable dependencies fail closed',async()=>{
  assert.throws(()=>parsePublicFeed(rss([note],'https://blog-staging.christorng.idv.tw','/notes/feed.xml','Notes'),'notes'));
@@ -34,4 +34,12 @@ test('all includes unclassified articles; topic feed matches multiple labels and
  assert.match(ai,/>multi<\/guid>/);
  assert.doesNotMatch(ai,/>untagged<|>personal<|>private<|>archived</);
  assert.match(ai,/<category>AI<\/category><category>未來趨勢<\/category>/);
+});
+
+test('article RSS preserves the original image link, explicit display width and one comment footer',()=>{
+ const item={...article,body:'<div style="display:flex;flex-flow:row-reverse wrap;align-items:flex-start;justify-content:center;gap:0 1rem"><p style="max-width:300px;flex:0 1 300px"><a href="https://example.org/original.jpg"><img src="https://example.org/original.jpg" alt="image" /></a></p><div>text</div></div>'};
+ const result=rss([item],origin,'/blogs/feed.xml','Article');
+ assert.match(result,/width=&quot;300&quot;/);assert.match(result,/href=&quot;https:\/\/example\.org\/original\.jpg&quot;/);
+ assert.equal((result.match(/在網站閱讀本文並留言/g)||[]).length,1);
+ assert.doesNotMatch(result,/最新文章/);
 });

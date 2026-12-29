@@ -73,10 +73,11 @@ export function rss(items, origin, feedPath, label, articleImageRegistry) {
       const heading=i.kind==='blogs'
         ? '<h1>'+esc(i.title)+'</h1>'+(subtitle?'<p class="article-subtitle">'+esc(subtitle)+'</p>':'')
         : '';
-      const source=String(i.body||i.summary||'');
+      const footer='<p><a href="'+esc(itemUrl)+'">在網站閱讀本文並留言</a></p>';
+      const source=String(i.body||i.summary||'').replace(footer,'');
       const compatible=i.kind==='blogs'?articleRssCompatibility(source,articleImageRegistry):source;
       const metadata=i.kind==='blogs'?entryMetaHtml({kind:i.kind,date:i.date,tags:i.tags,origin,rss:true}):'';
-      const body=esc(restoredEmailLinks(metadata+heading+compatible).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const body=esc(restoredEmailLinks(metadata+heading+compatible+footer).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(itemUrl)+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(description)+'</description><content:encoded>'+body+'</content:encoded>'
       +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';

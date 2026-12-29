@@ -27,9 +27,23 @@ export function articleDetailsCompatibility(html, registry=manifest) {
   return adaptImages(html,false,registry);
 }
 
+// A bounded pixel width survives clients that drop the outer flex style.
+// The original full-size image link is untouched.
+function boundedFeedImages(html,registry) {
+  return html.replace(/<p style="max-width:([1-9]\d{0,3})px(?:;flex:0 1 \d+px)?">(\s*<a\b[^>]*>\s*)(<img\b[^>]*>)(\s*<\/a>\s*<\/p>)/gi,
+    (_all,w,link,img,end)=>{
+      const width=Math.min(Number(w),800);
+      const src=img.match(/\bsrc="([^"]+)"/i)?.[1];
+      const small=compatibilityImageUrl(decode(src),registry,width);
+      const tag=img.replace(/\s(?:width|height|style|srcset|sizes|loading|decoding)="[^"]*"/gi,'')
+        .replace(/\bsrc="[^"]+"/i,raw=>small?'src="'+escape(small)+'"':raw);
+      return '<p>'+link+tag.replace(/\s*\/?>$/, ' width="'+width+'" style="width:'+width+'px;max-width:100%;height:auto;" />')+end;
+    });
+}
 export function articleRssCompatibility(html, registry=manifest) {
   // HTML readers can select a picture's AVIF srcset instead of the img fallback.
   // Remove its source elements only when this exact picture has an audited rendition.
+  html=boundedFeedImages(html,registry);
   const pictureToken=/<picture\b[^>]*>[^]*?<\/picture\s*>/gi;
   let output='', previous=0;
   for(const match of html.matchAll(pictureToken)){

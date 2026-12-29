@@ -11,7 +11,7 @@ const defaultSort = filter => ['pending','unread','readPending','deferred'].incl
 function readLocationState(){
  const query = new URLSearchParams(location.search);
  const rawPage = query.get('page') || '1';
- const filter=allowedFilters.includes(query.get('filter')) ? query.get('filter') : 'pending';
+ const filter=allowedFilters.includes(query.get('filter')) ? query.get('filter') : 'all';
  return {
   filter,
   sort: allowedSorts.includes(query.get('sort')) ? query.get('sort') : defaultSort(filter),
@@ -31,7 +31,7 @@ function syncControls(){
 function updateLocation(replace=false){
  const url=new URL(location.href);
  for(const key of stateKeys)url.searchParams.delete(key);
- if(state.filter!=='pending')url.searchParams.set('filter',state.filter);
+ if(state.filter!=='all')url.searchParams.set('filter',state.filter);
  if(state.sort!==defaultSort(state.filter))url.searchParams.set('sort',state.sort);
  if(state.tag)url.searchParams.set('tag',state.tag);
  if(state.q)url.searchParams.set('q',state.q);

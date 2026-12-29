@@ -53,10 +53,15 @@ function variants(src,manifest){
      entry.animated!==false||typeof entry.hasAlpha!=='boolean')return null;
   return {info,entry,avif:measuredVariants('avif',info,entry),jpeg:entry.hasAlpha?[]:measuredVariants('jpeg',info,entry)};
 }
-export function compatibilityImageUrl(src,manifest){
+export function compatibilityImageUrl(src,manifest,displayWidth){
   const found=variants(src,manifest);
   if(!found)return null;
   const {entry,jpeg}=found;
+  if(Number.isSafeInteger(displayWidth)&&displayWidth>0){
+    const target=Math.min(entry.width,displayWidth*2);
+    const smaller=jpeg.find(v=>v.width>=target&&v.width<=Math.max(320,displayWidth*3));
+    if(smaller)return smaller.src;
+  }
   const floor=Math.min(768,entry.width*.7);
   return jpeg.filter(v=>v.width>=floor&&v.width<=1024).at(-1)?.src??null;
 }
