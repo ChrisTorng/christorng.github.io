@@ -51,7 +51,7 @@ test('article RSS preserves the title and canonical item metadata without a repe
   assert.match(bodies[0],/&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;\/h1&gt;/);
   assert.doesNotMatch(xml,/完整媒體及互動線上網頁/);
   assert.match(bodies[0],/保留文章內容/);
-  assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;');
+  assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;'+origin+'/notes/note/&quot;&gt;在網站閱讀本文並留言&lt;/a&gt;&lt;/p&gt;');
   assert.match(xml,/<link>[^<]*\/blogs\/test\/<\/link><guid isPermaLink="false">stable<\/guid>/);
 });
 
