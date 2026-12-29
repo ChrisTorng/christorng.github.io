@@ -202,3 +202,51 @@ test('both editors retain editing, while only complete management offers unpubli
  assert.match(admin,/clearEditSummary'\)\.hidden=false/);
  assert.match(admin,/showPrivateBookmark\(updated\)/);
 });
+
+test('quick-review preserves committed cache-warning writes, but restores truly failed pending decisions', async()=>{
+ const source=extract(quick,'takeDecision');
+ const warning=Object.assign(new Error('書籤已儲存，但公開快取尚未全部更新'),{saved:true,code:'PUBLIC_CACHE_PURGE_FAILED'});
+ for(const result of ['success','saved','failed']){
+  const b={id:'one',title:'書籤一',created_at:'2026-12-30T07:15:00Z',status:1,tags:['AI']};
+  const next={id:'two',created_at:'2026-12-30T07:16:00Z',status:1};
+  const state={size:3,recent:[],pending:[b,next],deferred:[],remaining:2,deferredRemaining:0,
+    busy:new Set(),inflight:0,changeVersion:0,tagOrders:new Map(),expanded:new Set()};
+  const messages=[],renders=[];
+  const decide=new Function('state','decisionDisabled','clearMessageError','requestedBookmark','render','message','queueWrite','request','levels','savedWithCacheWarning','reconcile',source+';return takeDecision;')(
+   state,()=>false,()=>{},null,options=>renders.push(options),
+   (text,error)=>messages.push({text,error}),
+   (_id,fn)=>fn(),async()=>{if(result==='saved')throw warning;if(result==='failed')throw Error('failure');return {status:3}},
+   ['未讀','已讀','不公開','公開','推薦','稍後再決定'],
+   new Function(extract(quick,'savedWithCacheWarning')+';return savedWithCacheWarning;')(),()=>{});
+  decide(b,3);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(state.pending[0].id,result==='failed'?'one':'two');
+  assert.equal(state.recent.some(i=>i.id==='one'),result!=='failed');
+  assert.equal(state.remaining,result==='failed'?2:1);
+  assert.equal(state.inflight,0);
+  assert.equal(messages.at(-1).error===true,result!=='success');
+  assert.equal(messages.at(-1).text.startsWith('儲存失敗：'),result==='failed');
+  assert.equal(renders[0].focus,true);
+  if(result==='failed')assert.equal(renders.at(-1).focus,undefined);
+ }
+});
+
+test('an error remains above the pending section and can only be cleared by an explicit action',()=>{
+ const classes=new Set(),attrs={},notice={textContent:'',classList:{
+  contains:key=>classes.has(key),toggle:(key,value)=>value?classes.add(key):classes.delete(key),remove:key=>classes.delete(key)},
+  setAttribute:(name,value)=>attrs[name]=value};
+ let focus=0;
+ const {message,clearMessageError}=new Function('$','focusMessage',extract(quick,'message')+'\n'+extract(quick,'clearMessageError')+';return {message,clearMessageError};')(()=>notice,()=>focus++);
+ message('cache warning',true);
+ assert.equal(notice.textContent,'cache warning');
+ assert.equal(attrs.role,'alert');
+ assert.equal(focus,1);
+ message('another request succeeded');
+ assert.equal(notice.textContent,'cache warning');
+ clearMessageError();
+ message('new explicit action succeeded');
+ assert.equal(notice.textContent,'new explicit action succeeded');
+ assert.equal(attrs.role,'status');
+ assert.match(quick,/insertBefore\(notice,\$\('items'\)\.querySelector\('\.pending-label'\)\)/);
+ assert.match(css,/#message\.error\{scroll-snap-align:start/);
+});

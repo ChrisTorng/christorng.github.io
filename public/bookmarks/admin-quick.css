@@ -6,7 +6,9 @@
 .quick-toolbar{display:flex;justify-content:flex-end;padding:2px 0 7px}
 .quick-toolbar select{width:auto;min-width:86px;font-size:.81rem;padding:5px 8px}
 .auth:empty,#message:empty{display:none}
-#message{margin:4px 0 8px;min-height:0}
+#message{margin:4px 0 8px;min-height:0;overflow-wrap:anywhere}
+#message.error{padding:8px 10px;scroll-margin-top:10px;border:1px solid currentColor;border-radius:6px}
+#message:focus{outline:none}
 .quick-section-label{font-size:.83rem;color:var(--muted);font-weight:700;padding:9px 3px 4px}
 .pending-label{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;scroll-margin-top:10px}
 .pending-label>span:first-child{white-space:nowrap;color:var(--ink)}
@@ -209,10 +211,10 @@
    Inner summary/category scrolls continue into this outer scroll at their boundaries. */
 @media(max-width:650px){
  html{scroll-snap-type:y mandatory;scroll-padding-top:0}
- .quick-header,.pending-label,.quick-item{scroll-snap-align:start;scroll-snap-stop:always}
+ .quick-header,.pending-label,.quick-item,#message.error{scroll-snap-align:start;scroll-snap-stop:always}
  .quick-item.first-pending{scroll-snap-align:none}
  .quick-item{scroll-margin-top:0}
- .pending-label{scroll-margin-top:0}
+ .pending-label,#message.error{scroll-margin-top:0}
 }
 
 /* The origin remains visible below long titles without taking space from actions. */

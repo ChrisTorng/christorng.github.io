@@ -46,9 +46,34 @@ const levels = ['未讀','已讀','不公開','公開','推薦','稍後再決定
 const tagLabel = (tag,fallback='') =>
  tag?.id==='default'||String(tag?.name||fallback).toLowerCase()==='default'
   ?'未分類':(tag?.name||fallback);
+function focusMessage(){
+ const notice=$('message');
+ if(!notice?.textContent||document.querySelector('dialog[open]'))return;
+ notice.focus({preventScroll:true});
+ notice.scrollIntoView({block:'start',behavior:'instant'});
+}
+function clearMessageError(){
+ const notice=$('message');
+ if(notice.classList.contains('error')){
+  notice.textContent='';
+  notice.classList.remove('error');
+  notice.setAttribute('role','status');
+  notice.setAttribute('aria-live','polite');
+ }
+}
 function message(text='',error=false){
- $('message').textContent=text;
- $('message').classList.toggle('error',error);
+ const notice=$('message');
+ // A background reconciliation or another in-flight success must never hide an
+ // error before the reader has seen it. A new explicit action clears it.
+ if(!error&&notice.classList.contains('error'))return;
+ notice.textContent=text;
+ notice.classList.toggle('error',error);
+ notice.setAttribute('role',error?'alert':'status');
+ notice.setAttribute('aria-live',error?'assertive':'polite');
+ if(error)focusMessage();
+}
+function savedWithCacheWarning(error){
+ return error?.saved===true&&error.code==='PUBLIC_CACHE_PURGE_FAILED';
 }
 function headers(){
  const token=local&&sessionStorage.getItem(tokenKey);
@@ -61,7 +86,7 @@ async function request(path,method='GET',body,signal){
   body:body===undefined?undefined:JSON.stringify(body)
  });
  const data=await response.json().catch(()=>({error:'伺服器回應格式錯誤'}));
- if(!response.ok)throw Error(data.error||'HTTP '+response.status);
+ if(!response.ok)throw Object.assign(Error(data.error||'HTTP '+response.status),{code:data.code,saved:data.saved===true});
  return data;
 }
 // Older Workers returned only the newest pending window. Until the updated Worker
@@ -227,8 +252,12 @@ function focusNext(){
  ($('items').querySelector('.pending-label')||next).scrollIntoView({block:'start',behavior:'instant'});
 }
 function render({focus=false,preserveId=null}={}){
+ const notice=$('message');
+ const noticeTop=notice.getBoundingClientRect().top;
+ const keepNotice=notice.classList.contains('error')&&noticeTop>=-10&&noticeTop<window.innerHeight;
  const anchor=preserveId?findCard(preserveId):null;
  const top=anchor?.getBoundingClientRect().top;
+ const anchorFocused=anchor===document.activeElement;
  const deferred=state.deferred.slice(0,state.size);
  const recent=state.recent.slice(-state.size);
  const pending=state.pending.slice(0,state.size);
@@ -241,6 +270,7 @@ function render({focus=false,preserveId=null}={}){
    :'<span class="quick-latest quick-latest-inactive">'+
     esc(last.status===4?'已推薦':last.status===3?'已公開':'不公開')+'</span>'
   :'';
+ notice.remove();
  $('items').innerHTML=
   (deferred.length?'<div class="quick-section-label">稍後再決定 · '+state.deferredRemaining+' 筆（點標題展開）</div>':'')+
   deferred.map(b=>card(b,'deferred')).join('')+
@@ -249,6 +279,10 @@ function render({focus=false,preserveId=null}={}){
   '<div class="quick-section-label pending-label"><span>待處理 '+state.remaining.toLocaleString('zh-TW')+' 筆</span>'+lastLabel+'</div>'+
   (pending.length?pending.map((b,i)=>card(b,'pending',i===0)).join(''):
    '<p class="empty">'+(state.remaining?'正在載入待處理書籤…':'目前已全部處理完成。')+'</p>');
+ // Keep the message adjacent to the pending section, not above the long
+ // deferred/recent history. Retain the node/state across server reconciliation.
+ $('items').insertBefore(notice,$('items').querySelector('.pending-label'));
+ if(keepNotice){focusMessage();return;}
  if(focus){
   const target=requestedBookmark&&findCard(requestedBookmark);
   if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});}
@@ -257,7 +291,10 @@ function render({focus=false,preserveId=null}={}){
  }
  if(top!==undefined){
   const next=findCard(preserveId);
-  if(next)window.scrollBy({top:next.getBoundingClientRect().top-top,behavior:'instant'});
+  if(next){
+   if(anchorFocused)next.focus({preventScroll:true});
+   window.scrollBy({top:next.getBoundingClientRect().top-top,behavior:'instant'});
+  }
  }
 }
 
@@ -279,6 +316,7 @@ function updateCard(b){
 async function load(size=state.size,{focus=true}={}){
  const generation=++state.generation;
  state.loading=true;
+ clearMessageError();
  message('載入中…');
  try{
   const [data,tags]=await Promise.all([quickWindow(size),request('/tags')]);
@@ -492,6 +530,7 @@ function takeDecision(b,level){
  if(state.loading||decisionDisabled(b,level))return;
  const oldStatus=b.status;
  if(oldStatus===level)return;
+ clearMessageError();
  const previousRecent=[...state.recent];
  const wasPending=oldStatus<2;
  const wasDeferred=oldStatus===5;
@@ -522,6 +561,12 @@ function takeDecision(b,level){
   next.status=item.status;
   message('已儲存：'+levels[item.status]);
  },error=>{
+  if(savedWithCacheWarning(error)){
+   // The committed D1 write is authoritative. Moving it back to pending on
+   // a cache-only error invites the user to apply the same decision again.
+   message('「'+(b.title_zh||b.title)+'」：'+error.message,true);
+   return;
+  }
   // Roll back only the failed record, preserving other concurrent decisions.
   state.pending=state.pending.filter(x=>x.id!==b.id);
   state.deferred=state.deferred.filter(x=>x.id!==b.id);
@@ -542,8 +587,8 @@ function takeDecision(b,level){
    state.recent=state.recent.slice(-state.size);
   }
   state.changeVersion++;
-  render({focus:wasPending,preserveId:wasPending?null:b.id});
-  message('儲存失敗：'+error.message,true);
+  render({preserveId:wasPending?null:b.id});
+  message('儲存失敗：「'+(b.title_zh||b.title)+'」：'+error.message,true);
  }).finally(()=>{
   state.busy.delete(b.id);
   state.inflight--;
@@ -552,6 +597,7 @@ function takeDecision(b,level){
 }
 function changeTag(b,name){
  if(state.busy.has(b.id)||state.loading)return;
+ clearMessageError();
  const old=[...b.tags];
  const selected=old.some(t=>t.toLowerCase()===name.toLowerCase());
  if(selected&&[3,4].includes(b.status)&&old.length===1){
@@ -567,6 +613,10 @@ function changeTag(b,name){
  .then(()=>{
   if(version===state.changeVersion)message('分類已儲存');
  },error=>{
+  if(savedWithCacheWarning(error)){
+   message('分類：'+error.message,true);
+   return;
+  }
   if(b.tags===next || b.tags.join('\0')===next.join('\0')){
    b.tags=old;updateCard(b);
   }
@@ -731,6 +781,7 @@ function edit(b){
 function deleteBookmark(b){
  if(state.busy.has(b.id)||state.loading)return;
  if(!confirm('確定永久刪除這筆書籤？'))return;
+ clearMessageError();
  const wasPending=b.status<2,wasDeferred=b.status===5;
  state.busy.add(b.id);
  state.inflight++;
@@ -746,6 +797,10 @@ function deleteBookmark(b){
   if(!result.deleted)throw Error('找不到書籤');
   message('已刪除');
  },error=>{
+  if(savedWithCacheWarning(error)){
+   message('已刪除書籤，但公開快取尚未全部更新；請稍後重新整理。',true);
+   return;
+  }
   if(wasPending){
    state.pending.push(b);
    state.pending.sort((a,z)=>a.created_at.localeCompare(z.created_at)||a.id.localeCompare(z.id));
@@ -756,7 +811,7 @@ function deleteBookmark(b){
    state.deferredRemaining++;
   }else state.recent=[...state.recent,b].slice(-state.size);
   state.changeVersion++;
-  render({focus:wasPending});
+  render();
   message('刪除失敗：'+error.message,true);
  }).finally(()=>{
   state.busy.delete(b.id);
@@ -770,7 +825,7 @@ $('app').innerHTML=
  '<option value="3">3＋3＋3</option><option value="6">6＋6＋6</option>'+
  '<option value="10">10＋10＋10</option></select></div>'+
  '<div class="auth" id="auth"></div>'+
- '<div id="message" role="status" aria-live="polite"></div>'+
+ '<div id="message" role="status" aria-live="polite" tabindex="-1"></div>'+
  '<main id="items" aria-label="快速處理清單"></main>'+
  '<dialog id="editDialog" aria-labelledby="editHeading"><form id="editForm">'+
  '<div class="edit-heading-row"><h2 id="editHeading" tabindex="-1" autofocus>編輯書籤</h2><a id="editFullManagement" href="/bookmarks/admin/">完整管理 ↗</a> · <a id="editReading" href="/bookmarks/admin/reading/" target="_blank" rel="noopener noreferrer">精讀摘要 ↗</a></div><input id="editId" type="hidden"><div id="editFields">'+
