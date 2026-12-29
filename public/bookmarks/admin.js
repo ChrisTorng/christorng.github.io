@@ -12,7 +12,7 @@ const defaultSort = filter => ['pending','unread','readPending','deferred'].incl
 function readLocationState(){
  const query = new URLSearchParams(location.search);
  const rawPage = query.get('page') || '1';
- const filter=allowedFilters.includes(query.get('filter')) ? query.get('filter') : 'pending';
+ const filter=allowedFilters.includes(query.get('filter')) ? query.get('filter') : 'all';
  return {
   filter,
   sort: allowedSorts.includes(query.get('sort')) ? query.get('sort') : defaultSort(filter),
@@ -32,7 +32,7 @@ function syncControls(){
 function updateLocation(replace=false){
  const url=new URL(location.href);
  for(const key of stateKeys)url.searchParams.delete(key);
- if(state.filter!=='pending')url.searchParams.set('filter',state.filter);
+ if(state.filter!=='all')url.searchParams.set('filter',state.filter);
  if(state.sort!==defaultSort(state.filter))url.searchParams.set('sort',state.sort);
  if(state.tag)url.searchParams.set('tag',state.tag);
  if(state.q)url.searchParams.set('q',state.q);
@@ -72,7 +72,7 @@ function readingLabel(b){const r=b.reading;if(!r||r.minutes==null)return '長度
 function itemHtml(b) {
  const label=levelName[b.status]||'';
  const target=b.preferred_url||b.redirect_url||b.url;
- const source=target!==b.url?'<div class="source-reference">原始網址：<a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">'+esc(b.url)+'</a></div>':'';
+ const source=target!==b.url||b.references?.length?'<div class="source-reference">原始網址：<a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">'+esc(b.url)+'</a></div>':'';
  const originalTitle=b.title_original&&b.title_original!==b.title?'<div class="original-title" lang="en">'+renderMathTitle(b.title_original)+'</div>':'';
  const statusDate=[3,4].includes(b.status)?' · '+(b.status===4?'推薦':'公開')+' '+dateText(b.status_at||b.starred_at||b.published_at):'';
  const info='<div class="meta">加入 '+esc(dateText(b.created_at))+' · '+sourceBadge(b.url)+esc(statusDate)+' · '+esc(readingLabel(b))+'</div>';

@@ -55,6 +55,15 @@ export function route(url) {
   return {status:404};
 }
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+// Feed readers frequently ignore flexbox and CSS max-width on a parent.
+export function rssArticleImages(html) {
+  return html.replace(/<p style="max-width:([1-9]\d{0,3})px(?:;flex:0 1 \d+px)?">(\s*<a\b[^>]*>\s*)(<img\b[^>]*>)(\s*<\/a>\s*<\/p>)/gi,
+    (_all,w,link,img,end)=>{
+      const width=Math.min(Number(w),800);
+      const tag=img.replace(/\s(?:width|style|srcset|sizes|loading|decoding)="[^"]*"/gi,'');
+      return '<p>'+link+tag.replace(/\s*\/?>$/, ' width="'+width+'" style="width:'+width+'px;max-width:100%;height:auto;" />')+end;
+    });
+}
 export function rss(items, origin, feedPath, label) {
   const sectionPath=feedPath===recommendedBookmarkFeedPath?'/bookmarks/':feedPath.slice(0,-'feed.xml'.length);
   const siteName='ChrisTorng 學習天地';
@@ -72,7 +81,9 @@ export function rss(items, origin, feedPath, label) {
       const heading=i.kind==='blogs'
         ? '<h1>'+esc(i.title)+'</h1><p><a href="'+esc(itemUrl)+'">完整媒體及互動線上網頁</a></p>'
         : '';
-      const body=esc(restoredEmailLinks(heading+visibleTags+String(i.body||i.summary||'')).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const footer='<p><a href="'+esc(itemUrl)+'">在網站閱讀本文並留言</a></p>';
+      const raw=String(i.body||i.summary||'').replace(footer,'');
+      const body=esc(restoredEmailLinks(heading+visibleTags+(i.kind==='blogs'?rssArticleImages(raw):raw)+footer).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(itemUrl)+'</link><guid isPermaLink="'+!!i.permalink+'">'
       +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
       +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
