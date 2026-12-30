@@ -21,6 +21,7 @@ export function createReferenceEditor(request,getSource) {
     row.className='reference-row';
     row.dataset.kind=ref.kind==='hacker-news'?'hacker-news':'link';
     row.innerHTML='<input class="reference-url" type="url" placeholder="https://…" aria-label="參考網址">'+
+      '<input class="reference-label" type="text" maxlength="100" placeholder="Label（選填）" aria-label="參考網址 Label">'+
       '<input class="reference-title" type="text" maxlength="500" placeholder="自動取得標題（可修改）" aria-label="參考標題">'+
       '<button type="button" class="reference-lookup" title="重新取得網頁標題">抓標題</button>'+
       '<button type="button" class="reference-remove" title="移除參考網址" aria-label="移除參考網址">×</button>';
@@ -28,6 +29,7 @@ export function createReferenceEditor(request,getSource) {
     const titleField=row.querySelector('.reference-title');
     urlField.value=ref.url||'';
     titleField.value=ref.title||'';
+    row.querySelector('.reference-label').value=ref.label||'';
     let changedTitle=false;
     titleField.addEventListener('input',()=>{changedTitle=true;});
     async function resolve() {
@@ -100,6 +102,7 @@ export function createReferenceEditor(request,getSource) {
       return [...list.querySelectorAll('.reference-row')].map(row=>({
         url:row.querySelector('.reference-url').value.trim(),
         title:row.querySelector('.reference-title').value.trim(),
+        label:row.querySelector('.reference-label').value.trim(),
         kind:row.dataset.kind
       })).filter(ref=>ref.url);
     }

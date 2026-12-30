@@ -317,3 +317,7 @@ a.subtle-link:hover{color:inherit;text-decoration-color:currentColor}
   .entry-pager>a[rel="prev"]{justify-self:start}
   .entry-pager>a[rel="next"]{justify-self:end}
 }
+
+/* Entry detail controls share the same padding and typography on all channels. */
+.live-detail>.entry-detail-section{margin:0;padding:0}.live-detail>.entry-detail-section>div[data-blog-entry]{margin:0}.entry-detail-section>.entry-detail-controls>.entry-list-return{font-size:.9rem;text-decoration:none}.entry-detail-section>.entry-detail-controls>.entry-list-return:hover{text-decoration:underline}
+.local-list-preview{border:1px solid var(--line);border-radius:.5rem;padding:.8rem;margin:0 0 1.2rem;background:var(--surface)}.local-list-preview .article-excerpt{margin:.35rem 0 0}.local-list-preview .entry-list-title{margin:.3rem 0}

@@ -19,6 +19,6 @@ export function entryMetaHtml({kind,date,tags,categoryDefs,showKind=false,origin
   const time=rss?(info?'<time datetime="'+esc(info.datetime)+'">'+esc(info.date)+'</time>':''):dateMarkup(date);
   const category=topics.length?'<span class="entry-tags">'+topics.map(({href,label})=>'<a class="tag" href="'+esc(origin+href)+'">#'+esc(label)+'</a>').join(' ')+'</span>':'';
   const badge=showKind&&Object.hasOwn(names,kind)?'<span class="story-kind">'+names[kind]+'</span>':'';
-  const content=[time,category,badge].filter(Boolean).join(' ');
+  const content=[time,badge,category].filter(Boolean).join(' ');
   return content?'<div class="entry-meta">'+content+'</div>':'';
 }

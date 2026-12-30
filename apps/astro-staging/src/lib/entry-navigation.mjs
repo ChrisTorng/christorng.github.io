@@ -12,5 +12,5 @@ export function sectionNavigation(orderedRows,current) {
   const list=lists[kind], sameKind=orderedRows.filter(row=>row.kind===kind);
   const pos=sameKind.findIndex(row=>row.slug===slug);
   const link=row=>row?{href:list.href+row.slug+'/',title:row.title}:undefined;
-  return {list,prev:pos>0?link(sameKind[pos-1]):undefined,next:pos>=0?link(sameKind[pos+1]):undefined};
+  return {list,prev:pos>=0?link(sameKind[pos+1]):undefined,next:pos>0?link(sameKind[pos-1]):undefined};
 }

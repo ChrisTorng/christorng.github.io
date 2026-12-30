@@ -18,9 +18,10 @@ const href='/blogs/'+article.slug+'/';
 ---
 <StageLayout title={article.title} hideTitle path={href}>
   <article data-render="static" class="reading article-detail">
+    {article.localListPreview&&<section class="local-list-preview story-list" aria-label="文章列表預覽"><small>文章列表預覽</small><EntryMeta kind="blogs" date={article.date} tags={article.tags} showKind={true}/><h2 class="entry-list-title"><a href="#article-body">{article.title}</a></h2>{article.subtitle&&<p class="article-subtitle">{article.subtitle}</p>}<p class="article-excerpt">{article.excerpt??article.summary??''} <a href="#article-body">繼續閱讀...</a></p></section>}
     <EntryDetailNavigation {...navigation} />
     <EntryMeta kind="blogs" date={article.date} tags={article.tags} />
-    <h1 class="entry-title"><a href={href}>{article.title}</a></h1>
+    <h1 class="entry-title" id={article.localListPreview?"article-body":undefined}><a href={href}>{article.title}</a></h1>
     {article.subtitle&&<p class="entry-subtitle">{article.subtitle}</p>}
     <Fragment set:html={responsiveArticleHtml(restoredFragment(article.body,article.title),manifest)} />
     <EntryPager prev={navigation.prev} next={navigation.next} />

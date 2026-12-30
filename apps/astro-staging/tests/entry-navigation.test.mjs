@@ -12,12 +12,12 @@ test('mixed list neighbors are scoped to their canonical sections',()=>{
   for(const [current,singular,label] of [[article,'article','文章列表'],[note,'note','隨筆列表'],[bookmark,'bookmark','書籤列表']]){
     const result=sectionNavigation(mixed,current);
     assert.deepEqual(result.list,{href:'/'+current.kind+'/',title:label});
-    assert.equal(result.prev.href,result.list.href+'new-'+singular+'/');
-    assert.equal(result.next.href,result.list.href+'old-'+singular+'/');
+    assert.equal(result.prev.href,result.list.href+'old-'+singular+'/');
+    assert.equal(result.next.href,result.list.href+'new-'+singular+'/');
   }
 });
 test('first and last items have no invented cross-section neighbor or placeholder',()=>{
-  assert.equal(sectionNavigation(mixed,mixed[1]).prev,undefined);
-  assert.equal(sectionNavigation(mixed,mixed.at(-1)).next,undefined);
+  assert.equal(sectionNavigation(mixed,mixed[1]).next,undefined);
+  assert.equal(sectionNavigation(mixed,mixed.at(-1)).prev,undefined);
   assert.deepEqual(sectionNavigation([],{kind:'projects',slug:'example'}),{});
 });
