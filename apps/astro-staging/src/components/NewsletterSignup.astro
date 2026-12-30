@@ -11,7 +11,7 @@ import { newsletterTopics as topics } from '../lib/article-topics.mjs';
   </div>
   <div id="newsletter-options" class="newsletter-options" hidden>
     <fieldset>
-      <legend>文章 <small>(每週約數封以內)</small></legend>
+      <legend>文章 <small>(每月不定期數封)</small></legend>
       <label><input type="checkbox" name="articleTopics" value="all" checked />全部</label>
       {topics.map(([id,label])=><label><input type="checkbox" name="articleTopics" value={id} />{label}</label>)}
     </fieldset>
