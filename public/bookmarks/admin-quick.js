@@ -210,7 +210,8 @@ function readingLabel(b){const r=b.reading;if(!r||r.minutes==null)return '長度
 const readingUrl=b=>'/bookmarks/admin/reading/?id='+encodeURIComponent(b.id);
 function deepReadingMarkup(summary){return summary?'<section class="quick-deep-reading"><strong>精讀摘要</strong><div class="admin-math-body">'+renderAdminMarkdown(summary)+'</div></section>':'';}
 function card(b,kind,first=false){
- const target=captureTarget(b);
+ // Human navigation starts at the publisher; the userscript preserves Back history.
+ const target=b.url;
  const expanded=state.expanded.has(b.id);
  if(kind==='deferred'&&!expanded) return '<article class="quick-item deferred collapsed" data-id="'+esc(b.id)+'" data-kind="deferred"><button type="button" class="quick-expand" data-toggle-deferred aria-expanded="false">▸ '+renderMathTitle(b.title_zh||b.title)+'</button>'+writeNoteLink(b)+'</article>';
  const original=b.title_original&&b.title_original!==(b.title_zh||b.title)
@@ -985,7 +986,7 @@ $('items').addEventListener('click',event=>{
   if(!String(b.summary||'').trim()){
    const link=event.target.closest('a[data-read]');
    if(link)window.dispatchEvent(new CustomEvent('blog-bookmarks:capture-request',
-    {detail:{id:b.id,url:link.href,source:b.url}}));
+    {detail:{id:b.id,url:captureTarget(b),source:b.url}}));
     if(link)beginCaptureCheck(b.id);
   }
   if(b.status!==0)return;

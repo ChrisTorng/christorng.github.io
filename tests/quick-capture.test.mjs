@@ -10,7 +10,7 @@ test('only opening an article with a missing summary registers a capture',()=>{
  assert.match(js,/if\(!String\(b\.summary\|\|''\)\.trim\(\)\)/);
  assert.match(js,/event\.target\.closest\('a\[data-read\]'\)/);
  assert.match(js,/blog-bookmarks:capture-request/);
- assert.match(js,/detail:\{id:b\.id,url:link\.href,source:b\.url\}/);
+ assert.match(js,/detail:\{id:b\.id,url:captureTarget\(b\),source:b\.url\}/);
 });
 test('captured text passes through existing authenticated summary repair endpoint',()=>{
  assert.match(js,/blog-bookmarks:capture-result/);
@@ -249,4 +249,18 @@ test('an error remains above the pending section and can only be cleared by an e
  assert.equal(attrs.role,'status');
  assert.match(quick,/insertBefore\(notice,\$\('items'\)\.querySelector\('\.pending-label'\)\)/);
  assert.match(css,/#message\.error\{scroll-snap-align:start/);
+});
+
+test('quick title opens the original source and preserves the explicit alternate',async()=>{
+ const {secondarySourceLinks,sourceBadge}=await import('../public/bookmarks/source-meta.mjs');
+ const cardSource=js.slice(js.indexOf('function card(b,kind'),js.indexOf('\nfunction findCard(id)'));
+ const render=new Function('state','orderedTags','tagLabel','decisionDisabled','levels','esc','thumb','renderMathTitle','sourceBadge','secondarySourceLinks','readingLabel','dateText','readingUrl','summaryMarkup','deepReadingMarkup','writeNoteLink',cardSource+';return card;')(
+  {expanded:new Set()},()=>[],x=>x,()=>false,[],x=>String(x),()=>'',x=>x,sourceBadge,secondarySourceLinks,()=>'',()=>'',()=>'',()=>'',()=>'',()=>'');
+ const url='https://www.nytimes.com/interactive/2026/12/30/example.html';
+ const alternate='https://unwall.app/www.nytimes.com/interactive/2026/12/30/example.html';
+ for(const summary of ['','摘要']){
+  const html=render({id:'x',url,preferred_url:alternate,redirect_url:alternate,title:'原文',summary,tags:[],status:1},'pending');
+  assert.ok(html.includes('<a class="quick-title" href="'+url+'" target="_blank"'));
+  assert.ok(html.includes('<a href="'+alternate+'" target="_blank"'));
+ }
 });
