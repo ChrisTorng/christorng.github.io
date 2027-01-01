@@ -16,7 +16,7 @@
 
 ## 開發與部署
 
-正式 Astro 的程式位於 `apps/astro-staging/`，使用專案鎖定的套件與正式發布 workflow；勿將私有草稿、憑證或資料庫內容加入公開 repo。純 Worker 資料修改與網站介面修改分開部署。
+正式 Astro 的程式位於 `apps/astro/`，使用專案鎖定的套件與正式發布 workflow；勿將私有草稿、憑證或資料庫內容加入公開 repo。純 Worker 資料修改與網站介面修改分開部署。
 
 此 repo 仍保留凍結公開文章快照的 Next.js 備援站（GitHub Pages／Vercel），並非正式文章發布入口。若要單獨執行備援開發環境，先執行 `npm run legacy:hydrate`，再依既有 Windows 啟動流程 `npm run start:all`；此流程啟動 Blog、media、assets、notes、bookmarks 五個本機服務。不得在 Next.js 正在執行時清除其建置快取。
 
