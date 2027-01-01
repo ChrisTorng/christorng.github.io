@@ -40,7 +40,7 @@ export function withExternalLinks(html){
     (raw,before,q,href,after,label)=>{
       let url;
       try{url=new URL(href);}catch{return raw;}
-      if(['https://christorng.idv.tw','https://blog-staging.christorng.idv.tw'].includes(url.origin))return raw;
+      if(['https://christorng.idv.tw','http://127.0.0.1:4321'].includes(url.origin))return raw;
       const attrs=[before,after].map(x=>x.replace(/\s*\b(?:target|rel|data-external-link)=(["'])[^"']*\1/gi,'')).join(' ');
       const hasText=label.replace(/<[^>]*>/g,'').trim();
       const icon=hasText&&!/<(?:img|picture|svg|video|canvas)\b|data-external-link-icon/i.test(label)

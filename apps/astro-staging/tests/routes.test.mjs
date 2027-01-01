@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import {articleDetailsCompatibility} from '../src/lib/article-compat-outputs.mjs';
 import { route, rss } from '../src/lib/routes.mjs';
-const origin = 'https://blog-staging.christorng.idv.tw';
+const origin = 'http://127.0.0.1:4321';
 const at = p => route(new URL(p, origin));
 test('legacy route compatibility', () => {
   assert.equal(at('/blog/20260516-tokenmaxxing/').oldArticle,'/blog/20260516-tokenmaxxing');
@@ -41,13 +42,50 @@ test('article and note categories have human names, never preferences; bookmark 
   assert.match(xml,/<guid isPermaLink="false">untagged<\/guid>/);
 });
 
-test('article RSS content puts its canonical media link directly below an escaped title only for articles',()=>{
+test('article RSS preserves the title and canonical item metadata without a repeated media link',()=>{
   const article={kind:'blogs',slug:'test',title:'1 < 2 & 3',guid:'stable',permalink:false,date:'2026-12-07T00:00:00Z',tags:['ai'],body:'<p>保留文章內容</p>'};
   const note={...article,kind:'notes',slug:'note',body:'<p>原本的隨筆內容</p>'};
   const xml=rss([article,note],origin,'/feed.xml','All');
   const bodies=[...xml.matchAll(/<content:encoded>(.*?)<\/content:encoded>/g)].map(x=>x[1]);
-  assert.ok(bodies[0].startsWith('&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;/h1&gt;&lt;p&gt;&lt;a href=&quot;'+origin+'/blogs/test/&quot;&gt;完整媒體及互動線上網頁&lt;/a&gt;&lt;/p&gt;'));
+  assert.match(bodies[0],/^&lt;div class=&quot;entry-meta&quot;&gt;&lt;time[^>]*&gt;2026\/12\/7&lt;\/time&gt; &lt;span class=&quot;entry-tags&quot;&gt;/);
+  assert.match(bodies[0],/&lt;h1&gt;1 &amp;lt; 2 &amp;amp; 3&lt;\/h1&gt;/);
+  assert.doesNotMatch(xml,/完整媒體及互動線上網頁/);
   assert.match(bodies[0],/保留文章內容/);
-  assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;');
+  assert.equal(bodies[1],'&lt;p&gt;原本的隨筆內容&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;'+origin+'/notes/note/&quot;&gt;在網站閱讀本文並留言&lt;/a&gt;&lt;/p&gt;');
   assert.match(xml,/<link>[^<]*\/blogs\/test\/<\/link><guid isPermaLink="false">stable<\/guid>/);
+});
+
+test('article RSS displays only a nonblank subtitle and escapes it for both reading modes',()=>{
+  const article={kind:'blogs',slug:'with-title',title:'Test',subtitle:' 第二行 <em> & text ',guid:'stable',date:'2026-12-07T00:00:00Z',body:'<p>Full text</p>',summary:'Summary',tags:[]};
+  const absent={...article,slug:'without-title',subtitle:'  '};
+  const note={...article,kind:'notes',slug:'note'};
+  const xml=rss([article,absent,note],origin,'/feed.xml','All');
+  assert.equal(xml.match(/class=&quot;article-subtitle&quot;/g)?.length,1);
+  assert.match(xml,/&lt;h1&gt;Test&lt;\/h1&gt;&lt;p class=&quot;article-subtitle&quot;&gt;第二行 &amp;lt;em&amp;gt; &amp;amp; text&lt;\/p&gt;/);
+  assert.match(xml,/<description>第二行 &amp;lt;em&amp;gt; &amp;amp; text\n\nSummary<\/description>/);
+  assert.equal(xml.match(/<description>Summary<\/description>/g)?.length,2);
+});
+
+test('article RSS and Kit detail use the audited JPEG without rewriting links, transparent PNG or bookmarks',()=>{
+  const jpegPath='/blog-assets/responsive/example/cover%20photo-768w.jpg';
+  const jpeg='https://assets.christorng.idv.tw/responsive/example/cover%20photo-768w.jpg';
+  const original='https://assets.christorng.idv.tw/images/example/cover%20photo.png';
+  const transparent='https://assets.christorng.idv.tw/images/example/fine-diagram.png';
+  const registry={
+    '/blog-assets/images/example/cover%20photo.png':{width:1024,height:768,bytes:500000,hasAlpha:false,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}},
+    '/blog-assets/images/example/fine-diagram.png':{width:1024,height:768,bytes:500000,hasAlpha:true,animated:false,formats:{jpeg:[{src:jpegPath,width:768,height:576,bytes:32000}]}}
+  };
+  const markup='<a href="'+original+'"><picture><source srcset="https://assets.christorng.idv.tw/responsive/example/cover.avif"><img src="'+original+'" alt="cover image"></picture></a><img src="'+transparent+'" alt="transparent">'+'<img src="https://example.org/external.webp" alt="original external">';
+  const detail=articleDetailsCompatibility(markup,registry);
+  assert.ok(detail.includes('data-compat-src="'+jpeg+'"'));
+  assert.ok(detail.includes('src="'+original+'"'));
+  assert.equal(articleDetailsCompatibility(detail,registry),detail);
+  const rows=[{kind:'blogs',slug:'fixture',title:'Article fixture',date:'2026-12-20',guid:'article-guid',permalink:false,tags:[],body:markup}];
+  const feed=rss(rows,'https://christorng.idv.tw','/blogs/feed.xml','文章',registry);
+  assert.ok(feed.includes('src=&quot;'+jpeg+'&quot;'));
+  assert.ok(feed.includes('href=&quot;'+original+'&quot;'));
+  assert.ok(feed.includes('src=&quot;'+transparent+'&quot;'));
+  assert.ok(feed.includes('src=&quot;https://example.org/external.webp&quot;'));
+  assert.doesNotMatch(feed,/srcset=|data-compat-src|cover\.avif/);
+  assert.ok(rss([{...rows[0],kind:'bookmarks'}],'https://christorng.idv.tw','/bookmarks/feed.xml','書籤',registry).includes('cover.avif'));
 });

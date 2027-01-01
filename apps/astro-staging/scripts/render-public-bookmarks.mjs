@@ -15,7 +15,7 @@ for(const row of rows){
   const item={
     slug:row.slug,status:row.status,status_at:row.status_at,published_at:row.published_at,created_at:row.created_at,
     url:url(row.url),redirect_url:url(row.redirect_url),preferred_url:url(row.preferred_url),image_url:url(row.image_url),
-    title:row.title_zh||row.title||row.slug,title_original:row.title_original,redirect_title:row.redirect_title,summary:row.summary,tags:row.tags,
+    title:row.title_zh||row.title||row.slug,title_original:row.title_original,summary:row.summary,tags:row.tags,
     references:(row.references||[]).map(r=>({url:url(r.url),title:r.title,kind:r.kind})).filter(r=>r.url),
     reading_summary:row.reading_summary,
   };

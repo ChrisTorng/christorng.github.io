@@ -1,9 +1,11 @@
+import {articleRssCompatibility} from './article-compat-outputs.mjs';
 import { restoredEmailLinks } from './original-links.mjs';
+import { entryMetaHtml } from './entry-presentation.mjs';
 export const pageSize = 20;
 export const recommendedBookmarkFeedPath = '/bookmarks/recommended/feed.xml';
 export const recommendedBookmarkFeedLabel = '推薦書籤 RSS';
 export const infoPages = new Map([['about','關於'],['about/public-piano','公共鋼琴彈奏']]);
-import { topicAliases as aliases, articleTopicIds, publicTopicNames, topicNames } from './article-topics.mjs';
+import { topicAliases as aliases, publicTopicNames } from './article-topics.mjs';
 const tagSyntax = /^[a-z0-9-]{1,80}$/;
 export const tagId = value => {
   const result = aliases.get(value) ?? value;
@@ -55,16 +57,7 @@ export function route(url) {
   return {status:404};
 }
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-// Feed readers frequently ignore flexbox and CSS max-width on a parent.
-export function rssArticleImages(html) {
-  return html.replace(/<p style="max-width:([1-9]\d{0,3})px(?:;flex:0 1 \d+px)?">(\s*<a\b[^>]*>\s*)(<img\b[^>]*>)(\s*<\/a>\s*<\/p>)/gi,
-    (_all,w,link,img,end)=>{
-      const width=Math.min(Number(w),800);
-      const tag=img.replace(/\s(?:width|style|srcset|sizes|loading|decoding)="[^"]*"/gi,'');
-      return '<p>'+link+tag.replace(/\s*\/?>$/, ' width="'+width+'" style="width:'+width+'px;max-width:100%;height:auto;" />')+end;
-    });
-}
-export function rss(items, origin, feedPath, label) {
+export function rss(items, origin, feedPath, label, articleImageRegistry) {
   const sectionPath=feedPath===recommendedBookmarkFeedPath?'/bookmarks/':feedPath.slice(0,-'feed.xml'.length);
   const siteName='ChrisTorng 學習天地';
   return '<?xml version="1.0" encoding="utf-8"?>'
@@ -73,19 +66,20 @@ export function rss(items, origin, feedPath, label) {
     + items.filter(i=>i.kind!=='blogs'||i.draft!==true).map(i=>{
       // RSS clients do not all have the item URL as their HTML base.
       const categories=i.kind==='bookmarks'?i.tags:publicTopicNames(i.tags);
-      const ids=i.kind==='blogs'?articleTopicIds(i.tags):[];
-      // The content body carries readable linked hashtags for clients (e.g. Outlook)
-      // that do not map RSS category metadata into their own Categories column.
-      const visibleTags=ids.length?'<p>'+ids.map(id=>'<a href="'+esc(origin+'/blogs/tags/'+id+'/')+'">#'+esc(topicNames[id])+'</a>').join(' ')+'</p>':'';
       const itemUrl=origin+'/'+i.kind+'/'+i.slug+'/';
+      const subtitle=i.kind==='blogs'&&typeof i.subtitle==='string'?i.subtitle.trim():'';
+      const summary=i.summary||(i.kind==='blogs'?articleRssCompatibility(String(i.body||''),articleImageRegistry):i.body)||'';
+      const description=[subtitle&&esc(subtitle),summary].filter(Boolean).join('\n\n');
       const heading=i.kind==='blogs'
-        ? '<h1>'+esc(i.title)+'</h1><p><a href="'+esc(itemUrl)+'">完整媒體及互動線上網頁</a></p>'
+        ? '<h1>'+esc(i.title)+'</h1>'+(subtitle?'<p class="article-subtitle">'+esc(subtitle)+'</p>':'')
         : '';
       const footer='<p><a href="'+esc(itemUrl)+'">在網站閱讀本文並留言</a></p>';
-      const raw=String(i.body||i.summary||'').replace(footer,'');
-      const body=esc(restoredEmailLinks(heading+visibleTags+(i.kind==='blogs'?rssArticleImages(raw):raw)+footer).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
+      const source=String(i.body||i.summary||'').replace(footer,'');
+      const compatible=i.kind==='blogs'?articleRssCompatibility(source,articleImageRegistry):source;
+      const metadata=i.kind==='blogs'?entryMetaHtml({kind:i.kind,date:i.date,tags:i.tags,origin,rss:true}):'';
+      const body=esc(restoredEmailLinks(metadata+heading+compatible+footer).replace(/\b(href|src)="\/(?![\/\\])/g,(_all,attr)=>attr+'="'+origin+'/'));
       return '<item><title>'+esc(i.title)+'</title><link>'+esc(itemUrl)+'</link><guid isPermaLink="'+!!i.permalink+'">'
-      +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(i.summary||i.body||'')+'</description><content:encoded>'+body+'</content:encoded>'
+      +esc(i.guid)+'</guid><pubDate>'+new Date(i.date).toUTCString()+'</pubDate><description>'+esc(description)+'</description><content:encoded>'+body+'</content:encoded>'
       +(categories||[]).map(t=>'<category>'+esc(t)+'</category>').join('')+'</item>';
     }).join('')+'</channel></rss>';
 }

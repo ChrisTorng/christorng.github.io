@@ -31,7 +31,7 @@ const mail=contactLink(title,path||'/');
     <iframe id="comments-container" title="留言（Giscus）" class="giscus-frame" src={widget.href}
       loading="lazy" allow="clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     <p>撰寫留言需要先登入 <a href="https://github.com">GitHub</a> 帳號。若無帳號或想私訊，可傳 <a href={mail}>Email</a> 給我。</p>
-    {target.preview && <p class="integration-note">測試站沿用原留言服務。請勿為測試送出正式留言。</p>}
+    {target.preview && <p class="integration-note">本機預覽不供留言。</p>}
   </section>
 </>}
 <footer class="site-footer original-footer">

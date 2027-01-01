@@ -1,4 +1,4 @@
-"""Restore a pinned public staging artifact without accessing any live website/DB."""
+"""Restore a pinned public content baseline without accessing any live website/DB."""
 import argparse
 from datetime import datetime
 import hashlib
@@ -96,7 +96,7 @@ def assemble(archive, digest, target, candidate=None):
     out = target/'src'/'generated'/'articles.json'
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_bytes(encode(sorted(articles.values(),key=lambda r:datetime.fromisoformat(r['date']),reverse=True)))
-    print(f'Restored {len(assets)} pinned staging catalog files. No live requests were made.')
+    print(f'Restored {len(assets)} pinned public catalog files. No live requests were made.')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

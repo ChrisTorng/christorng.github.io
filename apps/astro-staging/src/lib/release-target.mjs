@@ -1,9 +1,9 @@
 const production='https://christorng.idv.tw';
-const staging='https://blog-staging.christorng.idv.tw';
+const local='http://127.0.0.1:4321';
 
 export function releaseTarget(value){
-  switch(value ?? 'staging'){
-    case 'staging': return {name:'staging',origin:staging,preview:true};
+  switch(value ?? 'production'){
+    case 'local': return {name:'local',origin:local,preview:true};
     case 'production': return {name:'production',origin:production,preview:false};
     default: throw new TypeError('Unknown blog release target');
   }
@@ -21,7 +21,7 @@ export function siteMetadata(target, path){
   };
 }
 
-// Ownership contract for the cutover gateway. Do not rewrite credentialed
+// Ownership contract for the production gateway. Do not rewrite credentialed
 // requests to the preview host or fall through to the former draft routes.
 export function cutoverRoute(path){
   let clean;

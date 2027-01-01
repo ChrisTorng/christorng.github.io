@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "blog-astro-staging",
+  "name": "blog-astro-production",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
@@ -13,23 +13,25 @@
     "binding": "ASSETS",
     "directory": "./dist/client",
     "run_worker_first": [
-      "/_staging-admin/*"
+      "/draft",
+      "/draft/*",
+      "/drafts",
+      "/drafts/*",
+      "/_astro-production-cache/*"
     ]
   },
-  "d1_databases": [
+  "services": [
     {
-      "binding": "NOTES_STAGE",
-      "database_name": "blog-astro-staging-notes",
-      "database_id": "b0610280-a9cf-41f2-bf57-3da7ef7b5a88",
-      "migrations_dir": "src/vendor/notes/migrations",
-      "remote": false
+      "binding": "NOTES_LIVE",
+      "service": "blog-notes"
     },
     {
-      "binding": "BOOKMARKS_STAGE",
-      "database_name": "blog-astro-staging-bookmarks",
-      "database_id": "92d844ca-c535-47fd-8cd6-c0ea7802d09c",
-      "migrations_dir": "src/vendor/bookmarks/migrations",
-      "remote": false
+      "binding": "BOOKMARKS_LIVE",
+      "service": "blog-bookmarks"
+    },
+    {
+      "binding": "RSS_MATH_LIVE",
+      "service": "blog-rss-math"
     }
   ]
 }

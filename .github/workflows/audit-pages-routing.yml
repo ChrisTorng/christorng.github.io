@@ -1,7 +1,7 @@
 name: Audit production Pages routing
 on:
   push:
-    branches: [integration]
+    branches: [main]
     paths:
       - '.github/workflows/audit-pages-routing.yml'
       - 'apps/astro-staging/production-routes.json'

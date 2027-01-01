@@ -6,14 +6,14 @@ export const entryUrl = e => '/' + e.kind + '/' + e.slug + '/';
 export { topicNames } from './article-topics.mjs';
 const part = /^[a-z0-9-]{1,150}$/;
 export async function asset(path) {
-  const res = await env.ASSETS.fetch(new Request('https://stage-catalog.invalid/catalog/'+path));
+  const res = await env.ASSETS.fetch(new Request('https://blog-catalog.invalid/catalog/'+path));
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('Staging catalog unavailable');
+  if (!res.ok) throw new Error('Public catalog unavailable');
   return res.json();
 }
 export async function index() {
   const rows = await asset('index.json');
-  if (!Array.isArray(rows) || !rows.length) throw new Error('Staging catalog is empty');
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Public catalog is empty');
   return rows.filter(r => publicKinds.includes(r.kind) && part.test(r.slug));
 }
 export async function detail(kind,slug) {
@@ -24,7 +24,7 @@ const dateOrder = (a,b) => Date.parse(b.date)-Date.parse(a.date) || a.slug.local
 export function select(rows,kind,tag,q) {
   return rows.filter(r=>(kind?r.kind===kind:r.kind!=='bookmarks') &&
     (!tag||r.tags.includes(tag)) &&
-    (!q||[r.title,r.summary,r.searchText,r.kind==='blogs'?r.slug:'',...r.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q.toLocaleLowerCase())))).sort(dateOrder);
+    (!q||[r.title,r.subtitle,r.summary,r.searchText,r.kind==='blogs'?r.slug:'',...r.tags].some(v=>String(v??'').toLocaleLowerCase().includes(q.toLocaleLowerCase())))).sort(dateOrder);
 }
 export function legacyArticle(path,rows) {
   const s=path.replace(/^\/blog\/?/,'').replace(/\/$/,'');

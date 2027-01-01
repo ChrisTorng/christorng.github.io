@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cutoverRoute, releaseTarget, siteMetadata } from '../src/lib/release-target.mjs';
 
-test('staging remains the default: noindex and canonical preview host',()=>{
-  const target=releaseTarget();
+test('local preview has noindex and a local canonical',()=>{
+  const target=releaseTarget('local');
   assert.equal(target.preview,true);
   assert.deepEqual(siteMetadata(target,'/blogs/test/'),{
-    canonical:'https://blog-staging.christorng.idv.tw/blogs/test/',
-    socialImage:'https://blog-staging.christorng.idv.tw/static/images/logo.png',
+    canonical:'http://127.0.0.1:4321/blogs/test/',
+    socialImage:'http://127.0.0.1:4321/static/images/logo.png',
     robots:'noindex,nofollow,noarchive',publicIntegrations:true,
   });
   assert.throws(()=>releaseTarget('prod'));
+  assert.throws(()=>releaseTarget('staging'));
+  assert.equal(releaseTarget().name,'production');
 });
 
 test('production canonicals do not point to staging and drafts stay non-indexable',()=>{
