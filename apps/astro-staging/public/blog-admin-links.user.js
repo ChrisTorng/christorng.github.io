@@ -1,12 +1,11 @@
 // ==UserScript==
 // @name         ChrisTorng Blog 管理連結
 // @namespace    https://christorng.idv.tw/
-// @version      1.1.2
+// @version      1.1.3
 // @description  不改變公開頁排版的浮動管理連結；登入與權限仍由網站驗證。
 // @match        https://christorng.idv.tw/*
-// @match        https://blog-staging.christorng.idv.tw/*
-// @updateURL    https://raw.githubusercontent.com/ChrisTorng/christorng.github.io/integration/apps/astro-staging/public/blog-admin-links.user.js
-// @downloadURL  https://raw.githubusercontent.com/ChrisTorng/christorng.github.io/integration/apps/astro-staging/public/blog-admin-links.user.js
+// @updateURL    https://christorng.idv.tw/blog-admin-links.user.js
+// @downloadURL    https://christorng.idv.tw/blog-admin-links.user.js
 // @run-at       document-idle
 // @grant        none
 // @noframes
@@ -22,15 +21,14 @@
             }));
         });
     } catch (_) { /* Diagnostics must never prevent the script from running. */ }
-})({"name":"ChrisTorng Blog 管理連結","version":"1.1.2","namespace":"https://christorng.idv.tw/","bundledIn":null});
+})({"name":"ChrisTorng Blog 管理連結","version":"1.1.3","namespace":"https://christorng.idv.tw/","bundledIn":null});
 // END TM SCRIPT VERSION REGISTRY
 
 (() => {
   'use strict';
   const production = 'https://christorng.idv.tw';
   const origin = window.location.origin;
-  const staging = origin === 'https://blog-staging.christorng.idv.tw';
-  if ((!staging && origin !== production) || window.top !== window.self) return;
+  if (origin !== production || window.top !== window.self) return;
 
   const target = 'ChrisTorngBlogAdmin';
   const storageKey = 'blog-admin-links:hidden:v1';
@@ -73,15 +71,14 @@
     return link;
   }
 
-  function entryLink({kind, id, staged}) {
+  function entryLink({kind, id}) {
     if (!['notes', 'bookmarks'].includes(kind) || !id || id.length > 200 || /\s/.test(id)) return null;
-    if (staging && !['true','false'].includes(staged)) return null;
-    const host = staging && staged === 'false' ? production : '';
+    const host = '';
     const label = kind === 'notes' ? '編輯隨筆' : '編輯書籤';
     const link = kind === 'notes'
       ? anchor(label, noteEditor, {id}, host)
       : anchor(label, bookmarkAdmin, {edit:id}, host);
-    link.title = label + (host ? '（正式資料）' : staging ? '（測試資料）' : '') + '，另開管理分頁';
+    link.title = label + '，另開管理分頁';
     return link;
   }
 
@@ -160,7 +157,7 @@
       section.setAttribute('aria-label', 'Blog 管理連結');
       const links = [];
       // The general administration shortcuts always manage the real site.
-      const host = staging ? production : '';
+      const host = '';
       if (kinds.includes('notes')) links.push(anchor('新增隨筆', noteEditor, undefined, host));
       if (kinds.includes('bookmarks')) links.push(anchor('書籤管理', bookmarkAdmin, undefined, host),
         anchor('快速處理', bookmarkAdmin + 'quick/', undefined, host));
@@ -206,7 +203,7 @@
 
     // Compatibility with the existing production bookmark detail renderer.
     // Its known edit URL contains the actual ID, not a guessed slug.
-    if (!staging && kinds.includes('bookmarks') && !main.querySelector(entrySelector)) {
+    if (kinds.includes('bookmarks') && !main.querySelector(entrySelector)) {
       for (const old of main.querySelectorAll('article a[href^="/bookmarks/admin/?edit="]')) {
         const entry = old.closest('article');
         const id = new URL(old.href, origin).searchParams.get('edit');
